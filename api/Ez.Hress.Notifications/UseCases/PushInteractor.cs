@@ -37,6 +37,7 @@ public class PushInteractor(
             NotificationTypes.Hardhead => HardheadPushTitle,
             NotificationTypes.Beer => BeerPushTitle,
             NotificationTypes.BeerChat => BeerChatPushTitle,
+            NotificationTypes.BeerRated => BeerChatPushTitle,
             _ => NewsPushTitle
         };
         var payload = new PushPayload(pushTitle, notification.Title, notification.Link);

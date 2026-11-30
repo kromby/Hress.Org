@@ -169,6 +169,36 @@ public class NotificationInteractor(
         return queued;
     }
 
+    /// <summary>
+    /// Tells everyone except the rater that <paramref name="beerName"/> got its first rating in the season,
+    /// e.g. "Jónsi gaf Jóla Gull fyrstu einkunn". The stars are left out so the first score doesn't sway anyone.
+    /// </summary>
+    public async Task<Notification> NotifyBeerFirstRatedAsync(string beerID, string beerName, string? username, int ratedByUserID)
+    {
+        log.LogInformation("[{Class}.{Method}] Creating first-rating notification for beer '{BeerID}'", nameof(NotificationInteractor), nameof(NotifyBeerFirstRatedAsync), beerID);
+        if (string.IsNullOrWhiteSpace(beerID))
+        {
+            throw new ArgumentException("Beer ID is required", nameof(beerID));
+        }
+
+        var name = (beerName ?? "").Trim();
+        var title = string.IsNullOrWhiteSpace(username)
+            ? $"{name} fékk fyrstu einkunn"
+            : $"{username.Trim()} gaf {name} fyrstu einkunn";
+
+        var saved = await notifications.SaveAsync(new Notification
+        {
+            Type = NotificationTypes.BeerRated,
+            Title = Truncate(title),
+            Link = BeerLink(beerID),
+            RecipientUserID = null,
+            ExcludedUserID = ratedByUserID > 0 ? ratedByUserID : null,
+            Created = DateTime.UtcNow
+        });
+        await queue.EnqueueAsync(saved.ID);
+        return saved;
+    }
+
     private static string BeerLink(string beerID) => $"/beer/{Uri.EscapeDataString(beerID)}";
 
     private static string CollapseWhitespace(string? value) =>

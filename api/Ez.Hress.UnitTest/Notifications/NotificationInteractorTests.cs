@@ -435,6 +435,63 @@ public class NotificationInteractorTests
     }
 
     [Fact]
+    public async Task NotifyBeerFirstRated_SavesSharedNotificationExcludingRater_WithoutStars()
+    {
+        Notification? saved = null;
+        _notifications.Setup(n => n.SaveAsync(It.IsAny<Notification>()))
+            .Callback<Notification>(n => saved = n)
+            .ReturnsAsync(new Notification { ID = "returned-id" });
+
+        await _sut.NotifyBeerFirstRatedAsync("abc123", "Jóla Gull", "Jónsi", 7);
+
+        Assert.NotNull(saved);
+        Assert.Equal(NotificationTypes.BeerRated, saved!.Type);
+        Assert.Equal("Jónsi gaf Jóla Gull fyrstu einkunn", saved.Title);
+        Assert.Equal("/beer/abc123", saved.Link);
+        Assert.Null(saved.RecipientUserID);
+        Assert.Equal(7, saved.ExcludedUserID);
+        _queue.Verify(q => q.EnqueueAsync("returned-id"), Times.Once);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData(" ")]
+    public async Task NotifyBeerFirstRated_NoUsername_LeavesNameOut(string? username)
+    {
+        Notification? saved = null;
+        _notifications.Setup(n => n.SaveAsync(It.IsAny<Notification>()))
+            .Callback<Notification>(n => saved = n)
+            .ReturnsAsync(new Notification { ID = "id" });
+
+        await _sut.NotifyBeerFirstRatedAsync("abc", "Jóla Gull", username, 7);
+
+        Assert.Equal("Jóla Gull fékk fyrstu einkunn", saved!.Title);
+    }
+
+    [Fact]
+    public async Task NotifyBeerFirstRated_TruncatesLongTitle()
+    {
+        Notification? saved = null;
+        _notifications.Setup(n => n.SaveAsync(It.IsAny<Notification>()))
+            .Callback<Notification>(n => saved = n)
+            .ReturnsAsync(new Notification { ID = "id" });
+
+        await _sut.NotifyBeerFirstRatedAsync("abc", new string('a', 120), "Jónsi", 7);
+
+        Assert.Equal(NotificationInteractor.TitleMaxLength, saved!.Title.Length);
+        Assert.EndsWith("…", saved.Title);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("  ")]
+    public async Task NotifyBeerFirstRated_NoBeerID_Throws(string beerID)
+    {
+        await Assert.ThrowsAsync<ArgumentException>(() => _sut.NotifyBeerFirstRatedAsync(beerID, "Jóla Gull", "Jónsi", 7));
+        _notifications.Verify(n => n.SaveAsync(It.IsAny<Notification>()), Times.Never);
+    }
+
+    [Fact]
     public async Task NotifyBeerComment_OneNotificationPerValidDistinctRecipient()
     {
         var saved = new List<Notification>();

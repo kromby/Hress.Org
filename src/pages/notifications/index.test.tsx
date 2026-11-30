@@ -170,6 +170,13 @@ describe("NotificationsPage", () => {
           link: "/beer/abc123",
           created: "2026-03-01T11:00:00Z",
         },
+        {
+          id: "r1",
+          type: "beer-rated",
+          title: "Jónsi gaf Jólabock fyrstu einkunn",
+          link: "/beer/abc123",
+          created: "2026-03-01T12:00:00Z",
+        },
       ],
     });
     renderPage();
@@ -178,6 +185,9 @@ describe("NotificationsPage", () => {
     ).toHaveTextContent("Ölrýnir ·");
     expect(
       screen.getByRole("link", { name: /Jónsi um Jólabock: Frábær/ })
+    ).toHaveTextContent("Ölrýnir ·");
+    expect(
+      screen.getByRole("link", { name: /Jónsi gaf Jólabock fyrstu einkunn/ })
     ).toHaveTextContent("Ölrýnir ·");
     const hardhead = await screen.findByRole("link", {
       name: /Harðhaus #250 er í kvöld hjá Jónsi/,
