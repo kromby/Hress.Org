@@ -46,7 +46,7 @@ public class RatingInteractor
         var existing = await _ratingDataAccess.GetRatingAsync(seasonID, beerID, userID);
         // Checked before saving. Two members rating an unrated beer at the same moment may both notify; that's accepted.
         var isFirstRating = existing == null
-            && !(await _ratingDataAccess.GetRatingsAsync(seasonID)).Any(r => string.Equals(r.BeerID, beerID, StringComparison.Ordinal));
+            && (await _ratingDataAccess.GetRatingsAsync(seasonID)).All(r => !string.Equals(r.BeerID, beerID, StringComparison.Ordinal));
         var rating = new Rating
         {
             SeasonID = seasonID,
