@@ -15,6 +15,7 @@ const typeLabels: Record<string, string> = {
   hardhead: "Harðhausakvöld",
   beer: "Ölrýnir",
   "beer-chat": "Ölrýnir",
+  "beer-rated": "Ölrýnir",
 };
 
 const NotificationsPage = () => {

@@ -6,4 +6,5 @@ public static class NotificationTypes
     public const string Hardhead = "hardhead";
     public const string Beer = "beer";
     public const string BeerChat = "beer-chat";
+    public const string BeerRated = "beer-rated";
 }

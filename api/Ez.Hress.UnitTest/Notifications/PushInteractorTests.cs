@@ -168,4 +168,21 @@ public class PushInteractorTests
         _sender.Verify(s => s.SendAsync(It.Is<PushSubscription>(x => x.UserID == 8), expected), Times.Once);
         Assert.Equal(new PushRunResult(1, 0, 0), result);
     }
+
+    [Fact]
+    public async Task Send_BeerRatedNotification_UsesOlrynirTitle_SkipsRater()
+    {
+        _notifications.Setup(n => n.GetAsync("r1")).ReturnsAsync(new Notification
+        {
+            ID = "r1", Type = "beer-rated", Title = "kromby gaf Jóla Gull fyrstu einkunn", Link = "/beer/abc", ExcludedUserID = 7
+        });
+        SetSubs(Sub("a", 7), Sub("b", 8));
+
+        var result = await _sut.SendAsync("r1");
+
+        var expected = new PushPayload("Ölrýnir", "kromby gaf Jóla Gull fyrstu einkunn", "/beer/abc");
+        _sender.Verify(s => s.SendAsync(It.Is<PushSubscription>(x => x.UserID == 8), expected), Times.Once);
+        _sender.Verify(s => s.SendAsync(It.Is<PushSubscription>(x => x.UserID == 7), It.IsAny<PushPayload>()), Times.Never);
+        Assert.Equal(new PushRunResult(1, 0, 0), result);
+    }
 }
