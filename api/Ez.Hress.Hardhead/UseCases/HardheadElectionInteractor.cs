@@ -12,12 +12,17 @@ public class HardheadElectionInteractor
     private readonly IHardheadDataAccess _hardheadDataAccess;
     private readonly IAwardDataAccess _awardDataAccess;
     private readonly IRuleChangeDataAccess _ruleChangeDataAccess;
+    private readonly AwardNominationInteractor _nominationInteractor;
     private readonly ILogger<HardheadElectionInteractor> _log;
     private readonly IConfiguration _config;
 
-    public HardheadElectionInteractor(IAwardDataAccess awardDataAccess, IHardheadDataAccess hardheadDataAccess, ElectionInteractor electionInteractor, IRuleChangeDataAccess ruleChangeDataAccess, IConfiguration config, ILogger<HardheadElectionInteractor> log)
+    // Moðhaus ársins and Stallone ársins
+    private static readonly int[] NominationAwardIDs = [360, 5284];
+
+    public HardheadElectionInteractor(IAwardDataAccess awardDataAccess, IHardheadDataAccess hardheadDataAccess, ElectionInteractor electionInteractor, IRuleChangeDataAccess ruleChangeDataAccess, AwardNominationInteractor nominationInteractor, IConfiguration config, ILogger<HardheadElectionInteractor> log)
     {
         _ruleChangeDataAccess = ruleChangeDataAccess;
+        _nominationInteractor = nominationInteractor;
         _awardDataAccess= awardDataAccess;
         _electionInteractor = electionInteractor;
         _hardheadDataAccess= hardheadDataAccess;
@@ -60,7 +65,7 @@ public class HardheadElectionInteractor
 
         if (user.Attended >= requiredNightCount)
         {
-            return await GetNextElectionStepAsync(lastStepID, twentyYearOldID, awardList);
+            return await GetNextElectionStepAsync(userID, lastStepID, twentyYearOldID, awardList);
         }
 
         // skipcq: CS-R1039
@@ -70,14 +75,14 @@ public class HardheadElectionInteractor
             // skipcq: CS-R1039
             if (userID == 2665 || userID == 2637 || userID == 2635 || userID == 2638 || userID == 2663 || userID == 2763 || userID == 2668 || userID == 2632)
             {
-                return await GetNextElectionStepAsync(lastStepID, twentyYearOldID, awardList);
+                return await GetNextElectionStepAsync(userID, lastStepID, twentyYearOldID, awardList);
             }
         }
         
         return awardList.Where(a => (a.ID == 361 || a.ID == 362) && a.ID > voter.LastStepID).FirstOrDefault();
     }
 
-    private async Task<Award?> GetNextElectionStepAsync(int lastStepID, int twentyYearOldID, IList<Award> awardList)
+    private async Task<Award?> GetNextElectionStepAsync(int userID, int lastStepID, int twentyYearOldID, IList<Award> awardList)
     {
         var steps = new List<Award>
         {
@@ -100,7 +105,20 @@ public class HardheadElectionInteractor
 
         steps.Add(new Award() { ID = 102, Name = "Mynd á uppgjörskvöld", Href = $"/api/hardhead?parentID={twentyYearOldID}" });
 
-        return steps.Concat(awardList).FirstOrDefault(a => a.ID != 363 && a.ID > lastStepID);
+        foreach (var step in steps.Concat(awardList).Where(a => a.ID != 363 && a.ID > lastStepID))
+        {
+            // Nomination based awards have nothing to vote on without nominations.
+            if (NominationAwardIDs.Contains(step.ID))
+            {
+                var nominations = await _nominationInteractor.GetNominationsAsync(step.ID, userID);
+                if (nominations.Count == 0)
+                    continue;
+            }
+
+            return step;
+        }
+
+        return null;
     }
 
     public async Task SaveVoterAsync(int userID, int electionID)
