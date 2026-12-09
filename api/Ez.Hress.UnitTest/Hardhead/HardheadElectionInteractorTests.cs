@@ -60,8 +60,8 @@ public class HardheadElectionInteractorTests
         SetupVoter(50);
         _ruleChangeDataAccessMock.Setup(r => r.GetRuleChanges()).ReturnsAsync(new List<RuleChange>
         {
-            new(RuleChangeType.Update, 1, "Breyting"),
-            new(RuleChangeType.Delete, 2, "Niðurfelling"),
+            new(RuleChangeType.Update, 1, "Breyting") { RuleID = 11 },
+            new(RuleChangeType.Delete, 2, "Niðurfelling") { RuleID = 12 },
         });
 
         var result = await CreateInteractor().CheckAccessAsync(UserID);
@@ -83,5 +83,59 @@ public class HardheadElectionInteractorTests
 
         Assert.NotNull(result);
         Assert.Equal(100, result.ID);
+    }
+
+    [Fact]
+    public async Task CheckAccess_NoRuleChangesForExistingRules_SkipsRuleChangesStep()
+    {
+        SetupVoter(100);
+        _ruleChangeDataAccessMock.Setup(r => r.GetRuleChanges()).ReturnsAsync(new List<RuleChange>
+        {
+            new(RuleChangeType.Create, 1, "Ný regla"),
+        });
+
+        var result = await CreateInteractor().CheckAccessAsync(UserID);
+
+        Assert.NotNull(result);
+        Assert.Equal(102, result.ID);
+    }
+
+    [Fact]
+    public async Task CheckAccess_HasRuleChangesForExistingRules_ReturnsRuleChangesStep()
+    {
+        SetupVoter(100);
+        _ruleChangeDataAccessMock.Setup(r => r.GetRuleChanges()).ReturnsAsync(new List<RuleChange>
+        {
+            new(RuleChangeType.Delete, 2, "Niðurfelling") { RuleID = 12 },
+        });
+
+        var result = await CreateInteractor().CheckAccessAsync(UserID);
+
+        Assert.NotNull(result);
+        Assert.Equal(101, result.ID);
+    }
+
+    [Fact]
+    public async Task CheckAccess_NoRuleChangesAtAll_SkipsBothRuleSteps()
+    {
+        SetupVoter(50);
+        _ruleChangeDataAccessMock.Setup(r => r.GetRuleChanges()).ReturnsAsync(new List<RuleChange>());
+
+        var result = await CreateInteractor().CheckAccessAsync(UserID);
+
+        Assert.NotNull(result);
+        Assert.Equal(102, result.ID);
+    }
+
+    [Fact]
+    public async Task CheckAccess_PastRuleSteps_DoesNotReadRuleChanges()
+    {
+        SetupVoter(102);
+
+        var result = await CreateInteractor().CheckAccessAsync(UserID);
+
+        Assert.NotNull(result);
+        Assert.Equal(360, result.ID);
+        _ruleChangeDataAccessMock.Verify(r => r.GetRuleChanges(), Times.Never);
     }
 }

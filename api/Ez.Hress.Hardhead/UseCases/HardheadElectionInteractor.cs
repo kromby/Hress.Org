@@ -84,21 +84,23 @@ public class HardheadElectionInteractor
             new() { ID = 50, Name = "Bolastærð", Href = "/api/types?parentId=226" },
         };
 
-        // Only offer the "new rules" step when there is at least one new rule to vote on,
+        // Only offer the rule steps when there is something to vote on,
         // otherwise the voter is stuck on an empty page.
-        if (lastStepID < 100 && await HasNewRulesAsync())
-            steps.Add(new Award() { ID = 100, Name = "Nýjar reglur" });
+        if (lastStepID < 101)
+        {
+            var ruleChanges = await _ruleChangeDataAccess.GetRuleChanges();
 
-        steps.Add(new Award() { ID = 101, Name = "Reglubreytingar" });
+            if (ruleChanges.Any(c => c.TypeID == RuleChangeType.Create))
+                steps.Add(new Award() { ID = 100, Name = "Nýjar reglur" });
+
+            // Matches the rules shown on the "Reglubreytingar" page: existing rules with an update or delete proposal.
+            if (ruleChanges.Any(c => c.RuleID.HasValue && (c.TypeID == RuleChangeType.Update || c.TypeID == RuleChangeType.Delete)))
+                steps.Add(new Award() { ID = 101, Name = "Reglubreytingar" });
+        }
+
         steps.Add(new Award() { ID = 102, Name = "Mynd á uppgjörskvöld", Href = $"/api/hardhead?parentID={twentyYearOldID}" });
 
         return steps.Concat(awardList).FirstOrDefault(a => a.ID != 363 && a.ID > lastStepID);
-    }
-
-    private async Task<bool> HasNewRulesAsync()
-    {
-        var ruleChanges = await _ruleChangeDataAccess.GetRuleChanges();
-        return ruleChanges.Any(c => c.TypeID == RuleChangeType.Create);
     }
 
     public async Task SaveVoterAsync(int userID, int electionID)
