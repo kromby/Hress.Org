@@ -18,6 +18,7 @@ public class HardheadElectionInteractorTests
     private readonly Mock<IElectionVoterDataAccess> _voterDataAccessMock = new();
     private readonly Mock<IElectionVoteDataAccess> _voteDataAccessMock = new();
     private readonly Mock<IRuleChangeDataAccess> _ruleChangeDataAccessMock = new();
+    private readonly Mock<IAwardNominationDataAccess> _nominationDataAccessMock = new();
     private readonly Mock<IConfiguration> _configMock = new();
     private readonly Mock<ILogger<HardheadElectionInteractor>> _logMock = new();
 
@@ -35,7 +36,10 @@ public class HardheadElectionInteractorTests
             new() { ID = 362, Name = "Kvöld ársins" },
             new() { ID = 363, Name = "Nýliði" },
             new() { ID = 364, Name = "Harðhaus ársins" },
+            new() { ID = 5284, Name = "Stallone" },
         });
+
+        _nominationDataAccessMock.Setup(n => n.GetNominations(It.IsAny<int>())).ReturnsAsync(() => new List<Nomination>());
 
         _hardheadDataAccessMock.Setup(h => h.GetHardheadUsers(VotingYearID)).ReturnsAsync(new List<HardheadUser>
         {
@@ -46,7 +50,14 @@ public class HardheadElectionInteractorTests
     private HardheadElectionInteractor CreateInteractor()
     {
         var electionInteractor = new ElectionInteractor(_voterDataAccessMock.Object, _voteDataAccessMock.Object);
-        return new HardheadElectionInteractor(_awardDataAccessMock.Object, _hardheadDataAccessMock.Object, electionInteractor, _ruleChangeDataAccessMock.Object, _configMock.Object, _logMock.Object);
+        var nominationInteractor = new AwardNominationInteractor(_nominationDataAccessMock.Object, new Mock<ILogger<AwardNominationInteractor>>().Object);
+        return new HardheadElectionInteractor(_awardDataAccessMock.Object, _hardheadDataAccessMock.Object, electionInteractor, _ruleChangeDataAccessMock.Object, nominationInteractor, _configMock.Object, _logMock.Object);
+    }
+
+    private void SetupNominations(int typeID, params int[] nomineeIDs)
+    {
+        _nominationDataAccessMock.Setup(n => n.GetNominations(typeID))
+            .ReturnsAsync(() => nomineeIDs.Select(id => new Nomination(typeID, id, "Tilnefning")).ToList());
     }
 
     private void SetupVoter(int lastStepID)
@@ -131,11 +142,46 @@ public class HardheadElectionInteractorTests
     public async Task CheckAccess_PastRuleSteps_DoesNotReadRuleChanges()
     {
         SetupVoter(102);
+        SetupNominations(360, 2700);
 
         var result = await CreateInteractor().CheckAccessAsync(UserID);
 
         Assert.NotNull(result);
         Assert.Equal(360, result.ID);
         _ruleChangeDataAccessMock.Verify(r => r.GetRuleChanges(), Times.Never);
+    }
+
+    [Fact]
+    public async Task CheckAccess_NoDisappointmentNominations_SkipsDisappointmentStep()
+    {
+        SetupVoter(102);
+
+        var result = await CreateInteractor().CheckAccessAsync(UserID);
+
+        Assert.NotNull(result);
+        Assert.Equal(361, result.ID);
+    }
+
+    [Fact]
+    public async Task CheckAccess_OnlySelfNominatedForStallone_SkipsStalloneStep()
+    {
+        SetupVoter(364);
+        SetupNominations(5284, UserID);
+
+        var result = await CreateInteractor().CheckAccessAsync(UserID);
+
+        Assert.Null(result);
+    }
+
+    [Fact]
+    public async Task CheckAccess_HasStalloneNominations_ReturnsStalloneStep()
+    {
+        SetupVoter(364);
+        SetupNominations(5284, UserID, 2700);
+
+        var result = await CreateInteractor().CheckAccessAsync(UserID);
+
+        Assert.NotNull(result);
+        Assert.Equal(5284, result.ID);
     }
 }
