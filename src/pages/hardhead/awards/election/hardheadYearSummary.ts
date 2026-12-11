@@ -9,7 +9,7 @@ export interface HardheadYearSummary {
 
 /** "/api/hardhead/42/users?minAttendance=8" → "/api/hardhead?parentID=42" */
 export const nightsHrefFromUsersHref = (
-  usersHref: string | undefined
+  usersHref?: string
 ): string | undefined => {
   const match = usersHref?.match(/\/api\/hardhead\/(\d+)\/users/);
   return match ? `/api/hardhead?parentID=${match[1]}` : undefined;

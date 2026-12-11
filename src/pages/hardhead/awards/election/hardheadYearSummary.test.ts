@@ -26,7 +26,7 @@ describe("nightsHrefFromUsersHref", () => {
   });
 
   it("returns undefined for an unknown href", () => {
-    expect(nightsHrefFromUsersHref(undefined)).toBeUndefined();
+    expect(nightsHrefFromUsersHref()).toBeUndefined();
     expect(nightsHrefFromUsersHref("/api/something")).toBeUndefined();
   });
 });

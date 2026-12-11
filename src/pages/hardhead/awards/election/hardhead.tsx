@@ -11,6 +11,39 @@ import { useHardhead } from "../../../../hooks/hardhead/useHardhead";
 import { HardheadNight } from "../../../../types/hardheadNight";
 import { nightsHrefFromUsersHref, summarizeYear } from "./hardheadYearSummary";
 
+const YearSummary = ({
+  nights,
+  userId,
+}: {
+  nights: HardheadNight[];
+  userId: number;
+}) => {
+  const { hosted, longestStreak } = summarizeYear(nights, userId);
+
+  return (
+    <>
+      <br />
+      Lengsta röð: {longestStreak} kvöld í röð
+      <br />
+      {hosted.length === 0 ? (
+        "Hélt ekkert kvöld"
+      ) : (
+        <>
+          Hélt {hosted.length} kvöld:
+          <ul style={{ marginBottom: 0 }}>
+            {hosted.map((night) => (
+              <li key={night.id}>
+                {night.movie?.name ?? "Engin mynd skráð"}
+                {night.movie?.actor ? ` (${night.movie.actor})` : ""}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </>
+  );
+};
+
 const HardheadOfTheYear = ({
   ID,
   Name,
@@ -139,39 +172,6 @@ const HardheadOfTheYear = ({
         </section>
       }
     />
-  );
-};
-
-const YearSummary = ({
-  nights,
-  userId,
-}: {
-  nights: HardheadNight[];
-  userId: number;
-}) => {
-  const { hosted, longestStreak } = summarizeYear(nights, userId);
-
-  return (
-    <>
-      <br />
-      Lengsta röð: {longestStreak} kvöld í röð
-      <br />
-      {hosted.length === 0 ? (
-        "Hélt ekkert kvöld"
-      ) : (
-        <>
-          Hélt {hosted.length} kvöld:
-          <ul style={{ marginBottom: 0 }}>
-            {hosted.map((night) => (
-              <li key={night.id}>
-                {night.movie?.name ?? "Engin mynd skráð"}
-                {night.movie?.actor ? ` (${night.movie.actor})` : ""}
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
-    </>
   );
 };
 
