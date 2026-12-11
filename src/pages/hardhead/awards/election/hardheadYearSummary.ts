@@ -1,4 +1,5 @@
 import { HardheadNight } from "../../../../types/hardheadNight";
+import { WinnerEntity } from "../../../../types/winnerEntity";
 
 export interface HardheadYearSummary {
   /** Nights the user hosted, in night order. Each night's movie is the one they picked. */
@@ -37,3 +38,10 @@ export const summarizeYear = (
     longestStreak,
   };
 };
+
+/** Years the user won, oldest first. */
+export const yearsWon = (winners: WinnerEntity[], userId: number): number[] =>
+  winners
+    .filter((winner) => winner.winnerUserId === userId)
+    .map((winner) => winner.year)
+    .sort((a, b) => a - b);

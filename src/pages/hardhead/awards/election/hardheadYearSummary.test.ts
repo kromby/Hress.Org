@@ -1,5 +1,10 @@
 import { HardheadNight } from "../../../../types/hardheadNight";
-import { nightsHrefFromUsersHref, summarizeYear } from "./hardheadYearSummary";
+import { WinnerEntity } from "../../../../types/winnerEntity";
+import {
+  nightsHrefFromUsersHref,
+  summarizeYear,
+  yearsWon,
+} from "./hardheadYearSummary";
 
 const user = (id: number) => ({ id, href: "", username: `u${id}` });
 
@@ -70,5 +75,20 @@ describe("summarizeYear", () => {
     const summary = summarizeYear([night(1, 2, [3])], 1);
 
     expect(summary).toEqual({ hosted: [], longestStreak: 0 });
+  });
+});
+
+describe("yearsWon", () => {
+  const win = (userId: number, year: number) =>
+    ({ winnerUserId: userId, year, position: 1 }) as WinnerEntity;
+
+  it("lists the user's winning years oldest first", () => {
+    const winners = [win(1, 2023), win(2, 2021), win(1, 2019)];
+
+    expect(yearsWon(winners, 1)).toEqual([2019, 2023]);
+  });
+
+  it("returns an empty list for a user who never won", () => {
+    expect(yearsWon([win(2, 2021)], 1)).toEqual([]);
   });
 });

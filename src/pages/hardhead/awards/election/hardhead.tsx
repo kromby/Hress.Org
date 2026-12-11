@@ -9,7 +9,12 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { useHardheadUsersByHref } from "../../../../hooks/hardhead/useHardheadUsers";
 import { useHardhead } from "../../../../hooks/hardhead/useHardhead";
 import { HardheadNight } from "../../../../types/hardheadNight";
-import { nightsHrefFromUsersHref, summarizeYear } from "./hardheadYearSummary";
+import { useAwardWinnersById } from "../../../../hooks/hardhead/useAwardWinners";
+import {
+  nightsHrefFromUsersHref,
+  summarizeYear,
+  yearsWon,
+} from "./hardheadYearSummary";
 
 const YearSummary = ({
   nights,
@@ -44,6 +49,16 @@ const YearSummary = ({
   );
 };
 
+const WinCount = ({ years }: { years: number[] }) =>
+  years.length === 0 ? (
+    <>Hefur aldrei unnið</>
+  ) : (
+    <>
+      Hefur unnið {years.length === 1 ? "einu sinni" : `${years.length} sinnum`}{" "}
+      ({years.join(", ")})
+    </>
+  );
+
 const HardheadOfTheYear = ({
   ID,
   Name,
@@ -59,6 +74,8 @@ const HardheadOfTheYear = ({
   const userID = Number(localStorage.getItem("userID"));
 
   const { users } = useHardheadUsersByHref(Href, userID);
+  // Hardhead of the year winners; the election step ID is the award's ID.
+  const { winners } = useAwardWinnersById(ID, undefined, 1);
   const { fetchByHref } = useHardhead();
   const [nights, setNights] = useState<HardheadNight[]>([]);
 
@@ -147,6 +164,12 @@ const HardheadOfTheYear = ({
                       </label>
                       <br />
                       Mætti á {user.attended} kvöld
+                      {winners && (
+                        <>
+                          <br />
+                          <WinCount years={yearsWon(winners, user.id)} />
+                        </>
+                      )}
                       {nights.length > 0 && (
                         <YearSummary nights={nights} userId={user.id} />
                       )}
