@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import config from "react-global-configuration";
 import axios from "axios";
 import Post from "../../../../components/post";
@@ -7,6 +7,9 @@ import { isMobile } from "react-device-detect";
 import { ElectionModuleProps } from ".";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useHardheadUsersByHref } from "../../../../hooks/hardhead/useHardheadUsers";
+import { useHardhead } from "../../../../hooks/hardhead/useHardhead";
+import { HardheadNight } from "../../../../types/hardheadNight";
+import { nightsHrefFromUsersHref, summarizeYear } from "./hardheadYearSummary";
 
 const HardheadOfTheYear = ({
   ID,
@@ -23,6 +26,19 @@ const HardheadOfTheYear = ({
   const userID = Number(localStorage.getItem("userID"));
 
   const { users } = useHardheadUsersByHref(Href, userID);
+  const { fetchByHref } = useHardhead();
+  const [nights, setNights] = useState<HardheadNight[]>([]);
+
+  useEffect(() => {
+    const nightsHref = nightsHrefFromUsersHref(Href);
+    if (!nightsHref) return;
+
+    fetchByHref(nightsHref)
+      .then(setNights)
+      .catch((e: unknown) => console.error("Failed to fetch nights:", e));
+    // fetchByHref is recreated every render; only refetch when Href changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [Href]);
 
   const handleUserChange = (event: number | undefined) => {
     setSelectedUser(event);
@@ -99,7 +115,9 @@ const HardheadOfTheYear = ({
                       </label>
                       <br />
                       Mætti á {user.attended} kvöld
-                      <br />
+                      {nights.length > 0 && (
+                        <YearSummary nights={nights} userId={user.id} />
+                      )}
                       <br />
                       <br />
                     </div>
@@ -121,6 +139,39 @@ const HardheadOfTheYear = ({
         </section>
       }
     />
+  );
+};
+
+const YearSummary = ({
+  nights,
+  userId,
+}: {
+  nights: HardheadNight[];
+  userId: number;
+}) => {
+  const { hosted, longestStreak } = summarizeYear(nights, userId);
+
+  return (
+    <>
+      <br />
+      Lengsta röð: {longestStreak} kvöld í röð
+      <br />
+      {hosted.length === 0 ? (
+        "Hélt ekkert kvöld"
+      ) : (
+        <>
+          Hélt {hosted.length} kvöld:
+          <ul style={{ marginBottom: 0 }}>
+            {hosted.map((night) => (
+              <li key={night.id}>
+                {night.movie?.name ?? "Engin mynd skráð"}
+                {night.movie?.actor ? ` (${night.movie.actor})` : ""}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </>
   );
 };
 
