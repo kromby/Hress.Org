@@ -70,7 +70,6 @@ const HardheadOfTheYear = ({
       .then(setNights)
       .catch((e: unknown) => console.error("Failed to fetch nights:", e));
     // fetchByHref is recreated every render; only refetch when Href changes.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [Href]);
 
   const handleUserChange = (event: number | undefined) => {
