@@ -484,7 +484,11 @@ describe("BeerPage", () => {
     it("shows no edit button when the permissions can't be fetched", async () => {
       (axios.get as jest.Mock).mockImplementation((url: string) =>
         url === permissionsUrl
-          ? Promise.reject({ response: { status: 500 } })
+          ? Promise.reject(
+              Object.assign(new Error("Server error"), {
+                response: { status: 500 },
+              })
+            )
           : Promise.resolve({
               data: url.endsWith("/beers")
                 ? summaries

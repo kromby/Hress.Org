@@ -31,6 +31,45 @@ const FIELD_IDS: [keyof NewBeerErrors, string][] = [
   ...BEER_FIELD_IDS,
 ];
 
+type Failure = "duplicate" | "failed" | null;
+
+const FailureMessage = ({ failure }: { failure: Failure }) => {
+  if (failure === "duplicate")
+    return (
+      <p role="alert">Annar bjór með þessu nafni og brugghúsi er þegar til.</p>
+    );
+  if (failure === "failed")
+    return <p role="alert">Ekki tókst að vista bjórinn. Reyndu aftur.</p>;
+  return null;
+};
+
+// "Vista" and "Hætta við", both disabled while saving.
+const FormActions = ({
+  saving,
+  onCancel,
+}: {
+  saving: boolean;
+  onCancel: () => void;
+}) => (
+  <ul className="actions">
+    <li>
+      <button type="submit" className="button primary" disabled={saving}>
+        Vista
+      </button>
+    </li>
+    <li>
+      <button
+        type="button"
+        className="button"
+        disabled={saving}
+        onClick={onCancel}
+      >
+        Hætta við
+      </button>
+    </li>
+  </ul>
+);
+
 interface EditBeerFormProps {
   beer: Beer;
   // Called with the saved beer once the season lists show it.
@@ -47,7 +86,7 @@ const EditBeerForm = ({ beer, onSaved, onCancel }: EditBeerFormProps) => {
   const [fields, setFields] = useState<BeerFieldValues>(() => toFields(beer));
   const [errors, setErrors] = useState<NewBeerErrors>({});
   const [saving, setSaving] = useState(false);
-  const [failure, setFailure] = useState<"duplicate" | "failed" | null>(null);
+  const [failure, setFailure] = useState<Failure>(null);
 
   const changeField = (field: keyof BeerFieldValues, value: string) =>
     setFields((current) => ({ ...current, [field]: value }));
@@ -114,35 +153,8 @@ const EditBeerForm = ({ beer, onSaved, onCancel }: EditBeerFormProps) => {
         </div>
         <BeerFields values={fields} errors={errors} onChange={changeField} />
         <div className="col-12">
-          {failure === "duplicate" && (
-            <p role="alert">
-              Annar bjór með þessu nafni og brugghúsi er þegar til.
-            </p>
-          )}
-          {failure === "failed" && (
-            <p role="alert">Ekki tókst að vista bjórinn. Reyndu aftur.</p>
-          )}
-          <ul className="actions">
-            <li>
-              <button
-                type="submit"
-                className="button primary"
-                disabled={saving}
-              >
-                Vista
-              </button>
-            </li>
-            <li>
-              <button
-                type="button"
-                className="button"
-                disabled={saving}
-                onClick={onCancel}
-              >
-                Hætta við
-              </button>
-            </li>
-          </ul>
+          <FailureMessage failure={failure} />
+          <FormActions saving={saving} onCancel={onCancel} />
         </div>
       </div>
     </form>
