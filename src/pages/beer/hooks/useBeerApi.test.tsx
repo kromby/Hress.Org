@@ -6,8 +6,10 @@ import {
   DuplicateBeerError,
   seasonBeersKey,
   useAddBeerToSeason,
+  useBeerPermissions,
   useCatalogSearch,
   useCreateBeer,
+  useUpdateBeer,
 } from "./useBeerApi";
 import { useDebouncedValue } from "./useDebouncedValue";
 import { AuthContext } from "../../../context/auth";
@@ -156,6 +158,131 @@ describe("beer catalog hooks", () => {
 
     expect(error).toBeDefined();
     expect(error).not.toBeInstanceOf(DuplicateBeerError);
+  });
+
+  it("useBeerPermissions says an admin can edit beers", async () => {
+    (axios.get as jest.Mock).mockResolvedValue({
+      data: { canEditBeers: true },
+    });
+    const { result } = renderHook(() => useBeerPermissions(), { wrapper });
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(result.current.data).toEqual({ canEditBeers: true });
+    expect(axios.get).toHaveBeenCalledWith(
+      "http://localhost:7072/api/beer/permissions",
+      { headers: { "X-Custom-Authorization": "token fake-token" } }
+    );
+  });
+
+  it("useBeerPermissions says other members can't edit beers", async () => {
+    (axios.get as jest.Mock).mockResolvedValue({
+      data: { canEditBeers: false },
+    });
+    const { result } = renderHook(() => useBeerPermissions(), { wrapper });
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(result.current.data).toEqual({ canEditBeers: false });
+  });
+
+  it("useBeerPermissions treats an omitted flag as false", async () => {
+    // The backend omits false values.
+    (axios.get as jest.Mock).mockResolvedValue({ data: {} });
+    const { result } = renderHook(() => useBeerPermissions(), { wrapper });
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(result.current.data).toEqual({ canEditBeers: false });
+  });
+
+  it("useBeerPermissions treats an error as no permission", async () => {
+    (axios.get as jest.Mock).mockRejectedValue({ response: { status: 401 } });
+    const { result } = renderHook(() => useBeerPermissions(), { wrapper });
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(result.current.data).toEqual({ canEditBeers: false });
+  });
+
+  describe("useUpdateBeer", () => {
+    const input = {
+      name: "Jóla Gull",
+      producer: "Ölgerðin",
+      country: "Ísland",
+      alcoholPercentage: 5.4,
+    };
+
+    it("puts the beer and shows it in the season lists", async () => {
+      const saved = { id: "b1", ...input };
+      (axios.put as jest.Mock).mockResolvedValue({ data: saved });
+      queryClient.setQueryData(["beer", "season", "current"], { id: "x" });
+      queryClient.setQueryData(seasonBeersKey("jolabjor-2025"), []);
+      queryClient.setQueryData(seasonBeersKey("jolabjor-2026"), [
+        { beer: { id: "b1", name: "Old" }, myRating: 3 },
+        { beer: { id: "b2", name: "Other" } },
+      ]);
+      const { result } = renderHook(() => useUpdateBeer("b1"), { wrapper });
+
+      await act(async () => {
+        await result.current.mutateAsync(input);
+      });
+
+      expect(axios.put).toHaveBeenCalledWith(
+        "http://localhost:7072/api/beer/beers/b1",
+        input,
+        { headers: { "X-Custom-Authorization": "token fake-token" } }
+      );
+      expect(queryClient.getQueryData(seasonBeersKey("jolabjor-2026"))).toEqual(
+        [{ beer: saved, myRating: 3 }, { beer: { id: "b2", name: "Other" } }]
+      );
+      // Every season's list is refreshed, but not the current season itself.
+      expect(
+        queryClient.getQueryState(seasonBeersKey("jolabjor-2026"))
+          ?.isInvalidated
+      ).toBe(true);
+      expect(
+        queryClient.getQueryState(seasonBeersKey("jolabjor-2025"))
+          ?.isInvalidated
+      ).toBe(true);
+      expect(
+        queryClient.getQueryState(["beer", "season", "current"])?.isInvalidated
+      ).toBe(false);
+    });
+
+    it("turns a 409 duplicate into DuplicateBeerError", async () => {
+      (axios.put as jest.Mock).mockRejectedValue({
+        response: {
+          status: 409,
+          data: { duplicate: { id: "2", name: "Jóla Gull" } },
+        },
+      });
+      const { result } = renderHook(() => useUpdateBeer("b1"), { wrapper });
+
+      let error: unknown;
+      await act(async () => {
+        try {
+          await result.current.mutateAsync(input);
+        } catch (e) {
+          error = e;
+        }
+      });
+
+      expect(error).toBeInstanceOf(DuplicateBeerError);
+      expect((error as DuplicateBeerError).existing.id).toBe("2");
+    });
+
+    it("passes other errors through", async () => {
+      (axios.put as jest.Mock).mockRejectedValue({ response: { status: 403 } });
+      const { result } = renderHook(() => useUpdateBeer("b1"), { wrapper });
+
+      let error: unknown;
+      await act(async () => {
+        try {
+          await result.current.mutateAsync(input);
+        } catch (e) {
+          error = e;
+        }
+      });
+
+      expect(error).toEqual({ response: { status: 403 } });
+    });
   });
 
   it("useDebouncedValue only updates after the delay", () => {

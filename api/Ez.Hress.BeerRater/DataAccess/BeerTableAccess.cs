@@ -57,4 +57,20 @@ public class BeerTableAccess : IBeerDataAccess
             throw new InvalidOperationException($"A beer with ID '{beer.ID}' already exists.", ex);
         }
     }
+
+    public async Task UpdateBeerAsync(Beer beer)
+    {
+        _logger.LogInformation("[{Class}.{Method}] Update beer '{BeerID}'", _className, nameof(UpdateBeerAsync), beer.ID);
+
+        try
+        {
+            // Replace (not merge) so a cleared optional field is removed from the row.
+            await _beersTable.UpdateEntityAsync(new BeerTableEntity(beer), ETag.All, TableUpdateMode.Replace);
+        }
+        catch (RequestFailedException ex) when (ex.Status == 404)
+        {
+            _logger.LogWarning("[{Class}.{Method}] Beer '{BeerID}' not found", _className, nameof(UpdateBeerAsync), beer.ID);
+            throw new KeyNotFoundException($"Beer '{beer.ID}' not found.", ex);
+        }
+    }
 }

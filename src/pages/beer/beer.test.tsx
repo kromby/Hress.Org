@@ -60,14 +60,23 @@ describe("BeerPage", () => {
   let queryClient: QueryClient;
   const setAuthTokens = jest.fn();
 
-  const mockGet = (season: object = openSeason, messages: object[] = []) =>
+  const permissionsUrl = "http://localhost:7072/api/beer/permissions";
+
+  const mockGet = (
+    season: object = openSeason,
+    messages: object[] = [],
+    permissions: object = { canEditBeers: false },
+    beerList: () => object[] = () => summaries
+  ) =>
     (axios.get as jest.Mock).mockImplementation((url: string) =>
       Promise.resolve({
         data: url.endsWith("/beers")
-          ? summaries
+          ? beerList()
           : url.endsWith("/messages")
             ? messages
-            : season,
+            : url === permissionsUrl
+              ? permissions
+              : season,
       })
     );
 
@@ -447,6 +456,125 @@ describe("BeerPage", () => {
     renderPage();
 
     expect(await screen.findByTestId("chat-composer")).toBeInTheDocument();
+  });
+
+  describe("editing", () => {
+    const mockAdmin = (beerList?: () => object[]) =>
+      mockGet(openSeason, [], { canEditBeers: true }, beerList);
+
+    const permissionsChecked = () =>
+      waitFor(() =>
+        expect(axios.get).toHaveBeenCalledWith(permissionsUrl, {
+          headers: { "X-Custom-Authorization": "token fake-token" },
+        })
+      );
+
+    it("shows no edit button to members who aren't admins", async () => {
+      renderPage();
+      await screen.findByTestId("beer-details");
+      await permissionsChecked();
+      await new Promise((resolve) => setTimeout(resolve, 20));
+
+      expect(
+        screen.queryByRole("button", { name: "Breyta" })
+      ).not.toBeInTheDocument();
+      expect(screen.queryByTestId("edit-beer-form")).not.toBeInTheDocument();
+    });
+
+    it("shows no edit button when the permissions can't be fetched", async () => {
+      (axios.get as jest.Mock).mockImplementation((url: string) =>
+        url === permissionsUrl
+          ? Promise.reject({ response: { status: 500 } })
+          : Promise.resolve({
+              data: url.endsWith("/beers")
+                ? summaries
+                : url.endsWith("/messages")
+                  ? []
+                  : openSeason,
+            })
+      );
+      renderPage();
+      await screen.findByTestId("beer-details");
+      await permissionsChecked();
+      await new Promise((resolve) => setTimeout(resolve, 20));
+
+      expect(
+        screen.queryByRole("button", { name: "Breyta" })
+      ).not.toBeInTheDocument();
+      expect(setAuthTokens).not.toHaveBeenCalled();
+    });
+
+    it("shows admins a small edit button", async () => {
+      mockAdmin();
+      renderPage();
+
+      expect(await screen.findByRole("button", { name: "Breyta" })).toHaveClass(
+        "button",
+        "small"
+      );
+    });
+
+    it("swaps the beer's details for the edit form, and back on cancel", async () => {
+      mockAdmin();
+      renderPage();
+
+      fireEvent.click(await screen.findByRole("button", { name: "Breyta" }));
+
+      expect(screen.getByTestId("edit-beer-form")).toBeInTheDocument();
+      expect(screen.queryByTestId("beer-details")).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: "Breyta" })
+      ).not.toBeInTheDocument();
+      expect(screen.getByLabelText("Nafn")).toHaveValue("Tuborg Lille Jul");
+
+      fireEvent.click(screen.getByRole("button", { name: "Hætta við" }));
+
+      expect(screen.queryByTestId("edit-beer-form")).not.toBeInTheDocument();
+      expect(screen.getByTestId("beer-details")).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: "Breyta" })
+      ).toBeInTheDocument();
+    });
+
+    it("shows the new values after saving", async () => {
+      const updated = {
+        ...summaries[0].beer,
+        name: "Tuborg Julebryg",
+        producer: "Tuborg",
+      };
+      let list: object[] = summaries;
+      mockAdmin(() => list);
+      (axios.put as jest.Mock).mockImplementation(() => {
+        list = [{ beer: updated }, summaries[1]];
+        return Promise.resolve({ data: updated });
+      });
+      renderPage();
+      fireEvent.click(await screen.findByRole("button", { name: "Breyta" }));
+      fireEvent.change(screen.getByLabelText("Nafn"), {
+        target: { value: "Tuborg Julebryg" },
+      });
+      fireEvent.change(screen.getByLabelText("Brugghús"), {
+        target: { value: "Tuborg" },
+      });
+
+      fireEvent.click(screen.getByRole("button", { name: "Vista" }));
+
+      expect(
+        await screen.findByRole("heading", { name: "Tuborg Julebryg" })
+      ).toBeInTheDocument();
+      await waitFor(() =>
+        expect(screen.queryByTestId("edit-beer-form")).not.toBeInTheDocument()
+      );
+      expect(screen.getByTestId("beer-details")).toHaveTextContent("Tuborg");
+      expect(axios.put).toHaveBeenCalledWith(
+        "http://localhost:7072/api/beer/beers/b1",
+        expect.objectContaining({
+          name: "Tuborg Julebryg",
+          producer: "Tuborg",
+        }),
+        expect.anything()
+      );
+    });
   });
 
   it("shows not-found for a beer that isn't in the season", async () => {

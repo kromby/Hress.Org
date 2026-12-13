@@ -1,13 +1,15 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import LoginRedirect from "./LoginRedirect";
 import BeerAbout from "./components/BeerAbout";
 import BeerCover from "./components/BeerCover";
 import BeerRatingStars from "./components/BeerRatingStars";
+import EditBeerForm from "./components/EditBeerForm";
 import ChatThread from "./components/ChatThread";
 import { HressPage, useHressAuth } from "./hress";
 import {
   isUnauthorized,
+  useBeerPermissions,
   useCurrentSeason,
   useSeasonBeers,
 } from "./hooks/useBeerApi";
@@ -25,6 +27,10 @@ const BeerPage = () => {
   const { signOut } = useHressAuth();
   const season = useCurrentSeason();
   const beers = useSeasonBeers(season.data?.id);
+  const permissions = useBeerPermissions();
+  const canEdit = permissions.data?.canEditBeers === true;
+  // The beer being edited, so moving to another beer leaves edit mode.
+  const [editingID, setEditingID] = useState<string | null>(null);
   const error = season.error ?? beers.error;
   const unauthorized = isUnauthorized(error);
 
@@ -90,7 +96,30 @@ const BeerPage = () => {
         />
       }
     >
-      <BeerAbout beer={beer} />
+      {canEdit && editingID === beer.id ? (
+        <EditBeerForm
+          beer={beer}
+          onSaved={() => setEditingID(null)}
+          onCancel={() => setEditingID(null)}
+        />
+      ) : (
+        <>
+          <BeerAbout beer={beer} />
+          {canEdit && (
+            <ul className="actions">
+              <li>
+                <button
+                  type="button"
+                  className="button small"
+                  onClick={() => setEditingID(beer.id)}
+                >
+                  Breyta
+                </button>
+              </li>
+            </ul>
+          )}
+        </>
+      )}
       <BackLink />
     </HressPage>
   );

@@ -220,6 +220,19 @@ export class DuplicateBeerError extends Error {
   }
 }
 
+// A 409 with the existing beer in the body means another catalog beer has
+// the same name and producer.
+const toDuplicateBeerError = (error: unknown): DuplicateBeerError | null => {
+  const response = (
+    error as {
+      response?: { status?: number; data?: { duplicate?: Beer } };
+    } | null
+  )?.response;
+  return response?.status === 409 && response.data?.duplicate
+    ? new DuplicateBeerError(response.data.duplicate)
+    : null;
+};
+
 // Creates a new beer in the catalog and adds it to the season.
 export const useCreateBeer = (seasonID: string) => {
   const { headers } = useHressAuth();
@@ -235,15 +248,7 @@ export const useCreateBeer = (seasonID: string) => {
         );
         return response.data;
       } catch (error) {
-        const response = (
-          error as {
-            response?: { status?: number; data?: { duplicate?: Beer } };
-          } | null
-        )?.response;
-        if (response?.status === 409 && response.data?.duplicate) {
-          throw new DuplicateBeerError(response.data.duplicate);
-        }
-        throw error;
+        throw toDuplicateBeerError(error) ?? error;
       }
     },
     // Returned so the mutation resolves after the season list has been
@@ -253,5 +258,73 @@ export const useCreateBeer = (seasonID: string) => {
         queryKey: seasonBeersKey(seasonID),
         refetchType: "all",
       }),
+  });
+};
+
+export interface BeerPermissions {
+  canEditBeers: boolean;
+}
+
+// What the current user may do with the beers. Any error (not logged in,
+// API down) means no extra permissions; the page works the same without them.
+export const useBeerPermissions = () => {
+  const { isLoggedIn, userID, headers } = useHressAuth();
+
+  return useQuery<BeerPermissions>({
+    queryKey: ["beer", "permissions", userID],
+    enabled: isLoggedIn,
+    queryFn: async () => {
+      try {
+        const response = await axios.get<Partial<BeerPermissions>>(
+          hressApiUrl("beer/permissions"),
+          { headers }
+        );
+        return { canEditBeers: response.data?.canEditBeers === true };
+      } catch {
+        return { canEditBeers: false };
+      }
+    },
+  });
+};
+
+// Every season's beer list: ["beer", "season", seasonID, "beers"].
+const isSeasonBeersKey = (queryKey: readonly unknown[]): boolean =>
+  queryKey.length === 4 &&
+  queryKey[0] === "beer" &&
+  queryKey[1] === "season" &&
+  queryKey[3] === "beers";
+
+// Changes a catalog beer (admins only). Leaving out imageID keeps its photo.
+export const useUpdateBeer = (beerID: string) => {
+  const { headers } = useHressAuth();
+  const queryClient = useQueryClient();
+
+  return useMutation<Beer, unknown, NewBeerInput>({
+    mutationFn: async (input) => {
+      try {
+        const response = await axios.put<Beer>(
+          hressApiUrl(`beer/beers/${encodeURIComponent(beerID)}`),
+          input,
+          { headers }
+        );
+        return response.data;
+      } catch (error) {
+        throw toDuplicateBeerError(error) ?? error;
+      }
+    },
+    onSuccess: (beer) => {
+      // Show the new values right away in every season list that has the
+      // beer, then refetch the lists and the catalog search.
+      queryClient.setQueriesData<BeerSummary[]>(
+        { predicate: (query) => isSeasonBeersKey(query.queryKey) },
+        (summaries) =>
+          summaries?.map((s) => (s.beer.id === beerID ? { ...s, beer } : s))
+      );
+      queryClient.invalidateQueries({ queryKey: ["beer", "catalog"] });
+      // Returned so the mutation resolves after the lists have been refetched.
+      return queryClient.invalidateQueries({
+        predicate: (query) => isSeasonBeersKey(query.queryKey),
+      });
+    },
   });
 };
