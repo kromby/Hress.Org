@@ -5,6 +5,7 @@ using Ez.Hress.Administration.UseCases;
 using Ez.Hress.Albums.DataAccess;
 using Ez.Hress.Albums.UseCases;
 using Ez.Hress.BeerRater.DataAccess;
+using Ez.Hress.BeerRater.Entities;
 using Ez.Hress.BeerRater.UseCases;
 using Ez.Hress.Chat.DataAccess;
 using Ez.Hress.Chat.UseCases;
@@ -208,6 +209,8 @@ void ConfigureServices(IServiceCollection services, IConfigurationRoot config)
     services.AddSingleton<IBeerDataAccess>(sp => new BeerTableAccess(beerConnection, sp.GetRequiredService<ILogger<BeerTableAccess>>()));
     services.AddSingleton<BeerInteractor>();
     services.AddSingleton<BeerCatalogInteractor>();
+    services.AddSingleton(new BeerAdmins(config["Ez.Hress.BeerRater.AdminUserIDs"]));
+    services.AddSingleton<BeerEditInteractor>();
     services.AddSingleton<IBeerRatingDataAccess>(sp => new BeerRatingTableAccess(beerConnection, sp.GetRequiredService<ILogger<BeerRatingTableAccess>>()));
     services.AddSingleton<SummaryInteractor>();
     services.AddSingleton<IBeerMemberDataAccess, HressMemberAccess>();

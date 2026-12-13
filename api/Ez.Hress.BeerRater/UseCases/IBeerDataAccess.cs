@@ -8,4 +8,8 @@ public interface IBeerDataAccess
 
     // Throws InvalidOperationException if a beer with that ID already exists.
     Task AddBeerAsync(Beer beer);
+
+    // Replaces every field of an existing beer; a null optional field is removed.
+    // Throws KeyNotFoundException if no beer with that ID exists.
+    Task UpdateBeerAsync(Beer beer);
 }
