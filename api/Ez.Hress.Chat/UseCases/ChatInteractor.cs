@@ -1,4 +1,5 @@
 using Ez.Hress.Chat.Entities;
+using Ez.Hress.Shared.UseCases;
 using Microsoft.Extensions.Logging;
 
 namespace Ez.Hress.Chat.UseCases;
@@ -6,11 +7,13 @@ namespace Ez.Hress.Chat.UseCases;
 public class ChatInteractor
 {
     private readonly IChatDataAccess _dataAccess;
+    private readonly ImageInteractor _imageInteractor;
     private readonly ILogger<ChatInteractor> _log;
 
-    public ChatInteractor(IChatDataAccess dataAccess, ILogger<ChatInteractor> log)
+    public ChatInteractor(IChatDataAccess dataAccess, ImageInteractor imageInteractor, ILogger<ChatInteractor> log)
     {
         _dataAccess = dataAccess;
+        _imageInteractor = imageInteractor;
         _log = log;
     }
 
@@ -73,14 +76,6 @@ public class ChatInteractor
         await _dataAccess.DeleteThreadAsync(threadID, userID, DateTime.UtcNow);
     }
 
-    // Whether the image exists in the image API and isn't deleted.
-    public async Task<bool> ImageExistsAsync(int imageID)
-    {
-        _log.LogInformation("[{Class}.{Method}] Checking image {ImageID}", nameof(ChatInteractor), nameof(ImageExistsAsync), imageID);
-
-        return imageID > 0 && await _dataAccess.ImageExistsAsync(imageID);
-    }
-
     // Posts a plain-text message, an optional photo, or both, and returns it as plain text.
     // A message with a photo may have no text.
     public async Task<ChatMessage> PostMessageAsync(int threadID, int userID, string? text, int? imageID = null)
@@ -92,7 +87,7 @@ public class ChatInteractor
         if (imageID <= 0)
             throw new ArgumentOutOfRangeException(nameof(imageID), imageID, "Image ID must be a positive number.");
         var plainText = ChatText.Validate(text, allowEmpty: imageID != null);
-        if (imageID != null && !await _dataAccess.ImageExistsAsync(imageID.Value))
+        if (imageID != null && !await _imageInteractor.ImageExistsAsync(imageID.Value))
             throw new ArgumentException($"Image {imageID} not found.", nameof(imageID));
 
         var messageID = await _dataAccess.AddMessageAsync(threadID, userID, ChatText.ToStoredHtml(plainText), imageID, DateTime.UtcNow);

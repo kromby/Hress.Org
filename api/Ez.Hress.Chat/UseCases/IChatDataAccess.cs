@@ -28,7 +28,4 @@ public interface IChatDataAccess
     // Adds a message (Text as HTML, and an optional photo) to a thread and marks the thread updated.
     // Returns the message ID. Throws KeyNotFoundException if the thread doesn't exist.
     Task<int> AddMessageAsync(int threadID, int userID, string html, int? imageID, DateTime created);
-
-    // Whether the image exists in the image API and isn't deleted.
-    Task<bool> ImageExistsAsync(int imageID);
 }

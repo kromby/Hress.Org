@@ -142,4 +142,36 @@ public class ImageInteractorTests
         Assert.StartsWith("BLOB:/beer/", savedEntity.PhotoUrl);
         blobSaveMock.Verify(c => c.Save("beer", It.IsAny<byte[]>(), 42), Times.Once);
     }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ImageExists_ReturnsWhetherImageExists(bool exists)
+    {
+        // ARRANGE
+        _infoMock.Setup(i => i.ImageExistsAsync(55)).ReturnsAsync(exists);
+        var interactor = new ImageInteractor(_infoMock.Object, new List<IImageContentDataAccess>(), _log.Object);
+
+        // ACT
+        var result = await interactor.ImageExistsAsync(55);
+
+        // ASSERT
+        Assert.Equal(exists, result);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    public async Task ImageExists_InvalidID_FalseWithoutLookup(int id)
+    {
+        // ARRANGE
+        var interactor = new ImageInteractor(_infoMock.Object, new List<IImageContentDataAccess>(), _log.Object);
+
+        // ACT
+        var result = await interactor.ImageExistsAsync(id);
+
+        // ASSERT
+        Assert.False(result);
+        _infoMock.Verify(i => i.ImageExistsAsync(It.IsAny<int>()), Times.Never);
+    }
 }

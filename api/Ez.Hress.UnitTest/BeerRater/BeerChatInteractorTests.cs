@@ -4,6 +4,7 @@ using Ez.Hress.BeerRater.UseCases;
 using Ez.Hress.Chat.UseCases;
 using Ez.Hress.Notifications.Entities;
 using Ez.Hress.Notifications.UseCases;
+using Ez.Hress.Shared.UseCases;
 using Microsoft.Extensions.Logging;
 using Moq;
 using HressChat = Ez.Hress.Chat.Entities;
@@ -26,6 +27,9 @@ public class BeerChatInteractorTests
     private readonly Mock<INotificationDataAccess> _notifications = new();
     private readonly Mock<IPushQueue> _queue = new();
     private readonly List<Notification> _saved = new();
+    private readonly Mock<IImageInfoDataAccess> _imageInfo = new();
+
+    private ImageInteractor Images() => new(_imageInfo.Object, new List<IImageContentDataAccess>(), Mock.Of<ILogger<ImageInteractor>>());
 
     public BeerChatInteractorTests()
     {
@@ -162,8 +166,8 @@ public class BeerChatInteractorTests
         {
             new() { ID = 5, ThreadID = ThreadID, UserID = 7, Username = "kromby", AuthorImageID = 55, Text = "Góður<br />bjór", Inserted = inserted, Updated = updated },
         });
-        var chatInteractor = new ChatInteractor(chatData.Object, new Mock<ILogger<ChatInteractor>>().Object);
-        var access = new HressChatAccess(chatInteractor, CategoryID, new Mock<ILogger<HressChatAccess>>().Object);
+        var chatInteractor = new ChatInteractor(chatData.Object, Images(), new Mock<ILogger<ChatInteractor>>().Object);
+        var access = new HressChatAccess(chatInteractor, Images(), CategoryID, new Mock<ILogger<HressChatAccess>>().Object);
 
         // ACT
         var result = await access.GetMessagesAsync(ThreadID);
@@ -294,8 +298,8 @@ public class BeerChatInteractorTests
     {
         // ARRANGE
         var chatData = new Mock<IChatDataAccess>();
-        var chatInteractor = new ChatInteractor(chatData.Object, new Mock<ILogger<ChatInteractor>>().Object);
-        var access = new HressChatAccess(chatInteractor, 0, new Mock<ILogger<HressChatAccess>>().Object);
+        var chatInteractor = new ChatInteractor(chatData.Object, Images(), new Mock<ILogger<ChatInteractor>>().Object);
+        var access = new HressChatAccess(chatInteractor, Images(), 0, new Mock<ILogger<HressChatAccess>>().Object);
 
         // ACT & ASSERT - a configuration error (500), not a bad request (400).
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => access.CreateThreadAsync("Tuborg Lille Jul (Jólabjór 2026)", UserID));
@@ -309,8 +313,8 @@ public class BeerChatInteractorTests
         // ARRANGE
         var chatData = new Mock<IChatDataAccess>();
         chatData.Setup(d => d.CreateThreadAsync(CategoryID, It.IsAny<string>(), UserID, It.IsAny<DateTime>())).ThrowsAsync(new KeyNotFoundException());
-        var chatInteractor = new ChatInteractor(chatData.Object, new Mock<ILogger<ChatInteractor>>().Object);
-        var access = new HressChatAccess(chatInteractor, CategoryID, new Mock<ILogger<HressChatAccess>>().Object);
+        var chatInteractor = new ChatInteractor(chatData.Object, Images(), new Mock<ILogger<ChatInteractor>>().Object);
+        var access = new HressChatAccess(chatInteractor, Images(), CategoryID, new Mock<ILogger<HressChatAccess>>().Object);
 
         // ACT & ASSERT - not a 404, since the beer exists.
         await Assert.ThrowsAsync<InvalidOperationException>(() => access.CreateThreadAsync("Tuborg Lille Jul (Jólabjór 2026)", UserID));
@@ -429,8 +433,8 @@ public class BeerChatInteractorTests
         var since = new DateTime(2026, 5, 22, 0, 0, 0, DateTimeKind.Utc);
         var chatData = new Mock<IChatDataAccess>();
         chatData.Setup(d => d.GetPosterIDsAsync(CategoryID, since)).ReturnsAsync(new List<int> { 7, 8 });
-        var chatInteractor = new ChatInteractor(chatData.Object, new Mock<ILogger<ChatInteractor>>().Object);
-        var access = new HressChatAccess(chatInteractor, CategoryID, new Mock<ILogger<HressChatAccess>>().Object);
+        var chatInteractor = new ChatInteractor(chatData.Object, Images(), new Mock<ILogger<ChatInteractor>>().Object);
+        var access = new HressChatAccess(chatInteractor, Images(), CategoryID, new Mock<ILogger<HressChatAccess>>().Object);
 
         // ACT
         var result = await access.GetPosterIDsAsync(since);
@@ -444,8 +448,8 @@ public class BeerChatInteractorTests
     {
         // ARRANGE
         var chatData = new Mock<IChatDataAccess>();
-        var chatInteractor = new ChatInteractor(chatData.Object, new Mock<ILogger<ChatInteractor>>().Object);
-        var access = new HressChatAccess(chatInteractor, 0, new Mock<ILogger<HressChatAccess>>().Object);
+        var chatInteractor = new ChatInteractor(chatData.Object, Images(), new Mock<ILogger<ChatInteractor>>().Object);
+        var access = new HressChatAccess(chatInteractor, Images(), 0, new Mock<ILogger<HressChatAccess>>().Object);
 
         // ACT & ASSERT
         await Assert.ThrowsAsync<InvalidOperationException>(() => access.GetPosterIDsAsync(DateTime.UtcNow));
@@ -552,7 +556,7 @@ public class BeerChatInteractorTests
     {
         // ARRANGE
         var chatData = new Mock<IChatDataAccess>();
-        chatData.Setup(d => d.ImageExistsAsync(55)).ReturnsAsync(true);
+        _imageInfo.Setup(d => d.ImageExistsAsync(55)).ReturnsAsync(true);
         chatData.Setup(d => d.AddMessageAsync(ThreadID, UserID, string.Empty, 55, It.IsAny<DateTime>())).ReturnsAsync(99);
         chatData.Setup(d => d.GetMessageAsync(99)).ReturnsAsync(new HressChat.ChatMessage { ID = 99, ThreadID = ThreadID, UserID = UserID, ImageID = 55 });
         chatData.Setup(d => d.GetMessagesAsync(ThreadID)).ReturnsAsync(new List<HressChat.ChatMessage>
@@ -560,8 +564,8 @@ public class BeerChatInteractorTests
             new() { ID = 99, ThreadID = ThreadID, UserID = UserID, ImageID = 55 },
             new() { ID = 100, ThreadID = ThreadID, UserID = UserID, Text = "Góður" },
         });
-        var chatInteractor = new ChatInteractor(chatData.Object, new Mock<ILogger<ChatInteractor>>().Object);
-        var access = new HressChatAccess(chatInteractor, CategoryID, new Mock<ILogger<HressChatAccess>>().Object);
+        var chatInteractor = new ChatInteractor(chatData.Object, Images(), new Mock<ILogger<ChatInteractor>>().Object);
+        var access = new HressChatAccess(chatInteractor, Images(), CategoryID, new Mock<ILogger<HressChatAccess>>().Object);
 
         // ACT
         var posted = await access.PostMessageAsync(ThreadID, UserID, string.Empty, 55);

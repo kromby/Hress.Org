@@ -250,23 +250,6 @@ public class ChatSqlDataAccess : IChatDataAccess
         }
     }
 
-    public async Task<bool> ImageExistsAsync(int imageID)
-    {
-        const string sql = @"SELECT	COUNT(*)
-                        FROM	gen_Image img
-                        WHERE	img.Id = @imageId
-                            AND	img.Deleted IS NULL";
-
-        _log.LogInformation("[{Class}.{Method}] Check image {ImageID}", _className, nameof(ImageExistsAsync), imageID);
-
-        using var connection = new SqlConnection(_connectionString);
-        await connection.OpenAsync();
-
-        using var command = new SqlCommand(sql, connection);
-        command.Parameters.AddWithValue("imageId", imageID);
-        return Convert.ToInt32(await command.ExecuteScalarAsync()) > 0;
-    }
-
     private static SqlCommand CreateMessageCommand(string sql, SqlConnection connection)
     {
         var command = new SqlCommand(sql, connection);

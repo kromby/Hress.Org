@@ -1,5 +1,6 @@
 using Ez.Hress.Chat.Entities;
 using Ez.Hress.Chat.UseCases;
+using Ez.Hress.Shared.UseCases;
 using Microsoft.Extensions.Logging;
 using Moq;
 
@@ -10,8 +11,11 @@ public class ChatInteractorTests
     private const int ThreadID = 1234;
 
     private readonly Mock<IChatDataAccess> _dataMock = new();
+    private readonly Mock<IImageInfoDataAccess> _imageMock = new();
 
-    private ChatInteractor Arrange() => new(_dataMock.Object, new Mock<ILogger<ChatInteractor>>().Object);
+    private ChatInteractor Arrange() => new(_dataMock.Object,
+        new ImageInteractor(_imageMock.Object, new List<IImageContentDataAccess>(), Mock.Of<ILogger<ImageInteractor>>()),
+        new Mock<ILogger<ChatInteractor>>().Object);
 
     [Fact]
     public async Task GetMessages_ReturnsPlainText_InStoredOrder()
@@ -135,7 +139,7 @@ public class ChatInteractorTests
     public async Task PostMessage_PhotoOnly_StoresEmptyTextWithImage(string? text)
     {
         // ARRANGE
-        _dataMock.Setup(d => d.ImageExistsAsync(55)).ReturnsAsync(true);
+        _imageMock.Setup(d => d.ImageExistsAsync(55)).ReturnsAsync(true);
         _dataMock.Setup(d => d.AddMessageAsync(ThreadID, 7, string.Empty, 55, It.IsAny<DateTime>())).ReturnsAsync(99);
         _dataMock.Setup(d => d.GetMessageAsync(99)).ReturnsAsync(new ChatMessage { ID = 99, ImageID = 55, Text = string.Empty });
         var interactor = Arrange();
@@ -153,7 +157,7 @@ public class ChatInteractorTests
     public async Task PostMessage_TextAndPhoto_StoresBoth()
     {
         // ARRANGE
-        _dataMock.Setup(d => d.ImageExistsAsync(55)).ReturnsAsync(true);
+        _imageMock.Setup(d => d.ImageExistsAsync(55)).ReturnsAsync(true);
         _dataMock.Setup(d => d.AddMessageAsync(ThreadID, 7, "Góður", 55, It.IsAny<DateTime>())).ReturnsAsync(99);
         _dataMock.Setup(d => d.GetMessageAsync(99)).ReturnsAsync(new ChatMessage { ID = 99, ImageID = 55, Text = "Góður" });
         var interactor = Arrange();
@@ -170,7 +174,7 @@ public class ChatInteractorTests
     public async Task PostMessage_UnknownImage_ThrowsArgument_StoresNothing()
     {
         // ARRANGE
-        _dataMock.Setup(d => d.ImageExistsAsync(55)).ReturnsAsync(false);
+        _imageMock.Setup(d => d.ImageExistsAsync(55)).ReturnsAsync(false);
         var interactor = Arrange();
 
         // ACT & ASSERT
@@ -188,7 +192,7 @@ public class ChatInteractorTests
 
         // ACT & ASSERT
         await Assert.ThrowsAnyAsync<ArgumentException>(() => interactor.PostMessageAsync(ThreadID, 7, "Góður", imageID));
-        _dataMock.Verify(d => d.ImageExistsAsync(It.IsAny<int>()), Times.Never);
+        _imageMock.Verify(d => d.ImageExistsAsync(It.IsAny<int>()), Times.Never);
         _dataMock.Verify(d => d.AddMessageAsync(It.IsAny<int>(), It.IsAny<int>(), It.IsAny<string>(), It.IsAny<int?>(), It.IsAny<DateTime>()), Times.Never);
     }
 

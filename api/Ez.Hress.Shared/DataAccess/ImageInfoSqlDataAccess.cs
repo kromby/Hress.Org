@@ -35,6 +35,7 @@ public class ImageInfoSqlDataAccess : IImageInfoDataAccess
             if (!await reader.ReadAsync())
             {
                 _log.LogInformation($"[{nameof(ImageInfoSqlDataAccess)}] Image '{id}' not found!");
+                return null;
             }
 
             entity = new(SqlHelper.GetInt(reader, "Id"), reader.GetString(reader.GetOrdinal("Description")), reader.GetString(reader.GetOrdinal("Source")))
@@ -46,6 +47,23 @@ public class ImageInfoSqlDataAccess : IImageInfoDataAccess
         }
 
         return entity;
+    }
+
+    public async Task<bool> ImageExistsAsync(int id)
+    {
+        const string sql = @"SELECT	COUNT(*)
+                        FROM	gen_Image img
+                        WHERE	img.Id = @id
+                            AND	img.Deleted IS NULL";
+
+        _log.LogInformation("[{Class}.{Method}] Check image {ImageID}", nameof(ImageInfoSqlDataAccess), nameof(ImageExistsAsync), id);
+
+        using var connection = new SqlConnection(_connectionString);
+        await connection.OpenAsync();
+
+        using var command = new SqlCommand(sql, connection);
+        command.Parameters.AddWithValue("id", id);
+        return Convert.ToInt32(await command.ExecuteScalarAsync()) > 0;
     }
 
     public async Task<int> Save(ImageEntity entity, int typeID, int height, int width)
