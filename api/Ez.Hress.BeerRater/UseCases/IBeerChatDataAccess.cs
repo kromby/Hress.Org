@@ -20,6 +20,9 @@ public interface IBeerChatDataAccess
     // Removes a thread nobody has posted to.
     Task DeleteThreadAsync(int threadID, int userID);
 
-    // Posts a plain-text message and returns it.
-    Task<ChatMessage> PostMessageAsync(int threadID, int userID, string text);
+    // Posts a plain-text message, an optional photo, or both, and returns it.
+    Task<ChatMessage> PostMessageAsync(int threadID, int userID, string text, int? imageID);
+
+    // Whether the photo exists in the Hress image API.
+    Task<bool> ImageExistsAsync(int imageID);
 }

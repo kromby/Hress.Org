@@ -45,7 +45,7 @@ public class BeerChatFunctions
                 var requestBody = await new StreamReader(req.Body).ReadToEndAsync();
                 var request = JsonSerializer.Deserialize<MessageRequest>(requestBody, RequestJsonOptions);
 
-                var message = await _chatInteractor.PostMessageAsync(seasonID, beerID, userID, request?.Text);
+                var message = await _chatInteractor.PostMessageAsync(seasonID, beerID, userID, request?.Text, request?.ImageID);
                 return new ObjectResult(message) { StatusCode = StatusCodes.Status201Created };
             }
 
@@ -65,5 +65,8 @@ public class BeerChatFunctions
     private sealed class MessageRequest
     {
         public string? Text { get; set; }
+
+        // A photo already uploaded to the image API (POST /api/images).
+        public int? ImageID { get; set; }
     }
 }

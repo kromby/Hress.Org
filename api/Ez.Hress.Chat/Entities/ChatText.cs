@@ -13,10 +13,11 @@ public static partial class ChatText
     private static partial Regex LineBreak();
 
     // Trims a new message and checks its length. Throws ArgumentException for an invalid one.
-    public static string Validate(string? text)
+    // A message with a photo may have no text (allowEmpty).
+    public static string Validate(string? text, bool allowEmpty = false)
     {
         var trimmed = text?.Trim() ?? string.Empty;
-        if (trimmed.Length == 0)
+        if (trimmed.Length == 0 && !allowEmpty)
             throw new ArgumentException("Message text is required.", nameof(text));
         if (trimmed.Length > MaxLength)
             throw new ArgumentException($"Message text can be at most {MaxLength} characters.", nameof(text));

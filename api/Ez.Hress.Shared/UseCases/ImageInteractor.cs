@@ -25,6 +25,13 @@ public class ImageInteractor
 
     }
 
+    // Whether the image exists and isn't deleted. False for an ID that isn't positive.
+    public async Task<bool> ImageExistsAsync(int id)
+    {
+        _log.LogInformation("[{Class}.{Method}] Checking image {ID}", nameof(ImageInteractor), nameof(ImageExistsAsync), id);
+        return id > 0 && await _imagesDataAccess.ImageExistsAsync(id);
+    }
+
     public async Task<ImageEntity?> GetContentAsync(int id, int? width, int height)
     {
         int useWidth = width ?? 0;

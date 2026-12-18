@@ -217,7 +217,7 @@ void ConfigureServices(IServiceCollection services, IConfigurationRoot config)
     services.AddSingleton<RatingInteractor>();
     services.AddSingleton<IBeerChatThreadDataAccess>(sp => new BeerChatThreadTableAccess(beerConnection, sp.GetRequiredService<ILogger<BeerChatThreadTableAccess>>()));
     _ = int.TryParse(config[HressChatAccess.CategorySetting], out var beerChatCategoryID);
-    services.AddSingleton<IBeerChatDataAccess>(sp => new HressChatAccess(sp.GetRequiredService<ChatInteractor>(), beerChatCategoryID, sp.GetRequiredService<ILogger<HressChatAccess>>()));
+    services.AddSingleton<IBeerChatDataAccess>(sp => new HressChatAccess(sp.GetRequiredService<ChatInteractor>(), sp.GetRequiredService<ImageInteractor>(), beerChatCategoryID, sp.GetRequiredService<ILogger<HressChatAccess>>()));
     services.AddSingleton<BeerActivityInteractor>();
     services.AddSingleton<BeerChatInteractor>();
 }

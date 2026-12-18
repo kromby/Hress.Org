@@ -1,26 +1,29 @@
 using Ez.Hress.BeerRater.Entities;
 using Ez.Hress.BeerRater.UseCases;
 using Ez.Hress.Chat.UseCases;
+using Ez.Hress.Shared.UseCases;
 using Microsoft.Extensions.Logging;
 using HressChat = Ez.Hress.Chat.Entities;
 
 namespace Ez.Hress.BeerRater.DataAccess;
 
-// The only BeerRater class that uses the Hress chat module. Extracting BeerRater
-// means replacing this with calls to the Hress chat API.
+// The only BeerRater class that uses the Hress chat and image modules. Extracting BeerRater
+// means replacing this with calls to the Hress chat and image APIs.
 public class HressChatAccess : IBeerChatDataAccess
 {
     public const string CategorySetting = "Ez.Hress.BeerRater.ChatCategoryID";
 
     private readonly ChatInteractor _chatInteractor;
+    private readonly ImageInteractor _imageInteractor;
     private readonly int _categoryID;
     private readonly ILogger<HressChatAccess> _logger;
     private readonly string _className;
 
     // categoryID is the "Beer Rater" chat category (adm_Component), from the CategorySetting app setting.
-    public HressChatAccess(ChatInteractor chatInteractor, int categoryID, ILogger<HressChatAccess> logger)
+    public HressChatAccess(ChatInteractor chatInteractor, ImageInteractor imageInteractor, int categoryID, ILogger<HressChatAccess> logger)
     {
         _chatInteractor = chatInteractor;
+        _imageInteractor = imageInteractor;
         _categoryID = categoryID;
         _logger = logger;
         _className = nameof(HressChatAccess);
@@ -76,12 +79,19 @@ public class HressChatAccess : IBeerChatDataAccess
         await _chatInteractor.DeleteThreadAsync(threadID, userID);
     }
 
-    public async Task<ChatMessage> PostMessageAsync(int threadID, int userID, string text)
+    public async Task<ChatMessage> PostMessageAsync(int threadID, int userID, string text, int? imageID)
     {
         _logger.LogInformation("[{Class}.{Method}] Post message to thread {ThreadID}", _className, nameof(PostMessageAsync), threadID);
 
-        var message = await _chatInteractor.PostMessageAsync(threadID, userID, text);
+        var message = await _chatInteractor.PostMessageAsync(threadID, userID, text, imageID);
         return ToChatMessage(message);
+    }
+
+    public async Task<bool> ImageExistsAsync(int imageID)
+    {
+        _logger.LogInformation("[{Class}.{Method}] Check image {ImageID}", _className, nameof(ImageExistsAsync), imageID);
+
+        return await _imageInteractor.ImageExistsAsync(imageID);
     }
 
     private static ChatMessage ToChatMessage(HressChat.ChatMessage message) => new()
@@ -91,6 +101,7 @@ public class HressChatAccess : IBeerChatDataAccess
         Username = message.Username,
         AuthorImageID = message.AuthorImageID,
         Text = message.Text,
+        ImageID = message.ImageID,
         Created = message.Inserted,
         Edited = message.Updated,
     };

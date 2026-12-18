@@ -8,6 +8,9 @@ public class BeerChatInteractor
 {
     public const int MaxTextLength = 2000;
 
+    // Stands in for the text of a photo-only message in notifications.
+    public const string PhotoOnlyText = "📷 mynd";
+
     private readonly IBeerChatThreadDataAccess _threadDataAccess;
     private readonly IBeerChatDataAccess _chatDataAccess;
     private readonly BeerInteractor _beerInteractor;
@@ -62,14 +65,17 @@ public class BeerChatInteractor
             .ToDictionary(t => t.Key, t => counts[t.Value], StringComparer.Ordinal);
     }
 
-    public async Task<ChatMessage> PostMessageAsync(string seasonID, string beerID, int userID, string? text)
+    // A message is text, one photo (an image ID from the Hress image API), or both.
+    public async Task<ChatMessage> PostMessageAsync(string seasonID, string beerID, int userID, string? text, int? imageID = null)
     {
         _log.LogInformation("[{Class}.{Method}] User {UserID} posts about beer '{BeerID}' in season '{SeasonID}'", nameof(BeerChatInteractor), nameof(PostMessageAsync), userID, beerID, seasonID);
 
         // Checked before a thread is created, so an invalid first message doesn't leave an empty thread.
         var trimmed = text?.Trim() ?? string.Empty;
-        if (trimmed.Length == 0)
-            throw new ArgumentException("Message text is required.", nameof(text));
+        if (imageID <= 0)
+            throw new ArgumentOutOfRangeException(nameof(imageID), imageID, "Image ID must be a positive number.");
+        if (trimmed.Length == 0 && imageID == null)
+            throw new ArgumentException("A message needs text or a photo.", nameof(text));
         if (trimmed.Length > MaxTextLength)
             throw new ArgumentException($"Message text can be at most {MaxTextLength} characters.", nameof(text));
 
@@ -78,13 +84,16 @@ public class BeerChatInteractor
         // Throws KeyNotFoundException for a beer that isn't in the season.
         var beer = await _beerInteractor.GetSeasonBeerAsync(seasonID, beerID);
 
+        if (imageID != null && !await _chatDataAccess.ImageExistsAsync(imageID.Value))
+            throw new ArgumentException($"Image {imageID} not found.", nameof(imageID));
+
         var threadID = await GetOrCreateThreadAsync(season, beer, userID);
-        var message = await _chatDataAccess.PostMessageAsync(threadID, userID, trimmed);
+        var message = await _chatDataAccess.PostMessageAsync(threadID, userID, trimmed, imageID);
 
         // Best effort: the message is already posted, so a failing or slow notification is only logged.
         try
         {
-            await NotifyCommentAsync(beer, message, userID, trimmed).WaitAsync(_notifyTimeout);
+            await NotifyCommentAsync(beer, message, userID, trimmed, imageID != null).WaitAsync(_notifyTimeout);
         }
         catch (Exception ex)
         {
@@ -95,7 +104,8 @@ public class BeerChatInteractor
     }
 
     // Tells the members active in Ölrýnir, except the commenter, about the comment.
-    private async Task NotifyCommentAsync(Beer beer, ChatMessage message, int userID, string text)
+    // A photo with no text reads "📷 mynd", so the title doesn't end in an empty ": ".
+    private async Task NotifyCommentAsync(Beer beer, ChatMessage message, int userID, string text, bool hasPhoto)
     {
         var since = BeerActivityInteractor.ActiveSince(DateTime.UtcNow);
         var recipients = (await _activityInteractor.GetActiveUserIDsAsync(since)).Where(id => id != userID).ToList();
@@ -103,6 +113,8 @@ public class BeerChatInteractor
             return;
 
         var messageText = string.IsNullOrWhiteSpace(message.Text) ? text : message.Text;
+        if (string.IsNullOrWhiteSpace(messageText) && hasPhoto)
+            messageText = PhotoOnlyText;
         await _notificationInteractor.NotifyBeerCommentAsync(beer.ID, beer.Name, message.Username, messageText, recipients);
     }
 

@@ -2,6 +2,7 @@ using Ez.Hress.Chat.Entities;
 using Ez.Hress.Chat.UseCases;
 using Ez.Hress.Shared.Entities;
 using Microsoft.Extensions.Logging;
+using System.Data;
 using System.Data.SqlClient;
 
 namespace Ez.Hress.Chat.DataAccess;
@@ -13,7 +14,7 @@ public class ChatSqlDataAccess : IChatDataAccess
     private const int ChatTypeID = 10;
     private const int BodyTextTypeID = 36;
 
-    private const string SelectMessages = @"SELECT	msg.Id, msg.ComponentId, msg.InsertedBy, msg.Inserted, msg.Updated, msg.TextValue, author.Username, userPhoto.ImageId 'AuthorImageID'
+    private const string SelectMessages = @"SELECT	msg.Id, msg.ComponentId, msg.InsertedBy, msg.Inserted, msg.Updated, msg.TextValue, msg.ImageId, author.Username, userPhoto.ImageId 'AuthorImageID'
                         FROM	scr_Text msg
                         JOIN	adm_Component thread ON thread.Id = msg.ComponentId AND thread.TypeId = @chatTypeId AND thread.Deleted IS NULL
                         JOIN	adm_User author ON author.Id = msg.InsertedBy
@@ -193,14 +194,14 @@ public class ChatSqlDataAccess : IChatDataAccess
         await command.ExecuteNonQueryAsync();
     }
 
-    public async Task<int> AddMessageAsync(int threadID, int userID, string html, DateTime created)
+    public async Task<int> AddMessageAsync(int threadID, int userID, string html, int? imageID, DateTime created)
     {
         // Inserts nothing unless the thread is a chat thread that isn't deleted.
         // scr_Text has a trigger, so OUTPUT needs INTO: SQL Server rejects a bare OUTPUT clause there.
         const string insertSql = @"DECLARE @inserted TABLE (Id int);
-                        INSERT INTO scr_Text (ComponentId, TypeId, TextValue, InsertedBy, Inserted)
+                        INSERT INTO scr_Text (ComponentId, TypeId, TextValue, ImageId, InsertedBy, Inserted)
                         OUTPUT INSERTED.Id INTO @inserted
-                        SELECT	thread.Id, @bodyTypeId, @textValue, @userId, @created
+                        SELECT	thread.Id, @bodyTypeId, @textValue, @imageId, @userId, @created
                         FROM	adm_Component thread
                         WHERE	thread.Id = @threadId
                             AND	thread.TypeId = @chatTypeId
@@ -222,6 +223,7 @@ public class ChatSqlDataAccess : IChatDataAccess
             using var insertCommand = new SqlCommand(insertSql, connection, transaction);
             insertCommand.Parameters.AddWithValue("bodyTypeId", BodyTextTypeID);
             insertCommand.Parameters.AddWithValue("textValue", html);
+            insertCommand.Parameters.Add("imageId", SqlDbType.Int).Value = (object?)imageID ?? DBNull.Value;
             insertCommand.Parameters.AddWithValue("userId", userID);
             insertCommand.Parameters.AddWithValue("created", created);
             insertCommand.Parameters.AddWithValue("threadId", threadID);
@@ -264,6 +266,7 @@ public class ChatSqlDataAccess : IChatDataAccess
         Username = reader["Username"]?.ToString() ?? string.Empty,
         AuthorImageID = reader["AuthorImageID"] == DBNull.Value ? null : Convert.ToInt32(reader["AuthorImageID"]),
         Text = reader["TextValue"]?.ToString() ?? string.Empty,
+        ImageID = reader["ImageId"] == DBNull.Value ? null : Convert.ToInt32(reader["ImageId"]),
         // Stored as Icelandic local time, which is UTC all year.
         Inserted = DateTime.SpecifyKind(Convert.ToDateTime(reader["Inserted"]), DateTimeKind.Utc),
         Updated = reader["Updated"] == DBNull.Value ? null : DateTime.SpecifyKind(Convert.ToDateTime(reader["Updated"]), DateTimeKind.Utc),
