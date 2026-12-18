@@ -14,6 +14,9 @@ public class ChatMessage
     // Plain text. Line breaks are kept as newlines.
     public string Text { get; set; } = string.Empty;
 
+    // A photo attached to the message in the Hress image API, if any.
+    public int? ImageID { get; set; }
+
     public DateTime Created { get; set; }
 
     public DateTime? Edited { get; set; }

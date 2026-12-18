@@ -73,16 +73,29 @@ public class ChatInteractor
         await _dataAccess.DeleteThreadAsync(threadID, userID, DateTime.UtcNow);
     }
 
-    // Posts a plain-text message and returns it as plain text.
-    public async Task<ChatMessage> PostMessageAsync(int threadID, int userID, string? text)
+    // Whether the image exists in the image API and isn't deleted.
+    public async Task<bool> ImageExistsAsync(int imageID)
+    {
+        _log.LogInformation("[{Class}.{Method}] Checking image {ImageID}", nameof(ChatInteractor), nameof(ImageExistsAsync), imageID);
+
+        return imageID > 0 && await _dataAccess.ImageExistsAsync(imageID);
+    }
+
+    // Posts a plain-text message, an optional photo, or both, and returns it as plain text.
+    // A message with a photo may have no text.
+    public async Task<ChatMessage> PostMessageAsync(int threadID, int userID, string? text, int? imageID = null)
     {
         _log.LogInformation("[{Class}.{Method}] User {UserID} posts to thread {ThreadID}", nameof(ChatInteractor), nameof(PostMessageAsync), userID, threadID);
 
         if (threadID <= 0)
             throw new ArgumentOutOfRangeException(nameof(threadID), threadID, "Thread ID must be a positive number.");
-        var plainText = ChatText.Validate(text);
+        if (imageID <= 0)
+            throw new ArgumentOutOfRangeException(nameof(imageID), imageID, "Image ID must be a positive number.");
+        var plainText = ChatText.Validate(text, allowEmpty: imageID != null);
+        if (imageID != null && !await _dataAccess.ImageExistsAsync(imageID.Value))
+            throw new ArgumentException($"Image {imageID} not found.", nameof(imageID));
 
-        var messageID = await _dataAccess.AddMessageAsync(threadID, userID, ChatText.ToStoredHtml(plainText), DateTime.UtcNow);
+        var messageID = await _dataAccess.AddMessageAsync(threadID, userID, ChatText.ToStoredHtml(plainText), imageID, DateTime.UtcNow);
         var message = await _dataAccess.GetMessageAsync(messageID)
             ?? throw new InvalidOperationException($"Message {messageID} was not found after it was saved.");
 

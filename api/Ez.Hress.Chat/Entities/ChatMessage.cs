@@ -15,6 +15,9 @@ public class ChatMessage
 
     public string Text { get; set; } = string.Empty;
 
+    // A photo attached to the message in the image API, if any.
+    public int? ImageID { get; set; }
+
     public DateTime Inserted { get; set; }
 
     public DateTime? Updated { get; set; }

@@ -76,12 +76,19 @@ public class HressChatAccess : IBeerChatDataAccess
         await _chatInteractor.DeleteThreadAsync(threadID, userID);
     }
 
-    public async Task<ChatMessage> PostMessageAsync(int threadID, int userID, string text)
+    public async Task<ChatMessage> PostMessageAsync(int threadID, int userID, string text, int? imageID)
     {
         _logger.LogInformation("[{Class}.{Method}] Post message to thread {ThreadID}", _className, nameof(PostMessageAsync), threadID);
 
-        var message = await _chatInteractor.PostMessageAsync(threadID, userID, text);
+        var message = await _chatInteractor.PostMessageAsync(threadID, userID, text, imageID);
         return ToChatMessage(message);
+    }
+
+    public async Task<bool> ImageExistsAsync(int imageID)
+    {
+        _logger.LogInformation("[{Class}.{Method}] Check image {ImageID}", _className, nameof(ImageExistsAsync), imageID);
+
+        return await _chatInteractor.ImageExistsAsync(imageID);
     }
 
     private static ChatMessage ToChatMessage(HressChat.ChatMessage message) => new()
@@ -91,6 +98,7 @@ public class HressChatAccess : IBeerChatDataAccess
         Username = message.Username,
         AuthorImageID = message.AuthorImageID,
         Text = message.Text,
+        ImageID = message.ImageID,
         Created = message.Inserted,
         Edited = message.Updated,
     };
