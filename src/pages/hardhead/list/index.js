@@ -47,10 +47,10 @@ const MovieList = () => {
                       <tr key={hardhead.id}>
                         {isMobile ? null : (
                           <td>
-                            {hardhead.movie.posterPhoto?.href ? (
+                            {hardhead.movie?.posterPhoto?.href ? (
                               <img
                                 src={`${config.get("apiPath")}${
-                                  hardhead.movie.posterPhoto?.href
+                                  hardhead.movie.posterPhoto.href
                                 }?width=80`}
                                 alt={hardhead.name}
                               />
@@ -59,11 +59,11 @@ const MovieList = () => {
                         )}
                         <td style={{ verticalAlign: "top" }}>
                           <a href={`/hardhead/${hardhead.id}`}>
-                            {isMobile ? `#${hardhead.number}` : hardhead.name}{" "}
-                            hjá{" "}
-                            <a href={`/hardhead/users/${hardhead.host.id}`}>
-                              {hardhead.host.username}
-                            </a>
+                            {isMobile ? `#${hardhead.number}` : hardhead.name}
+                          </a>{" "}
+                          hjá{" "}
+                          <a href={`/hardhead/users/${hardhead.host.id}`}>
+                            {hardhead.host.username}
                           </a>
                           <br />
                           {hardhead.dateString}
