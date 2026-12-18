@@ -6,6 +6,7 @@ import DatePicker from "react-datepicker";
 import { useAuth } from "../../context/auth";
 import { useAlbums } from "../../hooks/useAlbums";
 import { AlbumEntity } from "../../types/albumEntity";
+import { toValidDate } from "../../utils/validDate";
 
 const AlbumEdit: React.FC = () => {
   const { authTokens } = useAuth();
@@ -64,8 +65,11 @@ const AlbumEdit: React.FC = () => {
                 </div>
                 <div className="col-6 col-12-xsmall">
                   <DatePicker
-                    selected={albumDate}
-                    onChange={(date: Date | null) => date && setAlbumDate(date)}
+                    selected={toValidDate(albumDate)}
+                    onChange={(date: Date | null) => {
+                      const valid = toValidDate(date);
+                      if (valid) setAlbumDate(valid);
+                    }}
                     dateFormat="dd.MM.yyyy"
                     className="datepicker-input"
                   />
