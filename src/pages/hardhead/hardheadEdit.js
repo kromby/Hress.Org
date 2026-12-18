@@ -10,6 +10,7 @@ import GuestsEdit from './components/guestsEdit';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useUsers, UserRole } from '../../hooks/useUsers';
 import { toWallClockString } from './utils/wallClock';
+import { toValidDate } from '../../utils/validDate';
 
 const HardheadEdit = () => {
 	const { authTokens } = useAuth();
@@ -35,12 +36,16 @@ const HardheadEdit = () => {
 			try {
 				const url = config.get('apiPath') + '/api/hardhead/' + params.hardheadID;
 				const response = await axios.get(url)
-				const date = new Date(response.data.date);
+				const date = toValidDate(response.data?.date);
 				setHardhead(response.data);
 				setDate(date);
 				setDescription(response.data.description)
 				setNightLocation(response.data.location ?? "");
-				setData({ error: null, isLoaded: true, visible: true, minDate: new Date(date.getFullYear(), date.getMonth(), 1), maxDate: new Date(date.getFullYear(), date.getMonth() + 1, 0) });
+				setData({
+					error: null, isLoaded: true, visible: true,
+					minDate: date ? new Date(date.getFullYear(), date.getMonth(), 1) : undefined,
+					maxDate: date ? new Date(date.getFullYear(), date.getMonth() + 1, 0) : undefined,
+				});
 			} catch (e) {
 				console.error(e);
 				setData({ isLoading: false, visible: false });
@@ -53,8 +58,11 @@ const HardheadEdit = () => {
 	}, [hardhead, authTokens, location.pathname, navigate, params.hardheadID])
 
 	const handleSubmit = async (event) => {
-		setButtonEnabled(false);
 		event.preventDefault();
+		if (!hardheadDate) {
+			return;
+		}
+		setButtonEnabled(false);
 		try {
 			const url = config.get('apiPath') + '/api/hardhead/' + params.hardheadID;
 			await axios.put(url, {
@@ -78,7 +86,7 @@ const HardheadEdit = () => {
 	}
 
 	const handleDescriptionChange = (event) => { setDescription(event.target.value); setButtonEnabled(true); }
-	const handleDateChange = (event) => { setDate(event); setButtonEnabled(true); }
+	const handleDateChange = (value) => { const date = toValidDate(value); setDate(date); setButtonEnabled(date !== null); }
 	const handleLocationChange = (event) => { setNightLocation(event.target.value); setButtonEnabled(true); }
 	const handleHostChange = (event) => { setNextHostID(event.target.value); setButtonEnabled(true); }
 
@@ -100,7 +108,7 @@ const HardheadEdit = () => {
 							<form onSubmit={handleSubmit}>
 								<div className="row gtr-uniform">
 									<div className="col-6 col-12-xsmall">
-										<DatePicker selected={hardheadDate} onChange={(date) => handleDateChange(date)} dateFormat="dd.MM.yyyy HH:mm" minDate={data.minDate} maxDate={data.maxDate}
+										<DatePicker selected={toValidDate(hardheadDate)} onChange={(date) => handleDateChange(date)} dateFormat="dd.MM.yyyy HH:mm" minDate={data.minDate} maxDate={data.maxDate}
 											showTimeSelect timeFormat="HH:mm" timeIntervals={15} timeCaption="Byrjar" />
 									</div>
 									<div className="col-6 col-12-xsmall">
@@ -123,7 +131,7 @@ const HardheadEdit = () => {
 									</div>
 									<div className="col-12">
 										{data.saved ? <b>Kvöld vistað!<br /></b> : null}
-										<button className="button large" disabled={!buttonEnabled}>Vista kvöld</button>
+										<button className="button large" disabled={!buttonEnabled || !hardheadDate}>Vista kvöld</button>
 									</div>
 								</div>
 							</form>
