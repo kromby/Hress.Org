@@ -34,7 +34,14 @@ export interface BeerSummary {
   // The backend omits zeros, so absent means 0.
   ratingCount?: number;
   messageCount?: number;
+  // Everyone's average stars (one decimal), absent until the beer has
+  // MIN_RATINGS_FOR_AVERAGE ratings.
+  average?: number;
 }
+
+// The number of ratings a beer needs before its average is shown, the same
+// as RankingInteractor.MinRatings in the API.
+export const MIN_RATINGS_FOR_AVERAGE = 3;
 
 // A beer with its average stars (one decimal) and number of ratings in a season.
 export interface RankedBeer {

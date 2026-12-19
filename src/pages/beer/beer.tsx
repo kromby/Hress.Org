@@ -21,7 +21,7 @@ const BackLink = () => (
 );
 
 // A beer in the current season. It's read from the season's beer list,
-// which holds the details and the user's own rating.
+// which holds the details, the user's own rating and everyone's average.
 const BeerPage = () => {
   const { beerID } = useParams();
   const { signOut } = useHressAuth();
@@ -86,6 +86,8 @@ const BeerPage = () => {
           season={season.data}
           beerID={beer.id}
           myRating={myRating}
+          average={summary.average}
+          ratingCount={summary.ratingCount ?? 0}
         />
       }
       below={
