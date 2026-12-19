@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { HressPost, useHressAuth } from "../hress";
+import { HressPost, hressImageUrl, useHressAuth } from "../hress";
 import { isUnauthorized, useMessages } from "../hooks/useBeerApi";
 import { ChatMessage } from "../types";
 import ChatComposer from "./ChatComposer";
@@ -7,6 +7,7 @@ import ChatComposer from "./ChatComposer";
 interface ChatThreadProps {
   seasonID: string;
   beerID: string;
+  beerName: string;
   // Messages can only be posted while the season is open.
   isOpen: boolean;
 }
@@ -24,7 +25,19 @@ const styles = {
     whiteSpace: "pre-wrap" as const,
     overflowWrap: "anywhere" as const,
   },
+  photoLink: { display: "inline-block", marginTop: "0.5em", border: 0 },
+  // Scaled to fit the column, and not taller than most phone screens.
+  photo: {
+    display: "block",
+    maxWidth: "100%",
+    maxHeight: "24em",
+    borderRadius: "4px",
+  },
 };
+
+// Shown in the chat at up to 800 px, opened at the size it was uploaded (1600 px).
+const PHOTO_WIDTH = 800;
+const FULL_PHOTO_WIDTH = 1600;
 
 const formatTime = (iso: string) =>
   new Date(iso).toLocaleString("is-IS", {
@@ -44,7 +57,22 @@ const Message = ({ message }: { message: ChatMessage }) => (
       </small>
     </div>
     {/* Plain text from members: rendered as text, never as HTML. */}
-    <p style={styles.text}>{message.text}</p>
+    {message.text && <p style={styles.text}>{message.text}</p>}
+    {message.imageID && (
+      <a
+        href={hressImageUrl(message.imageID, FULL_PHOTO_WIDTH)}
+        target="_blank"
+        rel="noopener noreferrer"
+        style={styles.photoLink}
+      >
+        <img
+          src={hressImageUrl(message.imageID, PHOTO_WIDTH)}
+          alt={`Mynd frá ${message.username}`}
+          loading="lazy"
+          style={styles.photo}
+        />
+      </a>
+    )}
   </li>
 );
 
@@ -55,7 +83,12 @@ const describeCount = (count: number) =>
 
 // The beer's chat, oldest first, as its own post under the beer. Everyone sees
 // it, rated or not, also after the season has ended.
-const ChatThread = ({ seasonID, beerID, isOpen }: ChatThreadProps) => {
+const ChatThread = ({
+  seasonID,
+  beerID,
+  beerName,
+  isOpen,
+}: ChatThreadProps) => {
   const { signOut } = useHressAuth();
   const {
     data: messages,
@@ -91,7 +124,11 @@ const ChatThread = ({ seasonID, beerID, isOpen }: ChatThreadProps) => {
           <p data-testid="chat-empty">Engin skilaboð enn.</p>
         )}
         {isOpen ? (
-          <ChatComposer seasonID={seasonID} beerID={beerID} />
+          <ChatComposer
+            seasonID={seasonID}
+            beerID={beerID}
+            beerName={beerName}
+          />
         ) : (
           <small data-testid="chat-closed">
             Tímabilið er búið og ekki hægt að senda skilaboð.

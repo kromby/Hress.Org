@@ -15,10 +15,25 @@ const hiddenInput = {
 interface BeerPhotoInputProps {
   file: File | null;
   onChange: (file: File | null) => void;
+  // Unique per page, since the label points at the input by id.
+  id?: string;
+  label?: string;
+  // The preview's alt text.
+  alt?: string;
+  // Opens the camera straight away on phones. Without it, phones offer the
+  // camera or the photo gallery.
+  camera?: boolean;
 }
 
 // Takes (or picks) a photo of the can and previews it.
-const BeerPhotoInput = ({ file, onChange }: BeerPhotoInputProps) => {
+const BeerPhotoInput = ({
+  file,
+  onChange,
+  id = "beer-photo",
+  label = "Taka mynd af dósinni",
+  alt = "Mynd af dósinni",
+  camera = true,
+}: BeerPhotoInputProps) => {
   const [error, setError] = useState<string | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [focused, setFocused] = useState(false);
@@ -56,10 +71,10 @@ const BeerPhotoInput = ({ file, onChange }: BeerPhotoInputProps) => {
   return (
     <div>
       <input
-        id="beer-photo"
+        id={id}
         type="file"
         accept="image/*"
-        capture="environment"
+        capture={camera ? "environment" : undefined}
         // Lets the same file be picked again after removing it.
         key={inputKey}
         style={hiddenInput}
@@ -69,18 +84,18 @@ const BeerPhotoInput = ({ file, onChange }: BeerPhotoInputProps) => {
       />
       {/* The theme's button look, instead of the browser's "Browse…". */}
       <label
-        htmlFor="beer-photo"
+        htmlFor={id}
         className="button icon solid fa-camera"
         style={focused ? { outline: "2px solid currentColor" } : undefined}
       >
-        Taka mynd af dósinni
+        {label}
       </label>
       {error && <p role="alert">{error}</p>}
       {file && previewUrl && (
         <p>
           <img
             src={previewUrl}
-            alt="Mynd af dósinni"
+            alt={alt}
             style={{ maxWidth: "100%", maxHeight: "16em" }}
           />
           <br />

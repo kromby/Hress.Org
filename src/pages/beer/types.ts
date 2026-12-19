@@ -50,7 +50,10 @@ export interface ChatMessage {
   username: string;
   // The author's profile photo, absent if they have none.
   authorImageID?: number;
+  // Empty for a message that is only a photo.
   text: string;
+  // A photo in the Hress image API, absent if the message has none.
+  imageID?: number;
   created: string;
   // When the message was last edited, absent if never.
   edited?: string;
