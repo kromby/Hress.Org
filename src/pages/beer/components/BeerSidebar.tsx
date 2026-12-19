@@ -1,5 +1,10 @@
 import { Link } from "react-router-dom";
-import { HressSidebar, useHressAuth } from "../hress";
+import {
+  HressMiniPost,
+  HressMiniPosts,
+  HressSidebar,
+  useHressAuth,
+} from "../hress";
 import {
   useCurrentSeason,
   useSeasonBeers,
@@ -40,9 +45,12 @@ const SeasonProgress = ({ season }: { season: Season }) => {
   const text = tastedText(tasted, beers.length);
 
   return (
-    <section className="beer-side" data-testid="season-progress">
-      <h3>Staðan {seasonYear(season)}</h3>
-      <p className="published">{text}</p>
+    <HressMiniPost
+      title={`Staðan ${seasonYear(season)}`}
+      description={text}
+      className="beer-side"
+      testId="season-progress"
+    >
       <div
         className="beer-side-progress"
         role="progressbar"
@@ -53,7 +61,7 @@ const SeasonProgress = ({ season }: { season: Season }) => {
       >
         <div style={{ width: `${percent}%` }} />
       </div>
-    </section>
+    </HressMiniPost>
   );
 };
 
@@ -77,9 +85,8 @@ const TopBeer = ({ season }: { season: Season }) => {
   const beerPath = `/beer/${encodeURIComponent(top.beer.id)}`;
 
   return (
-    <section className="beer-side" data-testid="top-beer">
-      <h3>Efstur í ár</h3>
-      <article className="beer-side-beer">
+    <HressMiniPost title="Efstur í ár" className="beer-side" testId="top-beer">
+      <div className="beer-side-beer">
         {/* The name links to the same page, so screen readers skip this one. */}
         <Link
           to={beerPath}
@@ -90,8 +97,8 @@ const TopBeer = ({ season }: { season: Season }) => {
           <BeerCover beer={top.beer} />
         </Link>
         <TopBeerText top={top} path={beerPath} />
-      </article>
-    </section>
+      </div>
+    </HressMiniPost>
   );
 };
 
@@ -107,8 +114,11 @@ const Winners = ({ season }: { season: Season }) => {
     : "Sigurvegarar fyrri ára";
 
   return (
-    <section className="beer-side" data-testid="season-winners">
-      <h3>{heading}</h3>
+    <HressMiniPost
+      title={heading}
+      className="beer-side"
+      testId="season-winners"
+    >
       <ul className="beer-side-winners">
         {winners.map(({ seasonID, year, winner }) => (
           <li key={seasonID}>
@@ -118,7 +128,7 @@ const Winners = ({ season }: { season: Season }) => {
           </li>
         ))}
       </ul>
-    </section>
+    </HressMiniPost>
   );
 };
 
@@ -136,11 +146,11 @@ const BeerSidebar = () => {
       description="Bjórar tímabilsins"
     >
       {season && (
-        <>
+        <HressMiniPosts>
           <SeasonProgress season={season} />
           <TopBeer season={season} />
           <Winners season={season} />
-        </>
+        </HressMiniPosts>
       )}
     </HressSidebar>
   );

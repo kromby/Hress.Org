@@ -1,34 +1,40 @@
-/* The season page's sidebar boxes. The theme separates the sidebar's sections
-   with a line; these follow its mini-post typography. */
-.beer-side h3 {
-  font-size: 0.7em;
-  margin: 0 0 1em 0;
+/* The season page's sidebar cards. They are the theme's mini-posts (see
+   HressMiniPost); these rules fit their content inside them. */
+
+/* The mini-post keeps room on the right for an author photo; these have none. */
+.mini-post.beer-side header {
+  padding: 1.25em 1.25em 1.25em 1.25em;
+  min-height: 0;
 }
 
-.beer-side h4 {
+/* The theme pads every div in a mini-post like a card body. */
+.mini-post.beer-side header div {
+  min-height: 0;
+  padding: 0;
+}
+
+.mini-post.beer-side h4 {
   font-size: 0.7em;
   margin: 0 0 0.5em 0;
 }
 
-.beer-side .published {
-  display: block;
-  font-family: "Raleway", Helvetica, sans-serif;
-  font-size: 0.6em;
-  font-weight: 400;
-  letter-spacing: 0.25em;
-  margin: 0;
-  text-transform: uppercase;
+.mini-post.beer-side header .published {
+  margin: -0.625em 0 1em 0;
 }
 
-.beer-side-progress {
-  background: rgba(0, 0, 0, 0.12);
-  border-radius: 4px;
-  height: 0.6em;
-  margin-top: 0.75em;
+.mini-post.beer-side header div .published,
+.mini-post.beer-side header li .published {
+  margin: 0;
+}
+
+/* The theme's accent on a light grey track, square like the rest of it. */
+.mini-post.beer-side .beer-side-progress {
+  background: rgba(160, 160, 160, 0.2);
+  height: 0.4em;
   overflow: hidden;
 }
 
-.beer-side-progress > div {
+.mini-post.beer-side .beer-side-progress > div {
   background: #2ebaae;
   height: 100%;
   transition: width 0.3s ease;
@@ -77,4 +83,8 @@
   flex: 1;
   min-width: 0;
   overflow-wrap: anywhere;
+}
+
+.beer-side-winners li:last-child {
+  padding-bottom: 0;
 }
