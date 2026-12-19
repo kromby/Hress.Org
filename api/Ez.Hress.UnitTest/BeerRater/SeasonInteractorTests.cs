@@ -9,6 +9,7 @@ public class SeasonInteractorTests
 {
     private readonly Mock<IBeerSeasonDataAccess> _dataMock;
     private readonly Mock<ILogger<SeasonInteractor>> _log;
+    private readonly Mock<IBeerSeasonTypeDataAccess> _typeMock = new();
 
     public SeasonInteractorTests()
     {
@@ -22,7 +23,7 @@ public class SeasonInteractorTests
     private SeasonInteractor Arrange(params Season[] seasons)
     {
         _dataMock.Setup(d => d.GetSeasonsAsync()).ReturnsAsync(seasons.ToList());
-        return new SeasonInteractor(_dataMock.Object, _log.Object);
+        return new SeasonInteractor(_dataMock.Object, _typeMock.Object, _log.Object);
     }
 
     [Fact]
@@ -124,5 +125,55 @@ public class SeasonInteractorTests
 
         // ACT & ASSERT
         await Assert.ThrowsAsync<KeyNotFoundException>(() => interactor.GetOpenSeasonAsync("nope"));
+    }
+
+    [Fact]
+    public async Task CurrentSeason_WithType_HasTypeName()
+    {
+        // ARRANGE
+        var season = NewSeason("jolabjor-2026", new DateTime(2026, 11, 1, 0, 0, 0, DateTimeKind.Utc), null);
+        season.TypeID = 232;
+        _typeMock.Setup(d => d.GetTypeNameAsync(232)).ReturnsAsync("Jólabjór");
+        var interactor = Arrange(season);
+
+        // ACT
+        var result = await interactor.GetCurrentSeasonAsync();
+
+        // ASSERT
+        Assert.NotNull(result);
+        Assert.Equal("Jólabjór", result.TypeName);
+    }
+
+    [Fact]
+    public async Task CurrentSeason_TypeLookupFails_StillReturnsSeason()
+    {
+        // ARRANGE
+        var season = NewSeason("jolabjor-2026", new DateTime(2026, 11, 1, 0, 0, 0, DateTimeKind.Utc), null);
+        season.TypeID = 232;
+        _typeMock.Setup(d => d.GetTypeNameAsync(232)).ThrowsAsync(new InvalidOperationException("SQL is down"));
+        var interactor = Arrange(season);
+
+        // ACT
+        var result = await interactor.GetCurrentSeasonAsync();
+
+        // ASSERT
+        Assert.NotNull(result);
+        Assert.Equal("jolabjor-2026", result.ID);
+        Assert.Null(result.TypeName);
+    }
+
+    [Fact]
+    public async Task CurrentSeason_WithoutType_DoesNotLookUpType()
+    {
+        // ARRANGE
+        var interactor = Arrange(NewSeason("jolabjor-2026", new DateTime(2026, 11, 1, 0, 0, 0, DateTimeKind.Utc), null));
+
+        // ACT
+        var result = await interactor.GetCurrentSeasonAsync();
+
+        // ASSERT
+        Assert.NotNull(result);
+        Assert.Null(result.TypeName);
+        _typeMock.Verify(d => d.GetTypeNameAsync(It.IsAny<int>()), Times.Never);
     }
 }

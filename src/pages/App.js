@@ -47,6 +47,7 @@ import RequireLogin from "./beer/RequireLogin";
 import BeerHome from "./beer";
 import BeerPage from "./beer/beer";
 import RegisterBeerPage from "./beer/register";
+import BeerSidebar from "./beer/components/BeerSidebar";
 import NotificationsPage from "./notifications";
 import NotificationBell from "./frame/notificationBell";
 import { clearNotificationCache } from "./notifications/clearNotificationCache";
@@ -248,6 +249,7 @@ function App() {
             {/* Sidebar */}
             <Routes>
               <Route path="/" element={<MainSidebar />} />
+              <Route path="beer" element={<BeerSidebar />} />
               <Route path="dinnerparties" element={<DinnerPartySidebar />} />
               <Route path="hardhead" element={<HardheadSidebar />} />
               <Route path="hardhead/awards" element={<AwardsSidebar />} />

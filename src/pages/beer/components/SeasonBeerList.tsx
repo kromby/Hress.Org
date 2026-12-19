@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { HressPage } from "../hress";
+import { HressMain, HressPost } from "../hress";
 import { useSeasonBeers } from "../hooks/useBeerApi";
 import { Season } from "../types";
 import BeerPost from "./BeerPost";
@@ -11,9 +11,9 @@ interface SeasonBeerListProps {
 
 const normalize = (text = "") => text.trim().toLocaleLowerCase("is");
 
-// The season's page: the season's post, then a post per beer and a button to
-// register a new one. The nav bar search sends ?query=, which filters the
-// beers by name or producer.
+// The season's page: a post per beer and a button to register a new one, with
+// a post for the season's notices above them when there are any. The nav bar
+// search sends ?query=, which filters the beers by name or producer.
 const SeasonBeerList = ({ season }: SeasonBeerListProps) => {
   const { data: beers, isLoading, isError } = useSeasonBeers(season.id);
   const [searchParams] = useSearchParams();
@@ -48,8 +48,18 @@ const SeasonBeerList = ({ season }: SeasonBeerListProps) => {
     <p data-testid="season-closed">Þetta tímabil er búið.</p>
   );
 
-  const below = (
-    <>
+  // The season's name and "Bjórar tímabilsins" are in the sidebar, so the
+  // season's post only shows when there's something to say.
+  const notice = (closed || status) && (
+    <HressPost title={season.name} description="Bjórar tímabilsins">
+      {closed}
+      {status}
+    </HressPost>
+  );
+
+  return (
+    <HressMain>
+      {notice}
       {shown.map((summary) => (
         <BeerPost key={summary.beer.id} summary={summary} />
       ))}
@@ -62,22 +72,7 @@ const SeasonBeerList = ({ season }: SeasonBeerListProps) => {
           Skrá nýjan bjór
         </Link>
       )}
-    </>
-  );
-
-  return (
-    <HressPage
-      title={season.name}
-      description="Bjórar tímabilsins"
-      below={below}
-    >
-      {(closed || status) && (
-        <>
-          {closed}
-          {status}
-        </>
-      )}
-    </HressPage>
+    </HressMain>
   );
 };
 

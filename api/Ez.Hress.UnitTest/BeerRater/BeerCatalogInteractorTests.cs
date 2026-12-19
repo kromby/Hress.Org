@@ -43,7 +43,7 @@ public class BeerCatalogInteractorTests
         _seasonMock.Setup(d => d.GetSeasonBeerIDsAsync("jol-2025")).ReturnsAsync(new List<string> { "1", "2" });
         _seasonMock.Setup(d => d.GetSeasonBeerIDsAsync("jol-2026")).ReturnsAsync(new List<string> { "1", "3" });
 
-        var seasonInteractor = new SeasonInteractor(_seasonMock.Object, new Mock<ILogger<SeasonInteractor>>().Object);
+        var seasonInteractor = new SeasonInteractor(_seasonMock.Object, Mock.Of<IBeerSeasonTypeDataAccess>(), new Mock<ILogger<SeasonInteractor>>().Object);
         var notificationInteractor = new NotificationInteractor(_notifications.Object, Mock.Of<INotificationSeenDataAccess>(),
             Mock.Of<IPushSubscriptionDataAccess>(), _queue.Object, Mock.Of<ILogger<NotificationInteractor>>());
         return new BeerCatalogInteractor(_beerMock.Object, _seasonMock.Object, seasonInteractor, notificationInteractor,

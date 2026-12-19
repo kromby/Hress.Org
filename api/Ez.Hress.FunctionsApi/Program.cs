@@ -205,6 +205,7 @@ void ConfigureServices(IServiceCollection services, IConfigurationRoot config)
     var beerStorage = config["Ez.Hress.BeerRater.Storage.ConnectionString"];
     var beerConnection = new BlobConnectionInfo(string.IsNullOrEmpty(beerStorage) ? config["Ez.Hress.Shared.ContentStorage.ConnectionString"]! : beerStorage);
     services.AddSingleton<IBeerSeasonDataAccess>(sp => new BeerSeasonTableAccess(beerConnection, sp.GetRequiredService<ILogger<BeerSeasonTableAccess>>()));
+    services.AddSingleton<IBeerSeasonTypeDataAccess, HressTypeAccess>();
     services.AddSingleton<SeasonInteractor>();
     services.AddSingleton<IBeerDataAccess>(sp => new BeerTableAccess(beerConnection, sp.GetRequiredService<ILogger<BeerTableAccess>>()));
     services.AddSingleton<BeerInteractor>();
@@ -212,6 +213,7 @@ void ConfigureServices(IServiceCollection services, IConfigurationRoot config)
     services.AddSingleton(new BeerAdmins(config["Ez.Hress.BeerRater.AdminUserIDs"]));
     services.AddSingleton<BeerEditInteractor>();
     services.AddSingleton<IBeerRatingDataAccess>(sp => new BeerRatingTableAccess(beerConnection, sp.GetRequiredService<ILogger<BeerRatingTableAccess>>()));
+    services.AddSingleton<RankingInteractor>();
     services.AddSingleton<SummaryInteractor>();
     services.AddSingleton<IBeerMemberDataAccess, HressMemberAccess>();
     services.AddSingleton<RatingInteractor>();
