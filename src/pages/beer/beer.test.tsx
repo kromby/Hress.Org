@@ -209,6 +209,75 @@ describe("BeerPage", () => {
     expect(footer?.firstElementChild).toBeEmptyDOMElement();
   });
 
+  it("shows everyone's average and how many have rated, beside my rating", async () => {
+    mockGet(openSeason, [], { canEditBeers: false }, () => [
+      { ...summaries[0], ratingCount: 4, average: 3.8 },
+    ]);
+    renderPage();
+
+    const average = await screen.findByTestId("beer-average");
+    expect(within(average).getByTestId("average-value")).toHaveTextContent(
+      "3,8"
+    );
+    expect(within(average).getByTestId("average-value")).toHaveAttribute(
+      "aria-label",
+      "Meðaleinkunn: 3,8 af 5"
+    );
+    expect(average).toHaveTextContent("Meðaleinkunn");
+    expect(within(average).getByTestId("average-count")).toHaveTextContent(
+      "4 einkunnir"
+    );
+    // Before my own rating, in the same footer stats.
+    expect(average.closest("article.post > footer ul.stats")).toBe(
+      screen.getByTestId("rating-stars").closest("ul.stats")
+    );
+    expect(average.nextElementSibling).toContainElement(
+      screen.getByTestId("rating-stars")
+    );
+  });
+
+  it("shows the average even before I've rated", async () => {
+    mockGet(openSeason, [], { canEditBeers: false }, () => [
+      { ...summaries[0], ratingCount: 3, average: 4 },
+    ]);
+    renderPage();
+
+    expect(await screen.findByTestId("average-value")).toHaveTextContent("4,0");
+    expect(screen.getByTestId("rating-stars")).toHaveAttribute(
+      "aria-label",
+      "Þú hefur ekki gefið einkunn"
+    );
+  });
+
+  it("shows only the count until three have rated", async () => {
+    mockGet(openSeason, [], { canEditBeers: false }, () => [
+      { ...summaries[0], ratingCount: 1 },
+    ]);
+    renderPage();
+
+    expect(await screen.findByTestId("average-value")).toHaveTextContent("–");
+    expect(screen.getByTestId("average-count")).toHaveTextContent(
+      "1 einkunn · sést við 3"
+    );
+  });
+
+  it("counts no ratings as zero", async () => {
+    renderPage();
+
+    expect(await screen.findByTestId("average-count")).toHaveTextContent(
+      "0 einkunnir"
+    );
+  });
+
+  it("shows the average on a closed season too", async () => {
+    mockGet(closedSeason, [], { canEditBeers: false }, () => [
+      { ...summaries[0], ratingCount: 5, average: 4.2 },
+    ]);
+    renderPage();
+
+    expect(await screen.findByTestId("average-value")).toHaveTextContent("4,2");
+  });
+
   it("names my existing rating", async () => {
     renderPage("b2");
 

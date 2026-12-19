@@ -29,12 +29,16 @@ public class RankingInteractor
         _log = log;
     }
 
+    // The average stars of a beer's ratings, rounded to one decimal as the leaderboard shows it.
+    public static double Average(IEnumerable<Rating> ratings) =>
+        Math.Round(ratings.Average(r => r.Stars), 1, MidpointRounding.AwayFromZero);
+
     // The ranked beers of a season, best first: by average (one decimal), then by more ratings.
     // Beers with fewer than MinRatings ratings are left out.
     public static IList<(string BeerID, double Average, int RatingCount)> Rank(IEnumerable<Rating> ratings) =>
         ratings
             .GroupBy(r => r.BeerID, StringComparer.Ordinal)
-            .Select(g => (BeerID: g.Key, Average: Math.Round(g.Average(r => r.Stars), 1, MidpointRounding.AwayFromZero), RatingCount: g.Count()))
+            .Select(g => (BeerID: g.Key, Average: Average(g), RatingCount: g.Count()))
             .Where(b => b.RatingCount >= MinRatings)
             .OrderByDescending(b => b.Average)
             .ThenByDescending(b => b.RatingCount)

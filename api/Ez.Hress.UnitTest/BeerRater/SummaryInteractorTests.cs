@@ -203,4 +203,50 @@ public class SummaryInteractorTests
         Assert.Equal(1, summary.RatingCount);
         Assert.Equal(0, summary.MessageCount);
     }
+
+    [Fact]
+    public async Task SeasonSummaries_Average_OfEveryonesRatings_OnceThreeHaveRated()
+    {
+        // ARRANGE - b1: 4, 4, 5 → 4.33 → 4.3. b2 has only two ratings.
+        var interactor = Arrange(
+            new List<Beer> { NewBeer("b1", "Tuborg Lille Jul"), NewBeer("b2", "Jólagull"), NewBeer("b3", "Egils Malt") },
+            new List<string> { "b1", "b2", "b3" });
+        _ratingMock.Setup(d => d.GetRatingsAsync(SeasonID)).ReturnsAsync(new List<Rating>
+        {
+            new() { SeasonID = SeasonID, BeerID = "b1", UserID = 7, Stars = 4 },
+            new() { SeasonID = SeasonID, BeerID = "b1", UserID = 8, Stars = 4 },
+            new() { SeasonID = SeasonID, BeerID = "b1", UserID = 9, Stars = 5 },
+            new() { SeasonID = SeasonID, BeerID = "b2", UserID = 8, Stars = 5 },
+            new() { SeasonID = SeasonID, BeerID = "b2", UserID = 9, Stars = 1 },
+        });
+
+        // ACT
+        var result = await interactor.GetSeasonSummariesAsync(SeasonID, 7);
+
+        // ASSERT
+        Assert.Equal(4.3, result.Single(s => s.Beer.ID == "b1").Average);
+        Assert.Null(result.Single(s => s.Beer.ID == "b2").Average);
+        Assert.Null(result.Single(s => s.Beer.ID == "b3").Average);
+    }
+
+    [Fact]
+    public async Task SeasonSummaries_Average_ShownWhetherOrNotIHaveRated()
+    {
+        // ARRANGE - user 7 hasn't rated b1.
+        var interactor = Arrange(new List<Beer> { NewBeer("b1", "Tuborg Lille Jul") }, new List<string> { "b1" });
+        _ratingMock.Setup(d => d.GetRatingsAsync(SeasonID)).ReturnsAsync(new List<Rating>
+        {
+            new() { SeasonID = SeasonID, BeerID = "b1", UserID = 8, Stars = 3 },
+            new() { SeasonID = SeasonID, BeerID = "b1", UserID = 9, Stars = 4 },
+            new() { SeasonID = SeasonID, BeerID = "b1", UserID = 10, Stars = 4 },
+        });
+
+        // ACT
+        var result = await interactor.GetSeasonSummariesAsync(SeasonID, 7);
+
+        // ASSERT
+        var summary = Assert.Single(result);
+        Assert.Null(summary.MyRating);
+        Assert.Equal(3.7, summary.Average);
+    }
 }

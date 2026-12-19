@@ -2,11 +2,15 @@ import { useState } from "react";
 import StarRating from "../../../components/StarRating";
 import { useSaveRating } from "../hooks/useBeerApi";
 import { Season } from "../types";
+import BeerAverage from "./BeerAverage";
 
 interface BeerRatingStarsProps {
   season: Season;
   beerID: string;
   myRating?: number;
+  // Everyone's average, absent until enough have rated, and how many have.
+  average?: number;
+  ratingCount: number;
 }
 
 // What each number of stars means, shown under the stars.
@@ -25,11 +29,13 @@ const ignoreRatingChange = () => undefined;
 
 // My rating of the beer, for the post's footer, laid out like the Hardhead
 // ratings: an icon, the stars, and what the hovered, focused or given stars
-// mean.
+// mean. Everyone's average comes first, beside it.
 const BeerRatingStars = ({
   season,
   beerID,
   myRating,
+  average,
+  ratingCount,
 }: BeerRatingStarsProps) => {
   const saveRating = useSaveRating(season.id, beerID);
   const [hoverRating, setHoverRating] = useState(0);
@@ -49,6 +55,7 @@ const BeerRatingStars = ({
 
   return (
     <ul className="stats">
+      <BeerAverage average={average} ratingCount={ratingCount} />
       <li>
         <i className="icon solid fa-beer fa-2x" aria-hidden="true" />
         <span

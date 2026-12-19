@@ -31,18 +31,23 @@ public class SummaryInteractor
             .Where(r => r.UserID == userID)
             .GroupBy(r => r.BeerID, StringComparer.Ordinal)
             .ToDictionary(g => g.Key, g => g.First().Stars, StringComparer.Ordinal);
-        var ratingCounts = ratings
+        var beerRatings = ratings
             .GroupBy(r => r.BeerID, StringComparer.Ordinal)
-            .ToDictionary(g => g.Key, g => g.Count(), StringComparer.Ordinal);
+            .ToDictionary(g => g.Key, g => g.ToList(), StringComparer.Ordinal);
         var messageCounts = await GetMessageCountsAsync(seasonID);
 
         return beers
             .OrderBy(b => b.Name, _nameComparer)
-            .Select(b => new BeerSummary(b)
+            .Select(b =>
             {
-                MyRating = myRatings.TryGetValue(b.ID, out var stars) ? stars : null,
-                RatingCount = ratingCounts.GetValueOrDefault(b.ID),
-                MessageCount = messageCounts.TryGetValue(b.ID, out var messages) ? messages : 0,
+                var rated = beerRatings.GetValueOrDefault(b.ID) ?? new List<Rating>();
+                return new BeerSummary(b)
+                {
+                    MyRating = myRatings.TryGetValue(b.ID, out var stars) ? stars : null,
+                    RatingCount = rated.Count,
+                    Average = rated.Count >= RankingInteractor.MinRatings ? RankingInteractor.Average(rated) : null,
+                    MessageCount = messageCounts.TryGetValue(b.ID, out var messages) ? messages : 0,
+                };
             })
             .ToList();
     }

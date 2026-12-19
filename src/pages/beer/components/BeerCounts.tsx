@@ -3,7 +3,7 @@ import "./BeerCounts.css";
 // "skilaboð" is the same in the singular and the plural.
 const describeMessages = (count: number) => `${count} skilaboð`;
 // Icelandic takes the singular for numbers ending in 1, except 11.
-const describeRatings = (count: number) =>
+export const describeRatings = (count: number) =>
   `${count} ${count % 10 === 1 && count % 100 !== 11 ? "einkunn" : "einkunnir"}`;
 
 interface CountProps {
