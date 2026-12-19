@@ -37,7 +37,7 @@ export const continuesPrevious = (
   message: ChatMessage,
   previous?: ChatMessage
 ): boolean =>
-  !!previous &&
+  previous !== undefined &&
   previous.userID === message.userID &&
   new Date(message.created).getTime() - new Date(previous.created).getTime() <
     GROUP_MINUTES * 60 * 1000;
