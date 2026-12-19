@@ -57,6 +57,18 @@ const SeasonProgress = ({ season }: { season: Season }) => {
   );
 };
 
+// The top beer's name, linked to its page, and its score.
+const TopBeerText = ({ top, path }: { top: RankedBeer; path: string }) => (
+  <div>
+    <h4>
+      <Link to={path}>{top.beer.name}</Link>
+    </h4>
+    <p className="published" data-testid="top-beer-score">
+      {scoreText(top)}
+    </p>
+  </div>
+);
+
 // "Efstur í ár": the season's top beer, hidden until the API has one.
 const TopBeer = ({ season }: { season: Season }) => {
   const { data: top } = useTopBeer(season.id);
@@ -77,14 +89,7 @@ const TopBeer = ({ season }: { season: Season }) => {
         >
           <BeerCover beer={top.beer} />
         </Link>
-        <div>
-          <h4>
-            <Link to={beerPath}>{top.beer.name}</Link>
-          </h4>
-          <p className="published" data-testid="top-beer-score">
-            {scoreText(top)}
-          </p>
-        </div>
+        <TopBeerText top={top} path={beerPath} />
       </article>
     </section>
   );
