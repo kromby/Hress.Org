@@ -70,7 +70,6 @@ describe("ChatComposer", () => {
     jest.clearAllMocks();
     mockResizeImage.mockResolvedValue(resized);
     mockUploadPhoto.mockResolvedValue(279080);
-    mockAddToAlbum.mockResolvedValue(undefined);
     queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     });
