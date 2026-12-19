@@ -3,6 +3,8 @@
 import { ReactNode } from "react";
 import config from "react-global-configuration";
 import { Intro, Post } from "../../components";
+// The mini-post styles; Post brings in the rest of the card styles.
+import "../../components/post.css";
 import { useAuth } from "../../context/auth";
 import { useAlbums } from "../../hooks/useAlbums";
 import { useImages } from "../../hooks/useImages";
@@ -150,6 +152,43 @@ interface HressSidebarProps {
   description?: string;
   children?: ReactNode;
 }
+
+// The sidebar's column of small white cards, as on the Hardhead page. On
+// screens 1280px and narrower the theme lays them out two to a row.
+export const HressMiniPosts = ({ children }: { children?: ReactNode }) => (
+  <section>
+    <div className="mini-posts">{children}</div>
+  </section>
+);
+
+interface HressMiniPostProps {
+  title: string;
+  description?: ReactNode;
+  className?: string;
+  testId?: string;
+  // Shown under the title and description.
+  children?: ReactNode;
+}
+
+// A small white card in the sidebar, the same one the Hardhead page uses.
+export const HressMiniPost = ({
+  title,
+  description,
+  className,
+  testId,
+  children,
+}: HressMiniPostProps) => (
+  <article
+    className={className ? `mini-post ${className}` : "mini-post"}
+    data-testid={testId}
+  >
+    <header>
+      <h3>{title}</h3>
+      {description ? <span className="published">{description}</span> : null}
+      {children}
+    </header>
+  </article>
+);
 
 // The hress.org sidebar: the logo with a title, then the given sections.
 // On screens 1280px and narrower the theme moves it below the main column.
