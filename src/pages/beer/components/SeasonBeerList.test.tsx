@@ -276,4 +276,24 @@ describe("SeasonBeerList", () => {
 
     expect(await screen.findByTestId("beers-error")).toBeInTheDocument();
   });
+
+  it("has no season post while the beers are listed (the season's name is in the sidebar)", async () => {
+    renderComponent();
+    await screen.findAllByRole("link", { name: "Egils Jólabjór" });
+
+    expect(
+      screen.queryByRole("heading", { name: "Jólabjór 2026" })
+    ).not.toBeInTheDocument();
+    expect(await findBeerPosts()).toHaveLength(2);
+  });
+
+  it("shows the season post with the notice when the season is closed", async () => {
+    renderComponent({ ...openSeason, isOpen: false });
+    await screen.findAllByRole("link", { name: "Egils Jólabjór" });
+
+    const post = screen
+      .getByRole("heading", { name: "Jólabjór 2026" })
+      .closest("article") as HTMLElement;
+    expect(within(post).getByTestId("season-closed")).toBeInTheDocument();
+  });
 });

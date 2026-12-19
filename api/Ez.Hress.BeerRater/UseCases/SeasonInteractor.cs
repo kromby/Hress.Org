@@ -6,11 +6,13 @@ namespace Ez.Hress.BeerRater.UseCases;
 public class SeasonInteractor
 {
     private readonly IBeerSeasonDataAccess _dataAccess;
+    private readonly IBeerSeasonTypeDataAccess _typeDataAccess;
     private readonly ILogger<SeasonInteractor> _log;
 
-    public SeasonInteractor(IBeerSeasonDataAccess dataAccess, ILogger<SeasonInteractor> log)
+    public SeasonInteractor(IBeerSeasonDataAccess dataAccess, IBeerSeasonTypeDataAccess typeDataAccess, ILogger<SeasonInteractor> log)
     {
         _dataAccess = dataAccess;
+        _typeDataAccess = typeDataAccess;
         _log = log;
     }
 
@@ -20,15 +22,32 @@ public class SeasonInteractor
 
         var seasons = await _dataAccess.GetSeasonsAsync();
 
-        var running = seasons.Where(s => s.IsOpen).OrderByDescending(s => s.StartDate).FirstOrDefault();
-        if (running != null)
-            return running;
-
         // No season running: fall back to the most recently ended one.
-        return seasons
-            .OrderByDescending(s => s.EndDate)
-            .ThenByDescending(s => s.StartDate)
-            .FirstOrDefault();
+        var current = seasons.Where(s => s.IsOpen).OrderByDescending(s => s.StartDate).FirstOrDefault()
+            ?? seasons
+                .OrderByDescending(s => s.EndDate)
+                .ThenByDescending(s => s.StartDate)
+                .FirstOrDefault();
+
+        if (current?.TypeID != null)
+            current.TypeName = await GetTypeNameAsync(current.TypeID.Value);
+
+        return current;
+    }
+
+    // The type lives in the Hress database. If it can't be reached the season still loads,
+    // without its type name.
+    private async Task<string?> GetTypeNameAsync(int typeID)
+    {
+        try
+        {
+            return await _typeDataAccess.GetTypeNameAsync(typeID);
+        }
+        catch (Exception ex)
+        {
+            _log.LogError(ex, "[{Class}.{Method}] Couldn't read season type {TypeID}", nameof(SeasonInteractor), nameof(GetTypeNameAsync), typeID);
+            return null;
+        }
     }
 
     public async Task<Season> GetSeasonAsync(string seasonID)

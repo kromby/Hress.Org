@@ -2,6 +2,8 @@ export interface Season {
   id: string;
   name: string;
   typeID?: number;
+  // The type's name, e.g. "Jólabjór". Only on the current season, absent if it has no type.
+  typeName?: string;
   startDate: string;
   endDate?: string;
   isOpen: boolean;
@@ -32,6 +34,22 @@ export interface BeerSummary {
   // The backend omits zeros, so absent means 0.
   ratingCount?: number;
   messageCount?: number;
+}
+
+// A beer with its average stars (one decimal) and number of ratings in a season.
+export interface RankedBeer {
+  beer: Beer;
+  average: number;
+  ratingCount: number;
+}
+
+// The top beer of an earlier season.
+export interface SeasonWinner {
+  seasonID: string;
+  seasonName: string;
+  // The year the season started.
+  year: number;
+  winner: RankedBeer;
 }
 
 export interface Rating {

@@ -40,7 +40,7 @@ public class SummaryInteractorTests
         _beerMock.Setup(d => d.GetBeersAsync()).ReturnsAsync(beers);
         _seasonMock.Setup(d => d.GetSeasonBeerIDsAsync(SeasonID)).ReturnsAsync(seasonBeerIDs);
 
-        var seasonInteractor = new SeasonInteractor(_seasonMock.Object, new Mock<ILogger<SeasonInteractor>>().Object);
+        var seasonInteractor = new SeasonInteractor(_seasonMock.Object, Mock.Of<IBeerSeasonTypeDataAccess>(), new Mock<ILogger<SeasonInteractor>>().Object);
         var beerInteractor = new BeerInteractor(_beerMock.Object, _seasonMock.Object, seasonInteractor, new Mock<ILogger<BeerInteractor>>().Object);
         var activityInteractor = new BeerActivityInteractor(_beerMock.Object, _seasonMock.Object, _ratingMock.Object, _chatMock.Object, new Mock<ILogger<BeerActivityInteractor>>().Object);
         var notificationInteractor = new NotificationInteractor(Mock.Of<INotificationDataAccess>(), Mock.Of<INotificationSeenDataAccess>(),

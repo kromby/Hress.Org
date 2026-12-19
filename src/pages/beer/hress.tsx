@@ -2,7 +2,7 @@
 // (login, current user, API base URL, page layout). Extracting BeerRater means swapping this file.
 import { ReactNode } from "react";
 import config from "react-global-configuration";
-import { Post } from "../../components";
+import { Intro, Post } from "../../components";
 import { useAuth } from "../../context/auth";
 import { useAlbums } from "../../hooks/useAlbums";
 import { useImages } from "../../hooks/useImages";
@@ -118,6 +118,11 @@ interface HressPageProps {
   below?: ReactNode;
 }
 
+// The main column of the hress.org layout.
+export const HressMain = ({ children }: { children?: ReactNode }) => (
+  <div id="main">{children}</div>
+);
+
 // Renders a page in the hress.org layout: the main column with a post card.
 export const HressPage = ({
   title,
@@ -127,7 +132,7 @@ export const HressPage = ({
   children,
   below,
 }: HressPageProps) => (
-  <div id="main">
+  <HressMain>
     <HressPost
       title={title}
       description={description}
@@ -137,5 +142,24 @@ export const HressPage = ({
       {children}
     </HressPost>
     {below}
-  </div>
+  </HressMain>
+);
+
+interface HressSidebarProps {
+  title: string;
+  description?: string;
+  children?: ReactNode;
+}
+
+// The hress.org sidebar: the logo with a title, then the given sections.
+// On screens 1280px and narrower the theme moves it below the main column.
+export const HressSidebar = ({
+  title,
+  description = "",
+  children,
+}: HressSidebarProps) => (
+  <section id="sidebar">
+    <Intro logo="/logo.png" title={title} description={description} />
+    {children}
+  </section>
 );

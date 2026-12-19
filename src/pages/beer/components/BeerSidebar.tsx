@@ -1,0 +1,144 @@
+import { Link } from "react-router-dom";
+import { HressSidebar, useHressAuth } from "../hress";
+import {
+  useCurrentSeason,
+  useSeasonBeers,
+  useSeasonWinners,
+  useTopBeer,
+} from "../hooks/useBeerApi";
+import { RankedBeer, Season } from "../types";
+import BeerCover from "./BeerCover";
+import "./BeerSidebar.css";
+
+// Icelandic agrees with the last digit: 1, 21 and 31 take the singular, 11 doesn't.
+const isSingular = (n: number) => n % 10 === 1 && n % 100 !== 11;
+
+export const formatAverage = (average: number) =>
+  average.toLocaleString("is-IS", {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  });
+
+export const tastedText = (tasted: number, total: number) =>
+  `${tasted} af ${total} ${isSingular(total) ? "bjór" : "bjórum"} ${
+    isSingular(tasted) ? "smakaður" : "smakaðir"
+  }`;
+
+const scoreText = ({ average, ratingCount }: RankedBeer) =>
+  `${formatAverage(average)} · (${ratingCount} atkvæði)`;
+
+const seasonYear = (season: Season) =>
+  new Date(season.startDate).getUTCFullYear();
+
+// "Staðan 2026": how many of the season's beers I've rated.
+const SeasonProgress = ({ season }: { season: Season }) => {
+  const { data: beers } = useSeasonBeers(season.id);
+  if (!beers || beers.length === 0) return null;
+
+  const tasted = beers.filter((summary) => summary.myRating).length;
+  const percent = Math.round((tasted / beers.length) * 100);
+  const text = tastedText(tasted, beers.length);
+
+  return (
+    <section className="beer-side" data-testid="season-progress">
+      <h3>Staðan {seasonYear(season)}</h3>
+      <p className="published">{text}</p>
+      <div
+        className="beer-side-progress"
+        role="progressbar"
+        aria-label={text}
+        aria-valuemin={0}
+        aria-valuemax={beers.length}
+        aria-valuenow={tasted}
+      >
+        <div style={{ width: `${percent}%` }} />
+      </div>
+    </section>
+  );
+};
+
+// "Efstur í ár": the season's top beer, hidden until the API has one.
+const TopBeer = ({ season }: { season: Season }) => {
+  const { data: top } = useTopBeer(season.id);
+  if (!top) return null;
+
+  const beerPath = `/beer/${encodeURIComponent(top.beer.id)}`;
+
+  return (
+    <section className="beer-side" data-testid="top-beer">
+      <h3>Efstur í ár</h3>
+      <article className="beer-side-beer">
+        {/* The name links to the same page, so screen readers skip this one. */}
+        <Link
+          to={beerPath}
+          className="beer-side-cover"
+          tabIndex={-1}
+          aria-hidden="true"
+        >
+          <BeerCover beer={top.beer} />
+        </Link>
+        <div>
+          <h4>
+            <Link to={beerPath}>{top.beer.name}</Link>
+          </h4>
+          <p className="published" data-testid="top-beer-score">
+            {scoreText(top)}
+          </p>
+        </div>
+      </article>
+    </section>
+  );
+};
+
+// "Jólabjór ársins": the winners of earlier seasons of the same type, hidden
+// while there are none. Their beers aren't linked: the beer page only shows
+// beers in the current season.
+const Winners = ({ season }: { season: Season }) => {
+  const { data: winners } = useSeasonWinners(season.id);
+  if (!winners || winners.length === 0) return null;
+
+  const heading = season.typeName
+    ? `${season.typeName} ársins`
+    : "Sigurvegarar fyrri ára";
+
+  return (
+    <section className="beer-side" data-testid="season-winners">
+      <h3>{heading}</h3>
+      <ul className="beer-side-winners">
+        {winners.map(({ seasonID, year, winner }) => (
+          <li key={seasonID}>
+            <span className="beer-side-year">{year}</span>
+            <span className="beer-side-name">{winner.beer.name}</span>
+            <span className="published">{formatAverage(winner.average)}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+};
+
+// The sidebar of the season page (/beer). Only that page has one.
+const BeerSidebar = () => {
+  const { isLoggedIn } = useHressAuth();
+  const { data: season } = useCurrentSeason();
+
+  // Logged-out visitors are sent to the login page by the main column.
+  if (!isLoggedIn) return null;
+
+  return (
+    <HressSidebar
+      title={season?.name ?? "Bjór"}
+      description="Bjórar tímabilsins"
+    >
+      {season && (
+        <>
+          <SeasonProgress season={season} />
+          <TopBeer season={season} />
+          <Winners season={season} />
+        </>
+      )}
+    </HressSidebar>
+  );
+};
+
+export default BeerSidebar;

@@ -7,8 +7,10 @@ import {
   CatalogBeer,
   ChatMessage,
   NewBeerInput,
+  RankedBeer,
   Rating,
   Season,
+  SeasonWinner,
 } from "../types";
 
 // The backend omits default and null values, so a closed season arrives
@@ -79,6 +81,49 @@ export const useSeasonBeers = (seasonID?: string) => {
   });
 };
 
+export const topBeerKey = (seasonID?: string) => [
+  "beer",
+  "season",
+  seasonID,
+  "top",
+];
+
+// The season's top beer, or null until enough beers have enough ratings (204).
+export const useTopBeer = (seasonID?: string) => {
+  const { isLoggedIn, headers } = useHressAuth();
+
+  return useQuery<RankedBeer | null>({
+    queryKey: topBeerKey(seasonID),
+    enabled: isLoggedIn && Boolean(seasonID),
+    queryFn: async () => {
+      const response = await axios.get<RankedBeer | "">(
+        hressApiUrl(`beer/seasons/${encodeURIComponent(seasonID ?? "")}/top`),
+        { headers }
+      );
+      return response.status === 204 || !response.data ? null : response.data;
+    },
+  });
+};
+
+// The winners of the earlier seasons of the same type, newest first.
+export const useSeasonWinners = (seasonID?: string) => {
+  const { isLoggedIn, headers } = useHressAuth();
+
+  return useQuery<SeasonWinner[]>({
+    queryKey: ["beer", "season", seasonID, "winners"],
+    enabled: isLoggedIn && Boolean(seasonID),
+    queryFn: async () => {
+      const response = await axios.get<SeasonWinner[]>(
+        hressApiUrl(
+          `beer/seasons/${encodeURIComponent(seasonID ?? "")}/winners`
+        ),
+        { headers }
+      );
+      return response.data;
+    },
+  });
+};
+
 // Saves the current user's stars for a beer. Rating again replaces the earlier rating.
 export const useSaveRating = (seasonID: string, beerID: string) => {
   const { headers } = useHressAuth();
@@ -107,6 +152,7 @@ export const useSaveRating = (seasonID: string, beerID: string) => {
           )
       );
       queryClient.invalidateQueries({ queryKey: seasonBeersKey(seasonID) });
+      queryClient.invalidateQueries({ queryKey: topBeerKey(seasonID) });
     },
   });
 };
