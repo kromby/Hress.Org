@@ -6,6 +6,7 @@ import {
   BeerSummary,
   CatalogBeer,
   ChatMessage,
+  LatestChatMessage,
   NewBeerInput,
   RankedBeer,
   Rating,
@@ -124,6 +125,32 @@ export const useSeasonWinners = (seasonID?: string) => {
   });
 };
 
+export const latestMessageKey = (seasonID?: string) => [
+  "beer",
+  "season",
+  seasonID,
+  "latestMessage",
+];
+
+// The newest chat message in the season, or null until someone posts (204).
+export const useLatestMessage = (seasonID?: string) => {
+  const { isLoggedIn, headers } = useHressAuth();
+
+  return useQuery<LatestChatMessage | null>({
+    queryKey: latestMessageKey(seasonID),
+    enabled: isLoggedIn && Boolean(seasonID),
+    queryFn: async () => {
+      const response = await axios.get<LatestChatMessage | "">(
+        hressApiUrl(
+          `beer/seasons/${encodeURIComponent(seasonID ?? "")}/messages/latest`
+        ),
+        { headers }
+      );
+      return response.status === 204 || !response.data ? null : response.data;
+    },
+  });
+};
+
 // Saves the current user's stars for a beer. Rating again replaces the earlier rating.
 export const useSaveRating = (seasonID: string, beerID: string) => {
   const { headers } = useHressAuth();
@@ -221,6 +248,7 @@ export const usePostMessage = (seasonID: string, beerID: string) => {
       queryClient.invalidateQueries({
         queryKey: messagesKey(seasonID, beerID),
       });
+      queryClient.invalidateQueries({ queryKey: latestMessageKey(seasonID) });
     },
   });
 };

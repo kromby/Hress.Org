@@ -156,6 +156,149 @@ public class BeerChatInteractorTests
     }
 
     [Fact]
+    public async Task GetLatestMessage_NoThreads_ReturnsNull()
+    {
+        // ARRANGE
+        _threadMock.Setup(d => d.GetThreadIDsAsync(SeasonID)).ReturnsAsync(new Dictionary<string, int>());
+        var interactor = Arrange();
+
+        // ACT
+        var result = await interactor.GetLatestMessageAsync(SeasonID);
+
+        // ASSERT
+        Assert.Null(result);
+        _chatMock.Verify(d => d.GetLatestMessageAsync(It.IsAny<IReadOnlyCollection<int>>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task GetLatestMessage_NoMessages_ReturnsNull()
+    {
+        // ARRANGE
+        _threadMock.Setup(d => d.GetThreadIDsAsync(SeasonID)).ReturnsAsync(new Dictionary<string, int> { [BeerID] = ThreadID });
+        _chatMock.Setup(d => d.GetLatestMessageAsync(It.IsAny<IReadOnlyCollection<int>>())).ReturnsAsync(((int, ChatMessage)?)null);
+        var interactor = Arrange();
+
+        // ACT
+        var result = await interactor.GetLatestMessageAsync(SeasonID);
+
+        // ASSERT
+        Assert.Null(result);
+    }
+
+    [Fact]
+    public async Task GetLatestMessage_ReturnsMessageWithItsBeer()
+    {
+        // ARRANGE
+        const string otherBeerID = "b2";
+        const int otherThreadID = 5678;
+        _seasonMock.Setup(d => d.GetSeasonBeerIDsAsync(SeasonID)).ReturnsAsync(new List<string> { BeerID, otherBeerID });
+        _beerMock.Setup(d => d.GetBeersAsync()).ReturnsAsync(new List<Beer>
+        {
+            new() { ID = BeerID, Name = "Tuborg Lille Jul" },
+            new() { ID = otherBeerID, Name = "Jóla Kaldi" },
+        });
+        _threadMock.Setup(d => d.GetThreadIDsAsync(SeasonID)).ReturnsAsync(new Dictionary<string, int> { [BeerID] = ThreadID, [otherBeerID] = otherThreadID });
+        _chatMock.Setup(d => d.GetLatestMessageAsync(It.IsAny<IReadOnlyCollection<int>>()))
+            .ReturnsAsync((otherThreadID, new ChatMessage { ID = 9, UserID = 8, Text = "Bestur" }));
+        var interactor = Arrange();
+
+        // ACT
+        var result = await interactor.GetLatestMessageAsync(SeasonID);
+
+        // ASSERT
+        Assert.NotNull(result);
+        Assert.Equal(otherBeerID, result.Beer.ID);
+        Assert.Equal("Jóla Kaldi", result.Beer.Name);
+        Assert.Equal(9, result.Message.ID);
+        _chatMock.Verify(d => d.GetLatestMessageAsync(It.Is<IReadOnlyCollection<int>>(ids => ids.OrderBy(id => id).SequenceEqual(new[] { ThreadID, otherThreadID }))), Times.Once);
+    }
+
+    [Fact]
+    public async Task GetLatestMessage_SkipsThreadsOfBeersNoLongerInSeason()
+    {
+        // ARRANGE - "old" has a thread from when it was in the season.
+        const int oldThreadID = 5678;
+        _threadMock.Setup(d => d.GetThreadIDsAsync(SeasonID)).ReturnsAsync(new Dictionary<string, int> { [BeerID] = ThreadID, ["old"] = oldThreadID });
+        _chatMock.Setup(d => d.GetLatestMessageAsync(It.IsAny<IReadOnlyCollection<int>>()))
+            .ReturnsAsync((ThreadID, new ChatMessage { ID = 9 }));
+        var interactor = Arrange();
+
+        // ACT
+        var result = await interactor.GetLatestMessageAsync(SeasonID);
+
+        // ASSERT
+        Assert.NotNull(result);
+        Assert.Equal(BeerID, result.Beer.ID);
+        _chatMock.Verify(d => d.GetLatestMessageAsync(It.Is<IReadOnlyCollection<int>>(ids => ids.SequenceEqual(new[] { ThreadID }))), Times.Once);
+    }
+
+    [Fact]
+    public async Task GetLatestMessage_OnlyRemovedBeersHaveThreads_ReturnsNull()
+    {
+        // ARRANGE
+        _threadMock.Setup(d => d.GetThreadIDsAsync(SeasonID)).ReturnsAsync(new Dictionary<string, int> { ["old"] = ThreadID });
+        var interactor = Arrange();
+
+        // ACT
+        var result = await interactor.GetLatestMessageAsync(SeasonID);
+
+        // ASSERT
+        Assert.Null(result);
+        _chatMock.Verify(d => d.GetLatestMessageAsync(It.IsAny<IReadOnlyCollection<int>>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task GetLatestMessage_UnknownSeason_ThrowsKeyNotFound()
+    {
+        // ARRANGE
+        var interactor = Arrange();
+
+        // ACT & ASSERT
+        await Assert.ThrowsAsync<KeyNotFoundException>(() => interactor.GetLatestMessageAsync("nope"));
+        _chatMock.Verify(d => d.GetLatestMessageAsync(It.IsAny<IReadOnlyCollection<int>>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task HressChatAccess_GetLatestMessage_MapsMessageWithThread()
+    {
+        // ARRANGE
+        var inserted = new DateTime(2026, 11, 4, 20, 15, 0, DateTimeKind.Utc);
+        var chatData = new Mock<IChatDataAccess>();
+        chatData.Setup(d => d.GetLatestMessageAsync(It.IsAny<IReadOnlyCollection<int>>()))
+            .ReturnsAsync(new HressChat.ChatMessage { ID = 5, ThreadID = ThreadID, UserID = 7, Username = "kromby", Text = "Góður<br />bjór", ImageID = 55, Inserted = inserted });
+        var chatInteractor = new ChatInteractor(chatData.Object, Images(), new Mock<ILogger<ChatInteractor>>().Object);
+        var access = new HressChatAccess(chatInteractor, Images(), CategoryID, new Mock<ILogger<HressChatAccess>>().Object);
+
+        // ACT
+        var result = await access.GetLatestMessageAsync(new[] { ThreadID });
+
+        // ASSERT
+        Assert.NotNull(result);
+        Assert.Equal(ThreadID, result.Value.ThreadID);
+        Assert.Equal(5, result.Value.Message.ID);
+        Assert.Equal("kromby", result.Value.Message.Username);
+        Assert.Equal("Góður\nbjór", result.Value.Message.Text);
+        Assert.Equal(55, result.Value.Message.ImageID);
+        Assert.Equal(inserted, result.Value.Message.Created);
+    }
+
+    [Fact]
+    public async Task HressChatAccess_GetLatestMessage_NoMessages_ReturnsNull()
+    {
+        // ARRANGE
+        var chatData = new Mock<IChatDataAccess>();
+        chatData.Setup(d => d.GetLatestMessageAsync(It.IsAny<IReadOnlyCollection<int>>())).ReturnsAsync((HressChat.ChatMessage?)null);
+        var chatInteractor = new ChatInteractor(chatData.Object, Images(), new Mock<ILogger<ChatInteractor>>().Object);
+        var access = new HressChatAccess(chatInteractor, Images(), CategoryID, new Mock<ILogger<HressChatAccess>>().Object);
+
+        // ACT
+        var result = await access.GetLatestMessageAsync(new[] { ThreadID });
+
+        // ASSERT
+        Assert.Null(result);
+    }
+
+    [Fact]
     public async Task HressChatAccess_MapsChatMessages()
     {
         // ARRANGE

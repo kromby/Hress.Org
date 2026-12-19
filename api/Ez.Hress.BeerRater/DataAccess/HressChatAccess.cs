@@ -44,6 +44,14 @@ public class HressChatAccess : IBeerChatDataAccess
         return await _chatInteractor.GetMessageCountsAsync(threadIDs);
     }
 
+    public async Task<(int ThreadID, ChatMessage Message)?> GetLatestMessageAsync(IReadOnlyCollection<int> threadIDs)
+    {
+        _logger.LogInformation("[{Class}.{Method}] Get the latest message in {Count} threads", _className, nameof(GetLatestMessageAsync), threadIDs.Count);
+
+        var message = await _chatInteractor.GetLatestMessageAsync(threadIDs);
+        return message == null ? null : (message.ThreadID, ToChatMessage(message));
+    }
+
     public async Task<IList<int>> GetPosterIDsAsync(DateTime since)
     {
         _logger.LogInformation("[{Class}.{Method}] Get posters since {Since}", _className, nameof(GetPosterIDsAsync), since);

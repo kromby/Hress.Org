@@ -2,6 +2,7 @@
 // (login, current user, API base URL, page layout). Extracting BeerRater means swapping this file.
 import { ReactNode } from "react";
 import config from "react-global-configuration";
+import { Link } from "react-router-dom";
 import { Intro, Post } from "../../components";
 // The mini-post styles; Post brings in the rest of the card styles.
 import "../../components/post.css";
@@ -155,17 +156,31 @@ interface HressSidebarProps {
 
 // The sidebar's column of small white cards, as on the Hardhead page. On
 // screens 1280px and narrower the theme lays them out two to a row.
-export const HressMiniPosts = ({ children }: { children?: ReactNode }) => (
+export const HressMiniPosts = ({
+  className,
+  children,
+}: {
+  className?: string;
+  children?: ReactNode;
+}) => (
   <section>
-    <div className="mini-posts">{children}</div>
+    <div className={className ? `mini-posts ${className}` : "mini-posts"}>
+      {children}
+    </div>
   </section>
 );
 
 interface HressMiniPostProps {
   title: string;
+  // Makes the title a link within the app.
+  href?: string;
   description?: ReactNode;
   className?: string;
   testId?: string;
+  // A round photo in the top right corner, e.g. of the author.
+  author?: { name: string; photoUrl: string };
+  // A picture above the title, e.g. a <Link className="image"><img /></Link>.
+  image?: ReactNode;
   // Shown under the title and description.
   children?: ReactNode;
 }
@@ -173,9 +188,12 @@ interface HressMiniPostProps {
 // A small white card in the sidebar, the same one the Hardhead page uses.
 export const HressMiniPost = ({
   title,
+  href,
   description,
   className,
   testId,
+  author,
+  image,
   children,
 }: HressMiniPostProps) => (
   <article
@@ -183,10 +201,17 @@ export const HressMiniPost = ({
     data-testid={testId}
   >
     <header>
-      <h3>{title}</h3>
+      <h3>{href ? <Link to={href}>{title}</Link> : title}</h3>
       {description ? <span className="published">{description}</span> : null}
       {children}
+      {author ? (
+        <span className="author">
+          <img src={author.photoUrl} alt={author.name} />
+        </span>
+      ) : null}
     </header>
+    {/* The theme lays a mini-post out bottom up, so this shows above the title. */}
+    {image}
   </article>
 );
 

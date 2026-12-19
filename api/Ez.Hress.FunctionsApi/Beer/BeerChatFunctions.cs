@@ -62,6 +62,32 @@ public class BeerChatFunctions
         }
     }
 
+    // The season's newest chat message with the beer it's about, or 204 No Content until somebody posts.
+    [Function("beerSeasonLatestMessage")]
+    public async Task<IActionResult> RunLatestMessageAsync([HttpTrigger(AuthorizationLevel.Function, "get", Route = "beer/seasons/{seasonID}/messages/latest")] HttpRequest req, string seasonID)
+    {
+        const string method = nameof(RunLatestMessageAsync);
+
+        _log.LogInformation("[{Class}.{Method}] C# HTTP trigger function processed a request.", _class, method);
+
+        var isJWTValid = AuthenticationUtil.GetAuthenticatedUserID(_authenticationInteractor, req.Headers, _log, out int _);
+        if (!isJWTValid)
+        {
+            _log.LogInformation("[{Class}.{Method}] JWT is not valid!", _class, method);
+            return new UnauthorizedResult();
+        }
+
+        try
+        {
+            var latest = await _chatInteractor.GetLatestMessageAsync(seasonID);
+            return latest == null ? new NoContentResult() : new OkObjectResult(latest);
+        }
+        catch (Exception ex)
+        {
+            return BeerResults.From(ex, _log);
+        }
+    }
+
     private sealed class MessageRequest
     {
         public string? Text { get; set; }
