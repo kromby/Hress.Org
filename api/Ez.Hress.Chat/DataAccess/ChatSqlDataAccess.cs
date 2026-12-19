@@ -14,13 +14,17 @@ public class ChatSqlDataAccess : IChatDataAccess
     private const int ChatTypeID = 10;
     private const int BodyTextTypeID = 36;
 
-    private const string SelectMessages = @"SELECT	msg.Id, msg.ComponentId, msg.InsertedBy, msg.Inserted, msg.Updated, msg.TextValue, msg.ImageId, author.Username, userPhoto.ImageId 'AuthorImageID'
+    // The message columns, tables and filters, without the SELECT keyword, so a query can add TOP.
+    private const string MessageQuery = @"msg.Id, msg.ComponentId, msg.InsertedBy, msg.Inserted, msg.Updated, msg.TextValue, msg.ImageId, author.Username, userPhoto.ImageId 'AuthorImageID'
                         FROM	scr_Text msg
                         JOIN	adm_Component thread ON thread.Id = msg.ComponentId AND thread.TypeId = @chatTypeId AND thread.Deleted IS NULL
                         JOIN	adm_User author ON author.Id = msg.InsertedBy
                         LEFT OUTER JOIN	upf_Image userPhoto ON author.Id = userPhoto.UserId AND userPhoto.TypeId = 14
                         WHERE	msg.TypeId = @bodyTypeId
                             AND	msg.Deleted IS NULL";
+
+    private const string SelectMessages = "SELECT\t" + MessageQuery;
+    private const string SelectLatestMessage = "SELECT\tTOP 1 " + MessageQuery;
 
     private readonly string _connectionString;
     private readonly ILogger<ChatSqlDataAccess> _log;
@@ -92,6 +96,33 @@ public class ChatSqlDataAccess : IChatDataAccess
         }
 
         return counts;
+    }
+
+    public async Task<ChatMessage?> GetLatestMessageAsync(IReadOnlyCollection<int> threadIDs)
+    {
+        _log.LogInformation("[{Class}.{Method}] Get the latest message in {Count} threads", _className, nameof(GetLatestMessageAsync), threadIDs.Count);
+
+        if (threadIDs.Count == 0)
+            return null;
+
+        // One parameter per thread: @thread0, @thread1, ...
+        var ids = threadIDs.Distinct().ToList();
+        var parameterNames = ids.Select((_, index) => $"@thread{index}");
+        var sql = SelectLatestMessage + $@"
+                            AND	msg.ComponentId IN ({string.Join(", ", parameterNames)})
+                        ORDER BY msg.Inserted DESC, msg.Id DESC";
+
+        using var connection = new SqlConnection(_connectionString);
+        await connection.OpenAsync();
+
+        using var command = CreateMessageCommand(sql, connection);
+        for (var index = 0; index < ids.Count; index++)
+        {
+            command.Parameters.AddWithValue($"thread{index}", ids[index]);
+        }
+
+        using var reader = await command.ExecuteReaderAsync();
+        return await reader.ReadAsync() ? ParseMessage(reader) : null;
     }
 
     public async Task<IList<int>> GetPosterIDsAsync(int categoryID, DateTime since)

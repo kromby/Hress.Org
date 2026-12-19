@@ -23,7 +23,7 @@ const AVATAR_WIDTH = 80;
 // without repeating the avatar and name.
 export const GROUP_MINUTES = 10;
 
-const formatTime = (iso: string) =>
+export const formatTime = (iso: string) =>
   new Date(iso).toLocaleString("is-IS", {
     day: "numeric",
     month: "short",

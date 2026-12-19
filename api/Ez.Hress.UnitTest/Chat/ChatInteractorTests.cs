@@ -81,6 +81,55 @@ public class ChatInteractorTests
     }
 
     [Fact]
+    public async Task GetLatestMessage_ReturnsPlainText_SkipsInvalidAndDuplicateThreads()
+    {
+        // ARRANGE
+        _dataMock.Setup(d => d.GetLatestMessageAsync(It.IsAny<IReadOnlyCollection<int>>()))
+            .ReturnsAsync(new ChatMessage { ID = 9, ThreadID = ThreadID, Text = "Góður&amp;sætur<br />bjór" });
+        var interactor = Arrange();
+
+        // ACT
+        var result = await interactor.GetLatestMessageAsync(new[] { ThreadID, 0, -1, ThreadID, 5678 });
+
+        // ASSERT
+        Assert.NotNull(result);
+        Assert.Equal(9, result.ID);
+        Assert.Equal("Góður&sætur\nbjór", result.Text);
+        _dataMock.Verify(d => d.GetLatestMessageAsync(It.Is<IReadOnlyCollection<int>>(ids => ids.SequenceEqual(new[] { ThreadID, 5678 }))), Times.Once);
+    }
+
+    [Fact]
+    public async Task GetLatestMessage_NoMessages_ReturnsNull()
+    {
+        // ARRANGE
+        _dataMock.Setup(d => d.GetLatestMessageAsync(It.IsAny<IReadOnlyCollection<int>>())).ReturnsAsync((ChatMessage?)null);
+        var interactor = Arrange();
+
+        // ACT
+        var result = await interactor.GetLatestMessageAsync(new[] { ThreadID });
+
+        // ASSERT
+        Assert.Null(result);
+    }
+
+    [Theory]
+    [InlineData()]
+    [InlineData(0)]
+    [InlineData(0, -1)]
+    public async Task GetLatestMessage_NoValidThreads_ReturnsNull_DoesNotQuery(params int[] threadIDs)
+    {
+        // ARRANGE
+        var interactor = Arrange();
+
+        // ACT
+        var result = await interactor.GetLatestMessageAsync(threadIDs);
+
+        // ASSERT
+        Assert.Null(result);
+        _dataMock.Verify(d => d.GetLatestMessageAsync(It.IsAny<IReadOnlyCollection<int>>()), Times.Never);
+    }
+
+    [Fact]
     public async Task PostMessage_StoresEncodedHtml_ReturnsPlainText()
     {
         // ARRANGE

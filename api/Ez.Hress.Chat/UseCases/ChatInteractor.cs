@@ -46,6 +46,22 @@ public class ChatInteractor
         return await _dataAccess.GetMessageCountsAsync(ids);
     }
 
+    // The newest message in any of the threads, as plain text, or null if none of them has a message.
+    public async Task<ChatMessage?> GetLatestMessageAsync(IEnumerable<int> threadIDs)
+    {
+        var ids = threadIDs.Where(id => id > 0).Distinct().ToList();
+        _log.LogInformation("[{Class}.{Method}] Getting the latest message in {Count} threads", nameof(ChatInteractor), nameof(GetLatestMessageAsync), ids.Count);
+
+        if (ids.Count == 0)
+            return null;
+
+        var message = await _dataAccess.GetLatestMessageAsync(ids);
+        if (message != null)
+            message.Text = ChatText.ToPlainText(message.Text);
+
+        return message;
+    }
+
     // The distinct IDs of users who have posted in the category's threads since the given time.
     public async Task<IList<int>> GetPosterIDsAsync(int categoryID, DateTime since)
     {

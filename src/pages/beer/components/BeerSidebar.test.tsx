@@ -58,11 +58,24 @@ const winners = [
   },
 ];
 
+const latest = {
+  beer: beer("b2", "Tuborg Lille Jul"),
+  message: {
+    id: 51,
+    userID: 7,
+    username: "Zigz",
+    authorImageID: 3301,
+    text: "Mjög jólalegur.\nSmá kanill.",
+    created: "2026-12-18T20:15:00Z",
+  },
+};
+
 interface Responses {
   season?: unknown;
   beers?: unknown;
   top?: unknown;
   winners?: unknown;
+  latest?: unknown;
 }
 
 // Answers each endpoint the sidebar reads. A 204 has an empty string as data.
@@ -71,6 +84,7 @@ const mockApi = ({
   beers = summaries,
   top: t = "",
   winners: w = [],
+  latest: l = "",
 }: Responses = {}) =>
   (axios.get as jest.Mock).mockImplementation((url: string) => {
     if (url.endsWith("/current"))
@@ -81,6 +95,8 @@ const mockApi = ({
       return Promise.resolve({ status: t ? 200 : 204, data: t });
     if (url.endsWith("/winners"))
       return Promise.resolve({ status: 200, data: w });
+    if (url.endsWith("/messages/latest"))
+      return Promise.resolve({ status: l ? 200 : 204, data: l });
     return Promise.reject(new Error(`Unexpected ${url}`));
   });
 
@@ -186,6 +202,69 @@ describe("BeerSidebar", () => {
       "src",
       "http://localhost:7072/api/images/279076/content?width=112"
     );
+  });
+
+  it("hides the latest comment until someone posts", async () => {
+    renderSidebar();
+    await screen.findByTestId("season-progress");
+    await waitFor(() =>
+      expect(axios.get).toHaveBeenCalledWith(
+        `${API}/jolabjor-2026/messages/latest`,
+        expect.anything()
+      )
+    );
+
+    expect(screen.queryByTestId("latest-comment")).not.toBeInTheDocument();
+  });
+
+  it("shows the latest comment under its beer's name, linked, with author and time", async () => {
+    mockApi({ latest });
+    renderSidebar();
+
+    const box = await screen.findByTestId("latest-comment");
+    const title = within(box).getByRole("heading", {
+      name: "Tuborg Lille Jul",
+    });
+    expect(within(title).getByRole("link")).toHaveAttribute("href", "/beer/b2");
+    expect(box).not.toHaveTextContent("Nýjasta ummælið");
+    expect(within(box).getByText(/Mjög jólalegur\./)).toHaveClass(
+      "beer-side-quote"
+    );
+    expect(within(box).getByAltText("Zigz")).toHaveAttribute(
+      "src",
+      "http://localhost:7072/api/images/3301/content?width=80"
+    );
+    expect(box.querySelector("time")).toHaveAttribute(
+      "dateTime",
+      "2026-12-18T20:15:00Z"
+    );
+    expect(box).toHaveClass("beer-side-has-author");
+  });
+
+  it("shows a photo-only comment's photo, linking to the beer, with no quote", async () => {
+    mockApi({
+      latest: {
+        ...latest,
+        message: {
+          ...latest.message,
+          authorImageID: undefined,
+          text: "",
+          imageID: 9001,
+        },
+      },
+    });
+    renderSidebar();
+
+    const box = await screen.findByTestId("latest-comment");
+    const photo = within(box).getByAltText("Mynd frá Zigz");
+    expect(photo).toHaveAttribute(
+      "src",
+      "http://localhost:7072/api/images/9001/content?width=600"
+    );
+    expect(photo.closest("a")).toHaveAttribute("href", "/beer/b2");
+    expect(box.querySelector(".beer-side-quote")).toBeNull();
+    expect(box.querySelector(".author")).toBeNull();
+    expect(box).not.toHaveClass("beer-side-has-author");
   });
 
   it("hides the winners while there are none", async () => {

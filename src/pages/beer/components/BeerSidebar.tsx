@@ -3,16 +3,19 @@ import {
   HressMiniPost,
   HressMiniPosts,
   HressSidebar,
+  hressImageUrl,
   useHressAuth,
 } from "../hress";
 import {
   useCurrentSeason,
+  useLatestMessage,
   useSeasonBeers,
   useSeasonWinners,
   useTopBeer,
 } from "../hooks/useBeerApi";
 import { RankedBeer, Season } from "../types";
 import BeerCover from "./BeerCover";
+import { formatTime } from "./ChatThread";
 import "./BeerSidebar.css";
 
 // Icelandic agrees with the last digit: 1, 21 and 31 take the singular, 11 doesn't.
@@ -61,6 +64,50 @@ const SeasonProgress = ({ season }: { season: Season }) => {
       >
         <div style={{ width: `${percent}%` }} />
       </div>
+    </HressMiniPost>
+  );
+};
+
+const AVATAR_WIDTH = 80;
+const PHOTO_WIDTH = 600;
+
+// The newest chat message in the season under its beer's name, hidden until
+// someone posts. A photo shows above the title, as in the theme's mini-posts.
+const LatestComment = ({ season }: { season: Season }) => {
+  const { data: latest } = useLatestMessage(season.id);
+  if (!latest) return null;
+
+  const { beer, message } = latest;
+  const beerPath = `/beer/${encodeURIComponent(beer.id)}`;
+  const author = message.authorImageID
+    ? {
+        name: message.username,
+        photoUrl: hressImageUrl(message.authorImageID, AVATAR_WIDTH),
+      }
+    : undefined;
+  const photo = message.imageID ? (
+    <Link to={beerPath} className="image beer-side-photo">
+      <img
+        src={hressImageUrl(message.imageID, PHOTO_WIDTH)}
+        alt={`Mynd frá ${message.username}`}
+      />
+    </Link>
+  ) : undefined;
+
+  return (
+    <HressMiniPost
+      title={beer.name}
+      href={beerPath}
+      className={author ? "beer-side beer-side-has-author" : "beer-side"}
+      testId="latest-comment"
+      author={author}
+      image={photo}
+    >
+      {message.text ? <p className="beer-side-quote">{message.text}</p> : null}
+      <p className="published">
+        {message.username} ·{" "}
+        <time dateTime={message.created}>{formatTime(message.created)}</time>
+      </p>
     </HressMiniPost>
   );
 };
@@ -146,8 +193,9 @@ const BeerSidebar = () => {
       description="Bjórar tímabilsins"
     >
       {season && (
-        <HressMiniPosts>
+        <HressMiniPosts className="beer-side-posts">
           <SeasonProgress season={season} />
+          <LatestComment season={season} />
           <TopBeer season={season} />
           <Winners season={season} />
         </HressMiniPosts>

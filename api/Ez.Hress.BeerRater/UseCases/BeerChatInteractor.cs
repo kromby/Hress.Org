@@ -65,6 +65,31 @@ public class BeerChatInteractor
             .ToDictionary(t => t.Key, t => counts[t.Value], StringComparer.Ordinal);
     }
 
+    // The newest message about any beer in the season, with the beer, or null if nobody has
+    // posted about a beer that's still in the season.
+    public async Task<LatestChatMessage?> GetLatestMessageAsync(string seasonID)
+    {
+        _log.LogInformation("[{Class}.{Method}] Getting the latest chat message in season '{SeasonID}'", nameof(BeerChatInteractor), nameof(GetLatestMessageAsync), seasonID);
+
+        // Throws KeyNotFoundException for an unknown season.
+        var beers = await _beerInteractor.GetSeasonBeersAsync(seasonID);
+
+        // Threads of beers that have since been removed from the season are skipped.
+        var beersByID = beers.ToDictionary(b => b.ID, StringComparer.Ordinal);
+        var threads = (await _threadDataAccess.GetThreadIDsAsync(seasonID))
+            .Where(t => beersByID.ContainsKey(t.Key))
+            .ToList();
+        if (threads.Count == 0)
+            return null;
+
+        var latest = await _chatDataAccess.GetLatestMessageAsync(threads.Select(t => t.Value).Distinct().ToList());
+        if (latest == null)
+            return null;
+
+        var beerID = threads.First(t => t.Value == latest.Value.ThreadID).Key;
+        return new LatestChatMessage(beersByID[beerID], latest.Value.Message);
+    }
+
     // A message is text, one photo (an image ID from the Hress image API), or both.
     public async Task<ChatMessage> PostMessageAsync(string seasonID, string beerID, int userID, string? text, int? imageID = null)
     {

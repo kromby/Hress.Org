@@ -1,10 +1,46 @@
 /* The season page's sidebar cards. They are the theme's mini-posts (see
    HressMiniPost); these rules fit their content inside them. */
 
+/* Two to a row on tablets: each card keeps its own height, so a short card
+   beside one with a photo isn't stretched into an empty box. */
+.mini-posts.beer-side-posts {
+  align-items: flex-start;
+}
+
 /* The mini-post keeps room on the right for an author photo; these have none. */
 .mini-post.beer-side header {
   padding: 1.25em 1.25em 1.25em 1.25em;
   min-height: 0;
+}
+
+/* Room on the right for the author's photo, as on the Hardhead cards. */
+.mini-post.beer-side.beer-side-has-author header {
+  padding-right: 4.25em;
+}
+
+/* The comment itself, cut to a few lines; the beer page has the rest.
+   The theme styles every <p> in a header as small capitals; this is body text. */
+.mini-post.beer-side .beer-side-quote {
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  display: -webkit-box;
+  font-family: "Source Sans Pro", Helvetica, sans-serif;
+  font-size: 0.9em;
+  letter-spacing: normal;
+  line-height: 1.6;
+  margin: 0 0 0.75em 0;
+  text-transform: none;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+/* A wide crop, so a phone photo doesn't fill the sidebar. */
+.mini-post.beer-side .beer-side-photo img {
+  aspect-ratio: 4 / 3;
+  display: block;
+  object-fit: cover;
+  object-position: center 30%;
 }
 
 /* The theme pads every div in a mini-post like a card body. */
@@ -22,6 +58,7 @@
   margin: -0.625em 0 1em 0;
 }
 
+.mini-post.beer-side header > p.published,
 .mini-post.beer-side header div .published,
 .mini-post.beer-side header li .published {
   margin: 0;

@@ -77,6 +77,12 @@ export interface ChatMessage {
   edited?: string;
 }
 
+// The newest chat message in a season, with the beer it's about.
+export interface LatestChatMessage {
+  beer: Beer;
+  message: ChatMessage;
+}
+
 // A catalog search hit. The backend omits false and null values.
 export interface CatalogBeer {
   beer: Beer;
