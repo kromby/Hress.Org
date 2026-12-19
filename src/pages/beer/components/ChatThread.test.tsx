@@ -43,7 +43,12 @@ describe("ChatThread", () => {
         <AuthContext.Provider
           value={{ authTokens: { token: "fake-token" }, setAuthTokens }}
         >
-          <ChatThread seasonID="jolabjor-2026" beerID="b1" isOpen />
+          <ChatThread
+            seasonID="jolabjor-2026"
+            beerID="b1"
+            beerName="Tuborg Lille Jul"
+            isOpen
+          />
         </AuthContext.Provider>
       </QueryClientProvider>
     );
@@ -95,6 +100,40 @@ describe("ChatThread", () => {
       await screen.findByText("<img src=x onerror=alert(1)>")
     ).toBeInTheDocument();
     expect(container.querySelector("img")).toBeNull();
+  });
+
+  it("shows a message's photo under its text, linking to a larger one", async () => {
+    (axios.get as jest.Mock).mockResolvedValue({
+      data: [{ ...messages[0], imageID: 279080 }],
+    });
+    renderComponent();
+
+    const [row] = await screen.findAllByTestId("chat-message");
+    const photo = within(row).getByRole("img", { name: "Mynd frá kromby" });
+    expect(photo).toHaveAttribute(
+      "src",
+      "http://localhost:7072/api/images/279080/content?width=800"
+    );
+    expect(photo.closest("a")).toHaveAttribute(
+      "href",
+      "http://localhost:7072/api/images/279080/content?width=1600"
+    );
+    // The text comes first, then the photo.
+    const text = within(row).getByText(/Fyrsta smökkun/);
+    expect(
+      text.compareDocumentPosition(photo) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+  });
+
+  it("shows a photo-only message without an empty text line", async () => {
+    (axios.get as jest.Mock).mockResolvedValue({
+      data: [{ ...messages[0], text: "", imageID: 279080 }],
+    });
+    renderComponent();
+
+    const [row] = await screen.findAllByTestId("chat-message");
+    expect(within(row).getByRole("img")).toBeInTheDocument();
+    expect(row.querySelector("p")).toBeNull();
   });
 
   it("says so when nobody has posted yet", async () => {

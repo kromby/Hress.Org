@@ -92,6 +92,7 @@ const BeerPage = () => {
         <ChatThread
           seasonID={season.data.id}
           beerID={beer.id}
+          beerName={beer.name}
           isOpen={season.data.isOpen}
         />
       }

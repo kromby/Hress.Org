@@ -139,19 +139,29 @@ export const useMessages = (seasonID: string, beerID: string) => {
   });
 };
 
-// Posts a plain-text message to the beer's chat. The first message also
-// creates the beer's chat thread.
+export interface NewChatMessage {
+  // May be empty when the message has a photo.
+  text: string;
+  // A photo already saved to the Hress image API.
+  imageID?: number;
+}
+
+// Posts a message (text, a photo, or both) to the beer's chat. The first
+// message also creates the beer's chat thread.
 export const usePostMessage = (seasonID: string, beerID: string) => {
   const { headers } = useHressAuth();
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async (text: string): Promise<ChatMessage> => {
+    mutationFn: async ({
+      text,
+      imageID,
+    }: NewChatMessage): Promise<ChatMessage> => {
       const response = await axios.post<ChatMessage>(
         hressApiUrl(
           `beer/seasons/${encodeURIComponent(seasonID)}/beers/${encodeURIComponent(beerID)}/messages`
         ),
-        { text },
+        imageID === undefined ? { text } : { text, imageID },
         { headers }
       );
       return response.data;

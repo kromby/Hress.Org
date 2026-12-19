@@ -5,6 +5,22 @@ import ChatThread from "./ChatThread";
 import { AuthContext } from "../../../context/auth";
 import { ChatMessage } from "../types";
 
+const mockUploadPhoto = jest.fn();
+const mockAddToAlbum = jest.fn();
+jest.mock("../hress", () => ({
+  ...jest.requireActual("../hress"),
+  useHressPhotos: () => ({
+    uploadPhoto: (...args: unknown[]) => mockUploadPhoto(...args),
+    addToAlbum: (...args: unknown[]) => mockAddToAlbum(...args),
+  }),
+}));
+
+const mockResizeImage = jest.fn();
+jest.mock("../resizeImage", () => ({
+  ...jest.requireActual("../resizeImage"),
+  resizeImage: (...args: unknown[]) => mockResizeImage(...args),
+}));
+
 jest.mock("axios");
 jest.mock("react-global-configuration", () => ({
   get: () => "http://localhost:7072",
@@ -31,16 +47,30 @@ describe("ChatComposer", () => {
         <AuthContext.Provider
           value={{ authTokens: { token: "fake-token" }, setAuthTokens }}
         >
-          <ChatThread seasonID="jolabjor-2026" beerID="b1" isOpen={isOpen} />
+          <ChatThread
+            seasonID="jolabjor-2026"
+            beerID="b1"
+            beerName="Tuborg Lille Jul"
+            isOpen={isOpen}
+          />
         </AuthContext.Provider>
       </QueryClientProvider>
     );
 
   const textbox = () => screen.getByRole("textbox", { name: /Skilaboð/ });
   const sendButton = () => screen.getByRole("button", { name: "Senda" });
+  const photoInput = () => screen.getByLabelText("Bæta við mynd");
+  const pickPhoto = (file: File) =>
+    fireEvent.change(photoInput(), { target: { files: [file] } });
+
+  const original = new File(["original"], "can.jpg", { type: "image/jpeg" });
+  const resized = new File(["resized"], "can.jpg", { type: "image/jpeg" });
 
   beforeEach(() => {
     jest.clearAllMocks();
+    mockResizeImage.mockResolvedValue(resized);
+    mockUploadPhoto.mockResolvedValue(279080);
+    mockAddToAlbum.mockResolvedValue(undefined);
     queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     });
@@ -124,6 +154,140 @@ describe("ChatComposer", () => {
     fireEvent.click(sendButton());
 
     await waitFor(() => expect(setAuthTokens).toHaveBeenCalledWith());
+  });
+
+  it("posts a photo without text: resized, uploaded to the beer album, then sent", async () => {
+    renderChat();
+    await screen.findByTestId("chat-empty");
+
+    pickPhoto(original);
+    await waitFor(() => expect(sendButton()).toBeEnabled());
+    fireEvent.click(sendButton());
+
+    await waitFor(() =>
+      expect(axios.post).toHaveBeenCalledWith(
+        messagesUrl,
+        { text: "", imageID: 279080 },
+        { headers: { "X-Custom-Authorization": "token fake-token" } }
+      )
+    );
+    expect(mockResizeImage).toHaveBeenCalledWith(original);
+    expect(mockUploadPhoto).toHaveBeenCalledWith(resized, "Tuborg Lille Jul");
+    expect(mockAddToAlbum).toHaveBeenCalledWith(279080);
+    expect(mockUploadPhoto.mock.invocationCallOrder[0]).toBeLessThan(
+      (axios.post as jest.Mock).mock.invocationCallOrder[0]
+    );
+    // The photo is cleared after a successful post.
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("button", { name: "Fjarlægja mynd" })
+      ).toBeNull()
+    );
+  });
+
+  it("posts text and a photo together", async () => {
+    renderChat();
+    await screen.findByTestId("chat-empty");
+
+    fireEvent.change(textbox(), { target: { value: "Sjáið dósina" } });
+    pickPhoto(original);
+    await waitFor(() => expect(mockResizeImage).toHaveBeenCalled());
+    fireEvent.click(sendButton());
+
+    await waitFor(() =>
+      expect(axios.post).toHaveBeenCalledWith(
+        messagesUrl,
+        { text: "Sjáið dósina", imageID: 279080 },
+        expect.anything()
+      )
+    );
+    await waitFor(() => expect(textbox()).toHaveValue(""));
+  });
+
+  it("doesn't upload the photo again when retrying a failed post", async () => {
+    (axios.post as jest.Mock)
+      .mockRejectedValueOnce({ response: { status: 500 } })
+      .mockResolvedValueOnce({ data: posted });
+    renderChat();
+    await screen.findByTestId("chat-empty");
+
+    pickPhoto(original);
+    await waitFor(() => expect(sendButton()).toBeEnabled());
+    fireEvent.click(sendButton());
+    expect(await screen.findByTestId("chat-post-error")).toBeInTheDocument();
+    fireEvent.click(sendButton());
+
+    await waitFor(() => expect(axios.post).toHaveBeenCalledTimes(2));
+    expect(mockUploadPhoto).toHaveBeenCalledTimes(1);
+    expect(axios.post).toHaveBeenLastCalledWith(
+      messagesUrl,
+      { text: "", imageID: 279080 },
+      expect.anything()
+    );
+  });
+
+  it("keeps the text and photo and says so when the upload fails", async () => {
+    mockUploadPhoto
+      .mockRejectedValueOnce(new Error("upload failed"))
+      .mockResolvedValueOnce(279080);
+    renderChat();
+    await screen.findByTestId("chat-empty");
+
+    fireEvent.change(textbox(), { target: { value: "Góður" } });
+    pickPhoto(original);
+    await waitFor(() => expect(mockResizeImage).toHaveBeenCalled());
+    fireEvent.click(sendButton());
+
+    expect(
+      await screen.findByText("Ekki tókst að hlaða upp myndinni. Reyndu aftur.")
+    ).toBeInTheDocument();
+    expect(axios.post).not.toHaveBeenCalled();
+    expect(textbox()).toHaveValue("Góður");
+
+    fireEvent.click(sendButton());
+    await waitFor(() =>
+      expect(axios.post).toHaveBeenCalledWith(
+        messagesUrl,
+        { text: "Góður", imageID: 279080 },
+        expect.anything()
+      )
+    );
+  });
+
+  it("rejects a file that isn't an image before uploading", async () => {
+    renderChat();
+    await screen.findByTestId("chat-empty");
+
+    pickPhoto(new File(["x"], "notes.pdf", { type: "application/pdf" }));
+
+    expect(
+      await screen.findByText("Aðeins er hægt að hlaða upp myndum")
+    ).toBeInTheDocument();
+    expect(mockResizeImage).not.toHaveBeenCalled();
+    expect(sendButton()).toBeDisabled();
+  });
+
+  it("rejects a photo over 10MB before uploading", async () => {
+    renderChat();
+    await screen.findByTestId("chat-empty");
+    const big = new File(["x"], "big.jpg", { type: "image/jpeg" });
+    Object.defineProperty(big, "size", { value: 11 * 1024 * 1024 });
+
+    pickPhoto(big);
+
+    expect(
+      await screen.findByText("Mynd er of stór. Hámarksstærð er 10MB")
+    ).toBeInTheDocument();
+    expect(mockResizeImage).not.toHaveBeenCalled();
+    expect(sendButton()).toBeDisabled();
+  });
+
+  it("lets the phone offer its gallery as well as the camera", async () => {
+    renderChat();
+    await screen.findByTestId("chat-empty");
+
+    expect(photoInput()).toHaveAttribute("accept", "image/*");
+    expect(photoInput()).not.toHaveAttribute("capture");
   });
 
   it("has no message box when the season is closed", async () => {
