@@ -86,6 +86,61 @@ public class RuleInteractor
         return filteredChanges;
     }
 
+    /// <summary>
+    /// Gets every current rule that has proposed updates or deletions, with those changes attached,
+    /// ordered by chapter and then by rule. Rules without proposed changes are left out.
+    /// </summary>
+    public async Task<IList<RuleWithChanges>> GetRulesWithChangesAsync()
+    {
+        string method = nameof(GetRulesWithChangesAsync);
+        _logger.LogInformation("[{Class}.{Method}] Getting rules with changes.", _className, method);
+
+        var allRuleChanges = await _ruleChangeDataAccess.GetRuleChanges();
+        var changesByRule = allRuleChanges
+            .Where(c => c.RuleID.HasValue && (c.TypeID == RuleChangeType.Update || c.TypeID == RuleChangeType.Delete))
+            .GroupBy(c => c.RuleID!.Value)
+            .ToDictionary(g => g.Key, g => g.OrderBy(c => c.Inserted).ToList());
+
+        var result = new List<RuleWithChanges>();
+        if (changesByRule.Count == 0)
+            return result;
+
+        var typeNames = new Dictionary<RuleChangeType, string?>();
+        foreach (var change in changesByRule.Values.SelectMany(c => c))
+        {
+            if (!typeNames.TryGetValue(change.TypeID, out var typeName))
+            {
+                var type = await _typeInteractor.GetEzType((int)change.TypeID);
+                typeName = type.Name;
+                typeNames[change.TypeID] = typeName;
+            }
+            change.TypeName = typeName;
+        }
+
+        var parents = await _ruleDataAccess.GetRules();
+        foreach (var parent in parents)
+        {
+            var children = await _ruleDataAccess.GetRules(parent.ID);
+            foreach (var child in children)
+            {
+                if (!changesByRule.TryGetValue(child.ID, out var changes))
+                    continue;
+
+                result.Add(new RuleWithChanges
+                {
+                    ID = child.ID,
+                    Name = child.Name,
+                    Inserted = child.Inserted,
+                    ParentNumber = child.ParentNumber,
+                    Number = child.Number,
+                    Changes = changes
+                });
+            }
+        }
+
+        return result;
+    }
+
     public async Task<IList<RuleParent>> GetRulesAsync()
     {
         return await _ruleDataAccess.GetRules();
