@@ -96,6 +96,60 @@
   font-size: 0.8em;
 }
 
+/* Edit and delete actions under the author's own message bubble.
+   Overrides the theme's heavy global <button> rules in main.css. */
+.beer-chat-actions {
+  align-items: baseline;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25em 0.75em;
+  margin-top: 0.25em;
+}
+
+button.beer-chat-action {
+  background: transparent;
+  box-shadow: none;
+  color: #9a9a9a !important;
+  font-size: 0.65em;
+  font-weight: 400;
+  height: auto;
+  letter-spacing: 0.15em;
+  line-height: 1.4;
+  padding: 0;
+}
+
+button.beer-chat-action:hover {
+  box-shadow: none;
+  color: #3c3b3b !important;
+}
+
+button.beer-chat-action.beer-chat-action-danger {
+  color: #a94442 !important;
+}
+
+button.beer-chat-action.beer-chat-action-danger:hover {
+  color: #7b2d2b !important;
+}
+
+.beer-chat-confirm-prompt {
+  color: #646464;
+  font-size: 0.75em;
+}
+
+.beer-chat-edit-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5em;
+  max-width: 32em;
+}
+
+.beer-chat-edit-actions {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5em;
+}
+
 /* Cropped to 4:3. Cans and bottles are usually tall, so the crop keeps the
    top of the photo rather than its middle. */
 .beer-chat-photo {

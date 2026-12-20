@@ -1,8 +1,13 @@
-import { useEffect } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import { HressPost, hressImageUrl, useHressAuth } from "../hress";
-import { isUnauthorized, useMessages } from "../hooks/useBeerApi";
+import {
+  isUnauthorized,
+  useDeleteMessage,
+  useEditMessage,
+  useMessages,
+} from "../hooks/useBeerApi";
 import { ChatMessage } from "../types";
-import ChatComposer from "./ChatComposer";
+import ChatComposer, { MAX_MESSAGE_LENGTH } from "./ChatComposer";
 import "./ChatThread.css";
 
 interface ChatThreadProps {
@@ -81,13 +86,109 @@ const Photo = ({
   </a>
 );
 
+interface EditMessageFormProps {
+  message: ChatMessage;
+  isPending: boolean;
+  hasError: boolean;
+  onSave: (text: string) => void;
+  onCancel: () => void;
+}
+
+const EditMessageForm = ({
+  message,
+  isPending,
+  hasError,
+  onSave,
+  onCancel,
+}: EditMessageFormProps) => {
+  const [draft, setDraft] = useState(message.text);
+  const canSave =
+    (draft.trim().length > 0 || Boolean(message.imageID)) && !isPending;
+
+  const handleSubmit = (event: FormEvent) => {
+    event.preventDefault();
+    if (!canSave) return;
+    onSave(draft);
+  };
+
+  return (
+    <form
+      data-testid="chat-edit-form"
+      className="beer-chat-edit-form"
+      onSubmit={handleSubmit}
+    >
+      {message.imageID && (
+        <Photo imageID={message.imageID} username={message.username} alone />
+      )}
+      <textarea
+        aria-label="Breyta skilaboðum"
+        rows={3}
+        maxLength={MAX_MESSAGE_LENGTH}
+        value={draft}
+        disabled={isPending}
+        onChange={(e) => setDraft(e.target.value)}
+      />
+      <div className="beer-chat-edit-actions">
+        <button
+          type="submit"
+          className="button small primary"
+          disabled={!canSave}
+        >
+          {isPending ? "Vista…" : "Vista"}
+        </button>
+        <button
+          type="button"
+          className="button small"
+          disabled={isPending}
+          onClick={onCancel}
+        >
+          Hætta við
+        </button>
+        {hasError && (
+          <small data-testid="chat-edit-error" role="alert">
+            Ekki tókst að vista breytinguna. Reyndu aftur.
+          </small>
+        )}
+      </div>
+    </form>
+  );
+};
+
+interface MessageProps {
+  message: ChatMessage;
+  grouped: boolean;
+  canManage: boolean;
+  isEditing: boolean;
+  isDeleting: boolean;
+  isSavingEdit: boolean;
+  editFailed: boolean;
+  isConfirmingDelete: boolean;
+  deleteFailed: boolean;
+  onStartEdit: () => void;
+  onSaveEdit: (text: string) => void;
+  onCancelEdit: () => void;
+  onStartDelete: () => void;
+  onConfirmDelete: () => void;
+  onCancelDelete: () => void;
+}
+
 const Message = ({
   message,
   grouped,
-}: {
-  message: ChatMessage;
-  grouped: boolean;
-}) => {
+  canManage,
+  isEditing,
+  isDeleting,
+  isSavingEdit,
+  editFailed,
+  isConfirmingDelete,
+  deleteFailed,
+  onStartEdit,
+  onSaveEdit,
+  onCancelEdit,
+  onStartDelete,
+  onConfirmDelete,
+  onCancelDelete,
+}: MessageProps) => {
   const time = (
     <time dateTime={message.created}>{formatTime(message.created)}</time>
   );
@@ -123,19 +224,90 @@ const Message = ({
             <small>{time}</small>
           </div>
         )}
-        {message.imageID && !message.text ? (
-          <Photo imageID={message.imageID} username={message.username} alone />
-        ) : message.imageID ? (
-          <div className="beer-chat-bubble beer-chat-bubble-photo">
-            <Photo
-              imageID={message.imageID}
-              username={message.username}
-              alone={false}
-            />
-            {text}
-          </div>
+        {isEditing ? (
+          <EditMessageForm
+            message={message}
+            isPending={isSavingEdit}
+            hasError={editFailed}
+            onSave={onSaveEdit}
+            onCancel={onCancelEdit}
+          />
         ) : (
-          <div className="beer-chat-bubble">{text}</div>
+          <>
+            {message.imageID && !message.text ? (
+              <>
+                <Photo
+                  imageID={message.imageID}
+                  username={message.username}
+                  alone
+                />
+                {message.edited && (
+                  <div className="beer-chat-edited">(breytt)</div>
+                )}
+              </>
+            ) : message.imageID ? (
+              <div className="beer-chat-bubble beer-chat-bubble-photo">
+                <Photo
+                  imageID={message.imageID}
+                  username={message.username}
+                  alone={false}
+                />
+                {text}
+              </div>
+            ) : (
+              <div className="beer-chat-bubble">{text}</div>
+            )}
+            {canManage && isDeleting ? (
+              <div
+                className="beer-chat-actions"
+                data-testid="chat-delete-confirm"
+              >
+                <span className="beer-chat-confirm-prompt">
+                  Eyða skilaboðum?
+                </span>
+                <button
+                  type="button"
+                  className="beer-chat-action beer-chat-action-danger"
+                  disabled={isConfirmingDelete}
+                  onClick={onConfirmDelete}
+                >
+                  {isConfirmingDelete ? "Eyði…" : "Eyða"}
+                </button>
+                <button
+                  type="button"
+                  className="beer-chat-action"
+                  disabled={isConfirmingDelete}
+                  onClick={onCancelDelete}
+                >
+                  Hætta við
+                </button>
+                {deleteFailed && (
+                  <small data-testid="chat-delete-error" role="alert">
+                    Ekki tókst að eyða skilaboðunum. Reyndu aftur.
+                  </small>
+                )}
+              </div>
+            ) : (
+              canManage && (
+                <div className="beer-chat-actions">
+                  <button
+                    type="button"
+                    className="beer-chat-action"
+                    onClick={onStartEdit}
+                  >
+                    Breyta
+                  </button>
+                  <button
+                    type="button"
+                    className="beer-chat-action"
+                    onClick={onStartDelete}
+                  >
+                    Eyða
+                  </button>
+                </div>
+              )
+            )}
+          </>
         )}
       </div>
     </li>
@@ -155,20 +327,72 @@ const ChatThread = ({
   beerName,
   isOpen,
 }: ChatThreadProps) => {
-  const { signOut } = useHressAuth();
+  const { userID, signOut } = useHressAuth();
   const {
     data: messages,
     isLoading,
     isError,
     error,
   } = useMessages(seasonID, beerID);
-  const unauthorized = isError && isUnauthorized(error);
+  const editMessage = useEditMessage(seasonID, beerID);
+  const deleteMessage = useDeleteMessage(seasonID, beerID);
+  const [editingID, setEditingID] = useState<number | null>(null);
+  const [deletingID, setDeletingID] = useState<number | null>(null);
+
+  const unauthorized =
+    (isError && isUnauthorized(error)) ||
+    (editMessage.isError && isUnauthorized(editMessage.error)) ||
+    (deleteMessage.isError && isUnauthorized(deleteMessage.error));
 
   // The token expired after the beer loaded. Clearing it makes RequireLogin
   // send the user to the login page, as the page does for its other requests.
   useEffect(() => {
     if (unauthorized) signOut();
   }, [unauthorized]);
+
+  useEffect(() => {
+    setEditingID(null);
+    setDeletingID(null);
+  }, [seasonID, beerID]);
+
+  const startEdit = (messageID: number) => {
+    editMessage.reset();
+    deleteMessage.reset();
+    setDeletingID(null);
+    setEditingID(messageID);
+  };
+
+  const cancelEdit = () => {
+    editMessage.reset();
+    setEditingID(null);
+  };
+
+  const saveEdit = (messageID: number, text: string) => {
+    editMessage.mutate(
+      { messageID, text },
+      {
+        onSuccess: () => setEditingID(null),
+      }
+    );
+  };
+
+  const startDelete = (messageID: number) => {
+    editMessage.reset();
+    deleteMessage.reset();
+    setEditingID(null);
+    setDeletingID(messageID);
+  };
+
+  const cancelDelete = () => {
+    deleteMessage.reset();
+    setDeletingID(null);
+  };
+
+  const confirmDelete = (messageID: number) => {
+    deleteMessage.mutate(messageID, {
+      onSuccess: () => setDeletingID(null),
+    });
+  };
 
   return (
     <HressPost
@@ -187,6 +411,31 @@ const ChatThread = ({
                 key={message.id}
                 message={message}
                 grouped={continuesPrevious(message, messages[i - 1])}
+                canManage={
+                  isOpen && userID !== undefined && message.userID === userID
+                }
+                isEditing={editingID === message.id}
+                isDeleting={deletingID === message.id}
+                isSavingEdit={editingID === message.id && editMessage.isPending}
+                editFailed={
+                  editingID === message.id &&
+                  editMessage.isError &&
+                  !isUnauthorized(editMessage.error)
+                }
+                isConfirmingDelete={
+                  deletingID === message.id && deleteMessage.isPending
+                }
+                deleteFailed={
+                  deletingID === message.id &&
+                  deleteMessage.isError &&
+                  !isUnauthorized(deleteMessage.error)
+                }
+                onStartEdit={() => startEdit(message.id)}
+                onSaveEdit={(text) => saveEdit(message.id, text)}
+                onCancelEdit={cancelEdit}
+                onStartDelete={() => startDelete(message.id)}
+                onConfirmDelete={() => confirmDelete(message.id)}
+                onCancelDelete={cancelDelete}
               />
             ))}
           </ol>

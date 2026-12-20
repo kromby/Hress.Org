@@ -281,6 +281,57 @@ public class ChatSqlDataAccess : IChatDataAccess
         }
     }
 
+    public async Task<bool> UpdateMessageAsync(int threadID, int messageID, int userID, string html, DateTime updated)
+    {
+        const string sql = @"UPDATE	scr_Text
+                        SET	TextValue = @textValue, Updated = @updated, UpdatedBy = @userId
+                        WHERE	Id = @messageId
+                            AND	ComponentId = @threadId
+                            AND	TypeId = @bodyTypeId
+                            AND	InsertedBy = @userId
+                            AND	Deleted IS NULL";
+
+        _log.LogInformation("[{Class}.{Method}] Update message {MessageID} in thread {ThreadID}", _className, nameof(UpdateMessageAsync), messageID, threadID);
+
+        using var connection = new SqlConnection(_connectionString);
+        await connection.OpenAsync();
+
+        using var command = new SqlCommand(sql, connection);
+        command.Parameters.AddWithValue("textValue", html);
+        command.Parameters.AddWithValue("updated", updated);
+        command.Parameters.AddWithValue("userId", userID);
+        command.Parameters.AddWithValue("messageId", messageID);
+        command.Parameters.AddWithValue("threadId", threadID);
+        command.Parameters.AddWithValue("bodyTypeId", BodyTextTypeID);
+
+        return await command.ExecuteNonQueryAsync() == 1;
+    }
+
+    public async Task<bool> DeleteMessageAsync(int threadID, int messageID, int userID, DateTime deleted)
+    {
+        const string sql = @"UPDATE	scr_Text
+                        SET	Deleted = @deleted, DeletedBy = @userId
+                        WHERE	Id = @messageId
+                            AND	ComponentId = @threadId
+                            AND	TypeId = @bodyTypeId
+                            AND	InsertedBy = @userId
+                            AND	Deleted IS NULL";
+
+        _log.LogInformation("[{Class}.{Method}] Delete message {MessageID} in thread {ThreadID}", _className, nameof(DeleteMessageAsync), messageID, threadID);
+
+        using var connection = new SqlConnection(_connectionString);
+        await connection.OpenAsync();
+
+        using var command = new SqlCommand(sql, connection);
+        command.Parameters.AddWithValue("deleted", deleted);
+        command.Parameters.AddWithValue("userId", userID);
+        command.Parameters.AddWithValue("messageId", messageID);
+        command.Parameters.AddWithValue("threadId", threadID);
+        command.Parameters.AddWithValue("bodyTypeId", BodyTextTypeID);
+
+        return await command.ExecuteNonQueryAsync() == 1;
+    }
+
     private static SqlCommand CreateMessageCommand(string sql, SqlConnection connection)
     {
         var command = new SqlCommand(sql, connection);
