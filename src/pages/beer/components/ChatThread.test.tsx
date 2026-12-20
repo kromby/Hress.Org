@@ -564,7 +564,9 @@ describe("ChatThread", () => {
 
   it("shows an upload error without calling PUT when photo upload fails during edit", async () => {
     localStorage.setItem("userID", "7");
-    const errorSpy = jest.spyOn(console, "error").mockImplementation(() => {});
+    const errorSpy = jest
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined);
     mockUploadPhoto.mockRejectedValueOnce(new Error("upload failed"));
     renderComponent();
 
