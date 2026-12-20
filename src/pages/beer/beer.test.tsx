@@ -221,12 +221,13 @@ describe("BeerPage", () => {
     );
     expect(within(average).getByTestId("average-value")).toHaveAttribute(
       "aria-label",
-      "Meðaleinkunn: 3,8 af 5"
+      "Meðaltal: 3,8 af 5"
     );
-    expect(average).toHaveTextContent("Meðaleinkunn");
-    expect(within(average).getByTestId("average-count")).toHaveTextContent(
-      "4 einkunnir"
+    // One label line, like my rating's, so both stats are the same height.
+    expect(within(average).getByTestId("average-label")).toHaveTextContent(
+      "Meðaltal · 4 einkunnir"
     );
+    expect(average.querySelectorAll("div")).toHaveLength(1);
     // Before my own rating, in the same footer stats.
     expect(average.closest("article.post > footer ul.stats")).toBe(
       screen.getByTestId("rating-stars").closest("ul.stats")
@@ -255,16 +256,21 @@ describe("BeerPage", () => {
     ]);
     renderPage();
 
-    expect(await screen.findByTestId("average-value")).toHaveTextContent("–");
-    expect(screen.getByTestId("average-count")).toHaveTextContent(
-      "1 einkunn · sést við 3"
+    const value = await screen.findByTestId("average-value");
+    expect(value).toHaveTextContent("–");
+    expect(value).toHaveAttribute(
+      "aria-label",
+      "Meðaltal sést við 3 einkunnir"
+    );
+    expect(screen.getByTestId("average-label")).toHaveTextContent(
+      "Meðaltal · 1 einkunn"
     );
   });
 
   it("counts no ratings as zero", async () => {
     renderPage();
 
-    expect(await screen.findByTestId("average-count")).toHaveTextContent(
+    expect(await screen.findByTestId("average-label")).toHaveTextContent(
       "0 einkunnir"
     );
   });
