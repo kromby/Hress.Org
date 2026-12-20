@@ -11,6 +11,22 @@ import ChatThread, { continuesPrevious } from "./ChatThread";
 import { AuthContext } from "../../../context/auth";
 import { ChatMessage } from "../types";
 
+const mockUploadPhoto = jest.fn();
+const mockAddToAlbum = jest.fn();
+jest.mock("../hress", () => ({
+  ...jest.requireActual("../hress"),
+  useHressPhotos: () => ({
+    uploadPhoto: (...args: unknown[]) => mockUploadPhoto(...args),
+    addToAlbum: (...args: unknown[]) => mockAddToAlbum(...args),
+  }),
+}));
+
+const mockResizeImage = jest.fn();
+jest.mock("../resizeImage", () => ({
+  ...jest.requireActual("../resizeImage"),
+  resizeImage: (...args: unknown[]) => mockResizeImage(...args),
+}));
+
 jest.mock("axios");
 jest.mock("react-global-configuration", () => ({
   get: () => "http://localhost:7072",
@@ -59,8 +75,13 @@ describe("ChatThread", () => {
       </QueryClientProvider>
     );
 
+  const original = new File(["original"], "can.jpg", { type: "image/jpeg" });
+  const resized = new File(["resized"], "can.jpg", { type: "image/jpeg" });
+
   beforeEach(() => {
     jest.clearAllMocks();
+    mockResizeImage.mockResolvedValue(resized);
+    mockUploadPhoto.mockResolvedValue(279099);
     localStorage.removeItem("userID");
     queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } },
@@ -293,7 +314,7 @@ describe("ChatThread", () => {
     await waitFor(() =>
       expect(axios.put).toHaveBeenCalledWith(
         `${messagesUrl}/1`,
-        { text: "Lagaður texti" },
+        { text: "Lagaður texti", imageID: null },
         { headers: { "X-Custom-Authorization": "token fake-token" } }
       )
     );
@@ -410,6 +431,163 @@ describe("ChatThread", () => {
 
     const [row] = await screen.findAllByTestId("chat-message");
     expect(within(row).getByText("(breytt)")).toBeInTheDocument();
+  });
+
+  it("removes the photo when editing a message with text and photo", async () => {
+    localStorage.setItem("userID", "7");
+    const withPhoto: ChatMessage = { ...messages[0], imageID: 279080 };
+    const withoutPhoto: ChatMessage = {
+      ...messages[0],
+      edited: "2026-11-04T20:25:00Z",
+    };
+    (axios.get as jest.Mock)
+      .mockResolvedValueOnce({ data: [withPhoto] })
+      .mockResolvedValueOnce({ data: [withoutPhoto] });
+    (axios.put as jest.Mock).mockResolvedValue({ data: withoutPhoto });
+    renderComponent();
+
+    const [row] = await screen.findAllByTestId("chat-message");
+    fireEvent.click(within(row).getByRole("button", { name: "Breyta" }));
+
+    const form = within(row).getByTestId("chat-edit-form");
+    expect(
+      within(form).getByTestId("chat-edit-current-photo")
+    ).toBeInTheDocument();
+    fireEvent.click(
+      within(form).getByRole("button", { name: "Fjarlægja mynd" })
+    );
+    expect(within(form).queryByTestId("chat-edit-current-photo")).toBeNull();
+
+    fireEvent.click(within(form).getByRole("button", { name: "Vista" }));
+
+    await waitFor(() =>
+      expect(axios.put).toHaveBeenCalledWith(
+        `${messagesUrl}/1`,
+        { text: withPhoto.text, imageID: null },
+        { headers: { "X-Custom-Authorization": "token fake-token" } }
+      )
+    );
+  });
+
+  it("disables save when removing the photo from a photo-only message without adding text", async () => {
+    localStorage.setItem("userID", "7");
+    (axios.get as jest.Mock).mockResolvedValue({
+      data: [{ ...messages[0], text: "", imageID: 279080 }],
+    });
+    renderComponent();
+
+    const [row] = await screen.findAllByTestId("chat-message");
+    fireEvent.click(within(row).getByRole("button", { name: "Breyta" }));
+
+    const form = within(row).getByTestId("chat-edit-form");
+    expect(within(form).getByRole("button", { name: "Vista" })).toBeEnabled();
+
+    fireEvent.click(
+      within(form).getByRole("button", { name: "Fjarlægja mynd" })
+    );
+    expect(within(form).getByRole("button", { name: "Vista" })).toBeDisabled();
+  });
+
+  it("replaces the photo when editing and uploads the resized image", async () => {
+    localStorage.setItem("userID", "7");
+    const withPhoto: ChatMessage = { ...messages[0], imageID: 279080 };
+    const replaced: ChatMessage = {
+      ...messages[0],
+      imageID: 279099,
+      edited: "2026-11-04T20:25:00Z",
+    };
+    (axios.get as jest.Mock)
+      .mockResolvedValueOnce({ data: [withPhoto] })
+      .mockResolvedValueOnce({ data: [replaced] });
+    (axios.put as jest.Mock).mockResolvedValue({ data: replaced });
+    renderComponent();
+
+    const [row] = await screen.findAllByTestId("chat-message");
+    fireEvent.click(within(row).getByRole("button", { name: "Breyta" }));
+
+    const form = within(row).getByTestId("chat-edit-form");
+    const fileInput = within(form).getByLabelText("Skipta um mynd");
+    fireEvent.change(fileInput, { target: { files: [original] } });
+
+    await waitFor(() => expect(mockResizeImage).toHaveBeenCalledWith(original));
+    await waitFor(() =>
+      expect(within(form).queryByTestId("chat-edit-current-photo")).toBeNull()
+    );
+
+    fireEvent.click(within(form).getByRole("button", { name: "Vista" }));
+
+    await waitFor(() =>
+      expect(mockUploadPhoto).toHaveBeenCalledWith(resized, "Tuborg Lille Jul")
+    );
+    await waitFor(() =>
+      expect(axios.put).toHaveBeenCalledWith(
+        `${messagesUrl}/1`,
+        { text: withPhoto.text, imageID: 279099 },
+        { headers: { "X-Custom-Authorization": "token fake-token" } }
+      )
+    );
+  });
+
+  it("keeps the existing photo when editing only the text", async () => {
+    localStorage.setItem("userID", "7");
+    const withPhoto: ChatMessage = { ...messages[0], imageID: 279080 };
+    const updated: ChatMessage = {
+      ...withPhoto,
+      text: "Nýr myndatexti",
+      edited: "2026-11-04T20:25:00Z",
+    };
+    (axios.get as jest.Mock)
+      .mockResolvedValueOnce({ data: [withPhoto] })
+      .mockResolvedValueOnce({ data: [updated] });
+    (axios.put as jest.Mock).mockResolvedValue({ data: updated });
+    renderComponent();
+
+    const [row] = await screen.findAllByTestId("chat-message");
+    fireEvent.click(within(row).getByRole("button", { name: "Breyta" }));
+
+    const form = within(row).getByTestId("chat-edit-form");
+    fireEvent.change(
+      within(form).getByRole("textbox", { name: "Breyta skilaboðum" }),
+      { target: { value: "Nýr myndatexti" } }
+    );
+    fireEvent.click(within(form).getByRole("button", { name: "Vista" }));
+
+    await waitFor(() =>
+      expect(axios.put).toHaveBeenCalledWith(
+        `${messagesUrl}/1`,
+        { text: "Nýr myndatexti", imageID: 279080 },
+        { headers: { "X-Custom-Authorization": "token fake-token" } }
+      )
+    );
+    expect(mockUploadPhoto).not.toHaveBeenCalled();
+  });
+
+  it("shows an upload error without calling PUT when photo upload fails during edit", async () => {
+    localStorage.setItem("userID", "7");
+    const errorSpy = jest.spyOn(console, "error").mockImplementation(() => {});
+    mockUploadPhoto.mockRejectedValueOnce(new Error("upload failed"));
+    renderComponent();
+
+    try {
+      const [row] = await screen.findAllByTestId("chat-message");
+      fireEvent.click(within(row).getByRole("button", { name: "Breyta" }));
+
+      const form = within(row).getByTestId("chat-edit-form");
+      const fileInput = within(form).getByLabelText("Bæta við mynd");
+      fireEvent.change(fileInput, { target: { files: [original] } });
+      await waitFor(() =>
+        expect(mockResizeImage).toHaveBeenCalledWith(original)
+      );
+
+      fireEvent.click(within(form).getByRole("button", { name: "Vista" }));
+
+      expect(
+        await within(form).findByTestId("chat-edit-upload-error")
+      ).toBeInTheDocument();
+      expect(axios.put).not.toHaveBeenCalled();
+    } finally {
+      errorSpy.mockRestore();
+    }
   });
 });
 

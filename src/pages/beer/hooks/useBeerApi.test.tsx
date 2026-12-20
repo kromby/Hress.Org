@@ -321,12 +321,16 @@ describe("beer catalog hooks", () => {
       );
 
       await act(async () => {
-        await result.current.mutateAsync({ messageID: 1, text: "Nýr" });
+        await result.current.mutateAsync({
+          messageID: 1,
+          text: "Nýr",
+          imageID: null,
+        });
       });
 
       expect(axios.put).toHaveBeenCalledWith(
         "http://localhost:7072/api/beer/seasons/jolabjor-2026/beers/b1/messages/1",
-        { text: "Nýr" },
+        { text: "Nýr", imageID: null },
         { headers: { "X-Custom-Authorization": "token fake-token" } }
       );
       expect(

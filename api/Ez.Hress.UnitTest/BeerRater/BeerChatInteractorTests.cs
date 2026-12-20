@@ -727,7 +727,7 @@ public class BeerChatInteractorTests
         // ARRANGE
         var editedAt = new DateTime(2026, 12, 20, 15, 30, 0, DateTimeKind.Utc);
         _threadMock.Setup(d => d.GetThreadIDAsync(SeasonID, BeerID)).ReturnsAsync(ThreadID);
-        _chatMock.Setup(d => d.EditMessageAsync(ThreadID, 9, UserID, "Breytt"))
+        _chatMock.Setup(d => d.EditMessageAsync(ThreadID, 9, UserID, "Breytt", null))
             .ReturnsAsync(new ChatMessage { ID = 9, UserID = UserID, Text = "Breytt", Edited = editedAt });
         var interactor = Arrange();
 
@@ -740,6 +740,60 @@ public class BeerChatInteractorTests
         _notifications.Verify(n => n.SaveAsync(It.IsAny<Notification>()), Times.Never);
     }
 
+    [Fact]
+    public async Task Edit_PhotoOnly_ValidatesImageAndUpdates()
+    {
+        // ARRANGE
+        _threadMock.Setup(d => d.GetThreadIDAsync(SeasonID, BeerID)).ReturnsAsync(ThreadID);
+        _chatMock.Setup(d => d.ImageExistsAsync(66)).ReturnsAsync(true);
+        _chatMock.Setup(d => d.EditMessageAsync(ThreadID, 9, UserID, string.Empty, 66))
+            .ReturnsAsync(new ChatMessage { ID = 9, UserID = UserID, Text = string.Empty, ImageID = 66 });
+        var interactor = Arrange();
+
+        // ACT
+        var result = await interactor.EditMessageAsync(SeasonID, BeerID, 9, UserID, "   ", 66);
+
+        // ASSERT
+        Assert.Equal(66, result.ImageID);
+        _chatMock.Verify(d => d.EditMessageAsync(ThreadID, 9, UserID, string.Empty, 66), Times.Once);
+    }
+
+    [Fact]
+    public async Task Edit_BlankTextAndNoPhoto_ThrowsArgument()
+    {
+        // ARRANGE
+        var interactor = Arrange();
+
+        // ACT & ASSERT
+        await Assert.ThrowsAnyAsync<ArgumentException>(() => interactor.EditMessageAsync(SeasonID, BeerID, 9, UserID, "   ", null));
+        _chatMock.Verify(d => d.EditMessageAsync(It.IsAny<int>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<string>(), It.IsAny<int?>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task Edit_UnknownImage_ThrowsArgument()
+    {
+        // ARRANGE
+        _chatMock.Setup(d => d.ImageExistsAsync(66)).ReturnsAsync(false);
+        var interactor = Arrange();
+
+        // ACT & ASSERT
+        await Assert.ThrowsAnyAsync<ArgumentException>(() => interactor.EditMessageAsync(SeasonID, BeerID, 9, UserID, "Ný mynd", 66));
+        _chatMock.Verify(d => d.EditMessageAsync(It.IsAny<int>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<string>(), It.IsAny<int?>()), Times.Never);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    public async Task Edit_InvalidImageID_ThrowsArgument(int imageID)
+    {
+        // ARRANGE
+        var interactor = Arrange();
+
+        // ACT & ASSERT
+        await Assert.ThrowsAnyAsync<ArgumentException>(() => interactor.EditMessageAsync(SeasonID, BeerID, 9, UserID, "Breytt", imageID));
+        _chatMock.Verify(d => d.EditMessageAsync(It.IsAny<int>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<string>(), It.IsAny<int?>()), Times.Never);
+    }
+
     [Theory]
     [InlineData(0)]
     [InlineData(-1)]
@@ -750,7 +804,7 @@ public class BeerChatInteractorTests
 
         // ACT & ASSERT
         await Assert.ThrowsAnyAsync<ArgumentException>(() => interactor.EditMessageAsync(SeasonID, BeerID, messageID, UserID, "Breytt"));
-        _chatMock.Verify(d => d.EditMessageAsync(It.IsAny<int>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<string>()), Times.Never);
+        _chatMock.Verify(d => d.EditMessageAsync(It.IsAny<int>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<string>(), It.IsAny<int?>()), Times.Never);
     }
 
     [Fact]
@@ -761,7 +815,7 @@ public class BeerChatInteractorTests
 
         // ACT & ASSERT
         await Assert.ThrowsAnyAsync<ArgumentException>(() => interactor.EditMessageAsync(SeasonID, BeerID, 9, UserID, new string('a', 2001)));
-        _chatMock.Verify(d => d.EditMessageAsync(It.IsAny<int>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<string>()), Times.Never);
+        _chatMock.Verify(d => d.EditMessageAsync(It.IsAny<int>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<string>(), It.IsAny<int?>()), Times.Never);
     }
 
     [Fact]
@@ -776,7 +830,7 @@ public class BeerChatInteractorTests
 
         // ACT & ASSERT
         await Assert.ThrowsAsync<SeasonClosedException>(() => interactor.EditMessageAsync(SeasonID, BeerID, 9, UserID, "Of seint"));
-        _chatMock.Verify(d => d.EditMessageAsync(It.IsAny<int>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<string>()), Times.Never);
+        _chatMock.Verify(d => d.EditMessageAsync(It.IsAny<int>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<string>(), It.IsAny<int?>()), Times.Never);
     }
 
     [Fact]
@@ -849,21 +903,23 @@ public class BeerChatInteractorTests
         // ARRANGE
         var editedAt = new DateTime(2026, 12, 20, 15, 30, 0, DateTimeKind.Utc);
         var chatData = new Mock<IChatDataAccess>();
+        _imageInfo.Setup(d => d.ImageExistsAsync(66)).ReturnsAsync(true);
         chatData.SetupSequence(d => d.GetMessageAsync(99))
-            .ReturnsAsync(new HressChat.ChatMessage { ID = 99, ThreadID = ThreadID, UserID = UserID, Text = "Gamall" })
-            .ReturnsAsync(new HressChat.ChatMessage { ID = 99, ThreadID = ThreadID, UserID = UserID, Username = "kromby", Text = "Nýr<br />texti", Updated = editedAt })
-            .ReturnsAsync(new HressChat.ChatMessage { ID = 99, ThreadID = ThreadID, UserID = UserID, Text = "Nýr<br />texti" });
-        chatData.Setup(d => d.UpdateMessageAsync(ThreadID, 99, UserID, "Nýr<br />texti", It.IsAny<DateTime>())).ReturnsAsync(true);
+            .ReturnsAsync(new HressChat.ChatMessage { ID = 99, ThreadID = ThreadID, UserID = UserID, Text = "Gamall", ImageID = 55 })
+            .ReturnsAsync(new HressChat.ChatMessage { ID = 99, ThreadID = ThreadID, UserID = UserID, Username = "kromby", Text = "Nýr<br />texti", ImageID = 66, Updated = editedAt })
+            .ReturnsAsync(new HressChat.ChatMessage { ID = 99, ThreadID = ThreadID, UserID = UserID, Text = "Nýr<br />texti", ImageID = 66 });
+        chatData.Setup(d => d.UpdateMessageAsync(ThreadID, 99, UserID, "Nýr<br />texti", 66, It.IsAny<DateTime>())).ReturnsAsync(true);
         chatData.Setup(d => d.DeleteMessageAsync(ThreadID, 99, UserID, It.IsAny<DateTime>())).ReturnsAsync(true);
         var chatInteractor = new ChatInteractor(chatData.Object, Images(), new Mock<ILogger<ChatInteractor>>().Object);
         var access = new HressChatAccess(chatInteractor, Images(), CategoryID, new Mock<ILogger<HressChatAccess>>().Object);
 
         // ACT
-        var edited = await access.EditMessageAsync(ThreadID, 99, UserID, "Nýr\ntexti");
+        var edited = await access.EditMessageAsync(ThreadID, 99, UserID, "Nýr\ntexti", 66);
         await access.DeleteMessageAsync(ThreadID, 99, UserID);
 
         // ASSERT
         Assert.Equal("Nýr\ntexti", edited.Text);
+        Assert.Equal(66, edited.ImageID);
         Assert.Equal(editedAt, edited.Edited);
         chatData.Verify(d => d.DeleteMessageAsync(ThreadID, 99, UserID, It.IsAny<DateTime>()), Times.Once);
     }

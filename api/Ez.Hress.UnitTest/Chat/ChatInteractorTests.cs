@@ -310,8 +310,8 @@ public class ChatInteractorTests
         _dataMock.SetupSequence(d => d.GetMessageAsync(99))
             .ReturnsAsync(new ChatMessage { ID = 99, ThreadID = ThreadID, UserID = 7, Text = "Gamall" })
             .ReturnsAsync(() => new ChatMessage { ID = 99, ThreadID = ThreadID, UserID = 7, Text = storedHtml!, Updated = editedTime });
-        _dataMock.Setup(d => d.UpdateMessageAsync(ThreadID, 99, 7, It.IsAny<string>(), It.IsAny<DateTime>()))
-            .Callback<int, int, int, string, DateTime>((_, _, _, html, u) => { storedHtml = html; updatedAt = u; })
+        _dataMock.Setup(d => d.UpdateMessageAsync(ThreadID, 99, 7, It.IsAny<string>(), null, It.IsAny<DateTime>()))
+            .Callback<int, int, int, string, int?, DateTime>((_, _, _, html, _, u) => { storedHtml = html; updatedAt = u; })
             .ReturnsAsync(true);
         var interactor = Arrange();
 
@@ -331,32 +331,96 @@ public class ChatInteractorTests
     public async Task EditMessage_TextOnlyBlank_ThrowsArgument(string text)
     {
         // ARRANGE
-        _dataMock.Setup(d => d.GetMessageAsync(99))
-            .ReturnsAsync(new ChatMessage { ID = 99, ThreadID = ThreadID, UserID = 7, Text = "Gamall" });
         var interactor = Arrange();
 
         // ACT & ASSERT
         await Assert.ThrowsAsync<ArgumentException>(() => interactor.EditMessageAsync(ThreadID, 99, 7, text));
-        _dataMock.Verify(d => d.UpdateMessageAsync(It.IsAny<int>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<string>(), It.IsAny<DateTime>()), Times.Never);
+        _dataMock.Verify(d => d.UpdateMessageAsync(It.IsAny<int>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<string>(), It.IsAny<int?>(), It.IsAny<DateTime>()), Times.Never);
     }
 
     [Fact]
-    public async Task EditMessage_PhotoMessage_AllowsEmptyText()
+    public async Task EditMessage_KeepExistingPhoto_AllowsEmptyTextWithoutRecheckingImage()
     {
         // ARRANGE
         _dataMock.SetupSequence(d => d.GetMessageAsync(99))
             .ReturnsAsync(new ChatMessage { ID = 99, ThreadID = ThreadID, UserID = 7, Text = "Myndatexti", ImageID = 55 })
             .ReturnsAsync(new ChatMessage { ID = 99, ThreadID = ThreadID, UserID = 7, Text = string.Empty, ImageID = 55, Updated = DateTime.UtcNow });
-        _dataMock.Setup(d => d.UpdateMessageAsync(ThreadID, 99, 7, string.Empty, It.IsAny<DateTime>())).ReturnsAsync(true);
+        _dataMock.Setup(d => d.UpdateMessageAsync(ThreadID, 99, 7, string.Empty, 55, It.IsAny<DateTime>())).ReturnsAsync(true);
         var interactor = Arrange();
 
         // ACT
-        var result = await interactor.EditMessageAsync(ThreadID, 99, 7, "   ");
+        var result = await interactor.EditMessageAsync(ThreadID, 99, 7, "   ", 55);
 
         // ASSERT
         Assert.Equal(string.Empty, result.Text);
         Assert.Equal(55, result.ImageID);
-        _dataMock.Verify(d => d.UpdateMessageAsync(ThreadID, 99, 7, string.Empty, It.IsAny<DateTime>()), Times.Once);
+        _imageMock.Verify(d => d.ImageExistsAsync(It.IsAny<int>()), Times.Never);
+        _dataMock.Verify(d => d.UpdateMessageAsync(ThreadID, 99, 7, string.Empty, 55, It.IsAny<DateTime>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task EditMessage_ReplacePhoto_ChecksNewImageAndUpdates()
+    {
+        // ARRANGE
+        _imageMock.Setup(d => d.ImageExistsAsync(66)).ReturnsAsync(true);
+        _dataMock.SetupSequence(d => d.GetMessageAsync(99))
+            .ReturnsAsync(new ChatMessage { ID = 99, ThreadID = ThreadID, UserID = 7, Text = "Gamall", ImageID = 55 })
+            .ReturnsAsync(new ChatMessage { ID = 99, ThreadID = ThreadID, UserID = 7, Text = "Ný mynd", ImageID = 66, Updated = DateTime.UtcNow });
+        _dataMock.Setup(d => d.UpdateMessageAsync(ThreadID, 99, 7, "Ný mynd", 66, It.IsAny<DateTime>())).ReturnsAsync(true);
+        var interactor = Arrange();
+
+        // ACT
+        var result = await interactor.EditMessageAsync(ThreadID, 99, 7, "Ný mynd", 66);
+
+        // ASSERT
+        Assert.Equal(66, result.ImageID);
+        Assert.Equal("Ný mynd", result.Text);
+        _imageMock.Verify(d => d.ImageExistsAsync(66), Times.Once);
+    }
+
+    [Fact]
+    public async Task EditMessage_RemovePhotoWithText_ClearsImage()
+    {
+        // ARRANGE
+        _dataMock.SetupSequence(d => d.GetMessageAsync(99))
+            .ReturnsAsync(new ChatMessage { ID = 99, ThreadID = ThreadID, UserID = 7, Text = "Gamall", ImageID = 55 })
+            .ReturnsAsync(new ChatMessage { ID = 99, ThreadID = ThreadID, UserID = 7, Text = "Bara texti", ImageID = null, Updated = DateTime.UtcNow });
+        _dataMock.Setup(d => d.UpdateMessageAsync(ThreadID, 99, 7, "Bara texti", null, It.IsAny<DateTime>())).ReturnsAsync(true);
+        var interactor = Arrange();
+
+        // ACT
+        var result = await interactor.EditMessageAsync(ThreadID, 99, 7, "Bara texti", null);
+
+        // ASSERT
+        Assert.Null(result.ImageID);
+        Assert.Equal("Bara texti", result.Text);
+    }
+
+    [Fact]
+    public async Task EditMessage_UnknownNewImage_ThrowsArgument()
+    {
+        // ARRANGE
+        _imageMock.Setup(d => d.ImageExistsAsync(66)).ReturnsAsync(false);
+        _dataMock.Setup(d => d.GetMessageAsync(99))
+            .ReturnsAsync(new ChatMessage { ID = 99, ThreadID = ThreadID, UserID = 7, Text = "Gamall", ImageID = 55 });
+        var interactor = Arrange();
+
+        // ACT & ASSERT
+        await Assert.ThrowsAsync<ArgumentException>(() => interactor.EditMessageAsync(ThreadID, 99, 7, "Ný mynd", 66));
+        _dataMock.Verify(d => d.UpdateMessageAsync(It.IsAny<int>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<string>(), It.IsAny<int?>(), It.IsAny<DateTime>()), Times.Never);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    public async Task EditMessage_InvalidImageID_ThrowsArgument(int imageID)
+    {
+        // ARRANGE
+        var interactor = Arrange();
+
+        // ACT & ASSERT
+        await Assert.ThrowsAnyAsync<ArgumentException>(() => interactor.EditMessageAsync(ThreadID, 99, 7, "Breytt", imageID));
+        _dataMock.Verify(d => d.GetMessageAsync(It.IsAny<int>()), Times.Never);
     }
 
     [Fact]
@@ -369,7 +433,7 @@ public class ChatInteractorTests
 
         // ACT & ASSERT
         await Assert.ThrowsAsync<UnauthorizedAccessException>(() => interactor.EditMessageAsync(ThreadID, 99, 7, "Breytt"));
-        _dataMock.Verify(d => d.UpdateMessageAsync(It.IsAny<int>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<string>(), It.IsAny<DateTime>()), Times.Never);
+        _dataMock.Verify(d => d.UpdateMessageAsync(It.IsAny<int>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<string>(), It.IsAny<int?>(), It.IsAny<DateTime>()), Times.Never);
     }
 
     [Fact]
@@ -383,7 +447,7 @@ public class ChatInteractorTests
         // ACT & ASSERT
         await Assert.ThrowsAsync<KeyNotFoundException>(() => interactor.EditMessageAsync(ThreadID, 99, 7, "Breytt"));
         await Assert.ThrowsAsync<KeyNotFoundException>(() => interactor.EditMessageAsync(ThreadID, 100, 7, "Breytt"));
-        _dataMock.Verify(d => d.UpdateMessageAsync(It.IsAny<int>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<string>(), It.IsAny<DateTime>()), Times.Never);
+        _dataMock.Verify(d => d.UpdateMessageAsync(It.IsAny<int>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<string>(), It.IsAny<int?>(), It.IsAny<DateTime>()), Times.Never);
     }
 
     [Theory]

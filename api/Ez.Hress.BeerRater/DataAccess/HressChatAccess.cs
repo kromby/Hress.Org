@@ -95,11 +95,11 @@ public class HressChatAccess : IBeerChatDataAccess
         return ToChatMessage(message);
     }
 
-    public async Task<ChatMessage> EditMessageAsync(int threadID, int messageID, int userID, string text)
+    public async Task<ChatMessage> EditMessageAsync(int threadID, int messageID, int userID, string text, int? imageID)
     {
         _logger.LogInformation("[{Class}.{Method}] Edit message {MessageID} in thread {ThreadID}", _className, nameof(EditMessageAsync), messageID, threadID);
 
-        var message = await _chatInteractor.EditMessageAsync(threadID, messageID, userID, text);
+        var message = await _chatInteractor.EditMessageAsync(threadID, messageID, userID, text, imageID);
         return ToChatMessage(message);
     }
 

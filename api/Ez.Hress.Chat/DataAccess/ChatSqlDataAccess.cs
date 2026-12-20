@@ -281,10 +281,10 @@ public class ChatSqlDataAccess : IChatDataAccess
         }
     }
 
-    public async Task<bool> UpdateMessageAsync(int threadID, int messageID, int userID, string html, DateTime updated)
+    public async Task<bool> UpdateMessageAsync(int threadID, int messageID, int userID, string html, int? imageID, DateTime updated)
     {
         const string sql = @"UPDATE	scr_Text
-                        SET	TextValue = @textValue, Updated = @updated, UpdatedBy = @userId
+                        SET	TextValue = @textValue, ImageId = @imageId, Updated = @updated, UpdatedBy = @userId
                         WHERE	Id = @messageId
                             AND	ComponentId = @threadId
                             AND	TypeId = @bodyTypeId
@@ -298,6 +298,7 @@ public class ChatSqlDataAccess : IChatDataAccess
 
         using var command = new SqlCommand(sql, connection);
         command.Parameters.AddWithValue("textValue", html);
+        command.Parameters.Add("imageId", SqlDbType.Int).Value = (object?)imageID ?? DBNull.Value;
         command.Parameters.AddWithValue("updated", updated);
         command.Parameters.AddWithValue("userId", userID);
         command.Parameters.AddWithValue("messageId", messageID);

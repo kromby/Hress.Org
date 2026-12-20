@@ -33,9 +33,9 @@ public interface IChatDataAccess
     // Returns the message ID. Throws KeyNotFoundException if the thread doesn't exist.
     Task<int> AddMessageAsync(int threadID, int userID, string html, int? imageID, DateTime created);
 
-    // Updates a message's Text (as HTML) if it belongs to the thread and author and isn't deleted.
+    // Updates a message's Text (as HTML) and optional photo if it belongs to the thread and author and isn't deleted.
     // Returns false if no matching message was updated.
-    Task<bool> UpdateMessageAsync(int threadID, int messageID, int userID, string html, DateTime updated);
+    Task<bool> UpdateMessageAsync(int threadID, int messageID, int userID, string html, int? imageID, DateTime updated);
 
     // Soft-deletes a message if it belongs to the thread and author and isn't already deleted.
     // Returns false if no matching message was deleted.

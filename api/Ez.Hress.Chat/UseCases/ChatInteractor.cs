@@ -114,9 +114,9 @@ public class ChatInteractor
         return message;
     }
 
-    // Edits the author's own message in the thread and returns it as plain text.
-    // A message with a photo may have its text cleared.
-    public async Task<ChatMessage> EditMessageAsync(int threadID, int messageID, int userID, string? text)
+    // Edits the author's own message (text, optional photo, or both) in the thread and returns it as plain text.
+    // A message with a photo may have no text.
+    public async Task<ChatMessage> EditMessageAsync(int threadID, int messageID, int userID, string? text, int? imageID = null)
     {
         _log.LogInformation("[{Class}.{Method}] User {UserID} edits message {MessageID} in thread {ThreadID}", nameof(ChatInteractor), nameof(EditMessageAsync), userID, messageID, threadID);
 
@@ -124,6 +124,10 @@ public class ChatInteractor
             throw new ArgumentOutOfRangeException(nameof(threadID), threadID, "Thread ID must be a positive number.");
         if (messageID <= 0)
             throw new ArgumentOutOfRangeException(nameof(messageID), messageID, "Message ID must be a positive number.");
+        if (imageID <= 0)
+            throw new ArgumentOutOfRangeException(nameof(imageID), imageID, "Image ID must be a positive number.");
+
+        var plainText = ChatText.Validate(text, allowEmpty: imageID != null);
 
         var existing = await _dataAccess.GetMessageAsync(messageID);
         if (existing == null || existing.ThreadID != threadID)
@@ -131,9 +135,10 @@ public class ChatInteractor
         if (existing.UserID != userID)
             throw new UnauthorizedAccessException("You can only edit your own messages.");
 
-        var plainText = ChatText.Validate(text, allowEmpty: existing.ImageID != null);
+        if (imageID != null && imageID != existing.ImageID && !await _imageInteractor.ImageExistsAsync(imageID.Value))
+            throw new ArgumentException($"Image {imageID} not found.", nameof(imageID));
 
-        var updated = await _dataAccess.UpdateMessageAsync(threadID, messageID, userID, ChatText.ToStoredHtml(plainText), DateTime.UtcNow);
+        var updated = await _dataAccess.UpdateMessageAsync(threadID, messageID, userID, ChatText.ToStoredHtml(plainText), imageID, DateTime.UtcNow);
         if (!updated)
             throw new KeyNotFoundException($"Message {messageID} not found.");
 

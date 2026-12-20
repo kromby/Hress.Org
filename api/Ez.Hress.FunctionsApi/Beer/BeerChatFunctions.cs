@@ -85,11 +85,11 @@ public class BeerChatFunctions
             }
 
             var requestBody = await new StreamReader(req.Body).ReadToEndAsync();
-            var request = JsonSerializer.Deserialize<EditMessageRequest>(requestBody, RequestJsonOptions);
+            var request = JsonSerializer.Deserialize<MessageRequest>(requestBody, RequestJsonOptions);
             if (request == null)
                 return new BadRequestObjectResult("Invalid message.");
 
-            var message = await _chatInteractor.EditMessageAsync(seasonID, beerID, messageID, userID, request.Text);
+            var message = await _chatInteractor.EditMessageAsync(seasonID, beerID, messageID, userID, request.Text, request.ImageID);
             return new OkObjectResult(message);
         }
         catch (JsonException)
@@ -134,10 +134,5 @@ public class BeerChatFunctions
 
         // A photo already uploaded to the image API (POST /api/images).
         public int? ImageID { get; set; }
-    }
-
-    private sealed class EditMessageRequest
-    {
-        public string? Text { get; set; }
     }
 }

@@ -128,15 +128,19 @@ public class BeerChatInteractor
         return message;
     }
 
-    // Edits the author's own message while the season is open.
-    public async Task<ChatMessage> EditMessageAsync(string seasonID, string beerID, int messageID, int userID, string? text)
+    // Edits the author's own message (text, optional photo, or both) while the season is open.
+    public async Task<ChatMessage> EditMessageAsync(string seasonID, string beerID, int messageID, int userID, string? text, int? imageID = null)
     {
         _log.LogInformation("[{Class}.{Method}] User {UserID} edits message {MessageID} on beer '{BeerID}' in season '{SeasonID}'", nameof(BeerChatInteractor), nameof(EditMessageAsync), userID, messageID, beerID, seasonID);
 
         if (messageID <= 0)
             throw new ArgumentOutOfRangeException(nameof(messageID), messageID, "Message ID must be a positive number.");
+        if (imageID <= 0)
+            throw new ArgumentOutOfRangeException(nameof(imageID), imageID, "Image ID must be a positive number.");
 
         var trimmed = text?.Trim() ?? string.Empty;
+        if (trimmed.Length == 0 && imageID == null)
+            throw new ArgumentException("A message needs text or a photo.", nameof(text));
         if (trimmed.Length > MaxTextLength)
             throw new ArgumentException($"Message text can be at most {MaxTextLength} characters.", nameof(text));
 
@@ -145,10 +149,13 @@ public class BeerChatInteractor
         // Throws KeyNotFoundException for a beer that isn't in the season.
         await _beerInteractor.GetSeasonBeerAsync(seasonID, beerID);
 
+        if (imageID != null && !await _chatDataAccess.ImageExistsAsync(imageID.Value))
+            throw new ArgumentException($"Image {imageID} not found.", nameof(imageID));
+
         var threadID = await _threadDataAccess.GetThreadIDAsync(seasonID, beerID)
             ?? throw new KeyNotFoundException($"Message {messageID} not found.");
 
-        return await _chatDataAccess.EditMessageAsync(threadID, messageID, userID, trimmed);
+        return await _chatDataAccess.EditMessageAsync(threadID, messageID, userID, trimmed, imageID);
     }
 
     // Deletes the author's own message while the season is open.

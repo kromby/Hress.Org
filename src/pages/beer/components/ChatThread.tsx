@@ -1,4 +1,4 @@
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
 import { HressPost, hressImageUrl, useHressAuth } from "../hress";
 import {
   isUnauthorized,
@@ -6,7 +6,10 @@ import {
   useEditMessage,
   useMessages,
 } from "../hooks/useBeerApi";
+import { useBeerPhoto } from "../hooks/useBeerPhoto";
+import { resizeImage } from "../resizeImage";
 import { ChatMessage } from "../types";
+import BeerPhotoInput from "./BeerPhotoInput";
 import ChatComposer, { MAX_MESSAGE_LENGTH } from "./ChatComposer";
 import "./ChatThread.css";
 
@@ -88,27 +91,70 @@ const Photo = ({
 
 interface EditMessageFormProps {
   message: ChatMessage;
+  beerName: string;
   isPending: boolean;
   hasError: boolean;
-  onSave: (text: string) => void;
+  onSave: (text: string, imageID: number | null) => void;
   onCancel: () => void;
 }
 
 const EditMessageForm = ({
   message,
+  beerName,
   isPending,
   hasError,
   onSave,
   onCancel,
 }: EditMessageFormProps) => {
+  const { photo, changePhoto, savePhoto } = useBeerPhoto("ChatThread.edit");
   const [draft, setDraft] = useState(message.text);
-  const canSave =
-    (draft.trim().length > 0 || Boolean(message.imageID)) && !isPending;
+  const [keepExistingPhoto, setKeepExistingPhoto] = useState(
+    Boolean(message.imageID)
+  );
+  const [uploading, setUploading] = useState(false);
+  const [uploadFailed, setUploadFailed] = useState(false);
+  const latestPick = useRef(0);
 
-  const handleSubmit = (event: FormEvent) => {
+  const hasExistingPhoto =
+    keepExistingPhoto && Boolean(message.imageID) && photo === null;
+  const hasPhoto = photo !== null || hasExistingPhoto;
+  const busy = uploading || isPending;
+  const canSave = (draft.trim().length > 0 || hasPhoto) && !busy;
+
+  const pickPhoto = async (file: File | null) => {
+    const pick = ++latestPick.current;
+    setUploadFailed(false);
+    if (!file) {
+      changePhoto(null);
+      setKeepExistingPhoto(false);
+      return;
+    }
+    const resized = await resizeImage(file);
+    if (pick === latestPick.current) changePhoto(resized);
+  };
+
+  const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
     if (!canSave) return;
-    onSave(draft);
+
+    let imageID: number | null;
+    if (photo !== null) {
+      setUploading(true);
+      setUploadFailed(false);
+      try {
+        imageID = (await savePhoto(beerName)) ?? null;
+      } catch (error) {
+        console.error("[ChatThread.edit] Could not upload photo", error);
+        setUploadFailed(true);
+        return;
+      } finally {
+        setUploading(false);
+      }
+    } else {
+      imageID = keepExistingPhoto ? (message.imageID ?? null) : null;
+    }
+
+    onSave(draft, imageID);
   };
 
   return (
@@ -117,15 +163,39 @@ const EditMessageForm = ({
       className="beer-chat-edit-form"
       onSubmit={handleSubmit}
     >
-      {message.imageID && (
-        <Photo imageID={message.imageID} username={message.username} alone />
+      {hasExistingPhoto && message.imageID && (
+        <div
+          className="beer-chat-edit-photo"
+          data-testid="chat-edit-current-photo"
+        >
+          <Photo imageID={message.imageID} username={message.username} alone />
+          <button
+            type="button"
+            className="button small"
+            disabled={busy}
+            onClick={() => {
+              setUploadFailed(false);
+              setKeepExistingPhoto(false);
+            }}
+          >
+            Fjarlægja mynd
+          </button>
+        </div>
       )}
+      <BeerPhotoInput
+        id={`chat-edit-photo-${message.id}`}
+        label={hasExistingPhoto ? "Skipta um mynd" : "Bæta við mynd"}
+        alt="Myndin sem fylgir skilaboðunum"
+        camera={false}
+        file={photo}
+        onChange={pickPhoto}
+      />
       <textarea
         aria-label="Breyta skilaboðum"
         rows={3}
         maxLength={MAX_MESSAGE_LENGTH}
         value={draft}
-        disabled={isPending}
+        disabled={busy}
         onChange={(e) => setDraft(e.target.value)}
       />
       <div className="beer-chat-edit-actions">
@@ -134,16 +204,21 @@ const EditMessageForm = ({
           className="button small primary"
           disabled={!canSave}
         >
-          {isPending ? "Vista…" : "Vista"}
+          {uploading ? "Hleð upp mynd…" : isPending ? "Vista…" : "Vista"}
         </button>
         <button
           type="button"
           className="button small"
-          disabled={isPending}
+          disabled={busy}
           onClick={onCancel}
         >
           Hætta við
         </button>
+        {uploadFailed && (
+          <small data-testid="chat-edit-upload-error" role="alert">
+            Ekki tókst að hlaða upp myndinni. Reyndu aftur.
+          </small>
+        )}
         {hasError && (
           <small data-testid="chat-edit-error" role="alert">
             Ekki tókst að vista breytinguna. Reyndu aftur.
@@ -156,6 +231,7 @@ const EditMessageForm = ({
 
 interface MessageProps {
   message: ChatMessage;
+  beerName: string;
   grouped: boolean;
   canManage: boolean;
   isEditing: boolean;
@@ -165,7 +241,7 @@ interface MessageProps {
   isConfirmingDelete: boolean;
   deleteFailed: boolean;
   onStartEdit: () => void;
-  onSaveEdit: (text: string) => void;
+  onSaveEdit: (text: string, imageID: number | null) => void;
   onCancelEdit: () => void;
   onStartDelete: () => void;
   onConfirmDelete: () => void;
@@ -174,6 +250,7 @@ interface MessageProps {
 
 const Message = ({
   message,
+  beerName,
   grouped,
   canManage,
   isEditing,
@@ -227,6 +304,7 @@ const Message = ({
         {isEditing ? (
           <EditMessageForm
             message={message}
+            beerName={beerName}
             isPending={isSavingEdit}
             hasError={editFailed}
             onSave={onSaveEdit}
@@ -367,9 +445,13 @@ const ChatThread = ({
     setEditingID(null);
   };
 
-  const saveEdit = (messageID: number, text: string) => {
+  const saveEdit = (
+    messageID: number,
+    text: string,
+    imageID: number | null
+  ) => {
     editMessage.mutate(
-      { messageID, text },
+      { messageID, text, imageID },
       {
         onSuccess: () => setEditingID(null),
       }
@@ -410,6 +492,7 @@ const ChatThread = ({
               <Message
                 key={message.id}
                 message={message}
+                beerName={beerName}
                 grouped={continuesPrevious(message, messages[i - 1])}
                 canManage={
                   isOpen && userID !== undefined && message.userID === userID
@@ -431,7 +514,9 @@ const ChatThread = ({
                   !isUnauthorized(deleteMessage.error)
                 }
                 onStartEdit={() => startEdit(message.id)}
-                onSaveEdit={(text) => saveEdit(message.id, text)}
+                onSaveEdit={(text, imageID) =>
+                  saveEdit(message.id, text, imageID)
+                }
                 onCancelEdit={cancelEdit}
                 onStartDelete={() => startDelete(message.id)}
                 onConfirmDelete={() => confirmDelete(message.id)}

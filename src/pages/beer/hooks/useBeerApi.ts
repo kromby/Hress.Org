@@ -257,9 +257,11 @@ export interface EditChatMessage {
   messageID: number;
   // May be empty when the message has a photo.
   text: string;
+  // The photo to keep or attach, or null/undefined to remove it.
+  imageID?: number | null;
 }
 
-// Edits the current user's own chat message.
+// Edits the current user's own chat message (text, photo, or both).
 export const useEditMessage = (seasonID: string, beerID: string) => {
   const { headers } = useHressAuth();
   const queryClient = useQueryClient();
@@ -268,12 +270,13 @@ export const useEditMessage = (seasonID: string, beerID: string) => {
     mutationFn: async ({
       messageID,
       text,
+      imageID,
     }: EditChatMessage): Promise<ChatMessage> => {
       const response = await axios.put<ChatMessage>(
         hressApiUrl(
           `beer/seasons/${encodeURIComponent(seasonID)}/beers/${encodeURIComponent(beerID)}/messages/${messageID}`
         ),
-        { text },
+        imageID === undefined ? { text } : { text, imageID },
         { headers }
       );
       return response.data;
