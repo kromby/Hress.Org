@@ -4,11 +4,15 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ReactNode } from "react";
 import {
   DuplicateBeerError,
+  latestMessageKey,
+  messagesKey,
   seasonBeersKey,
   useAddBeerToSeason,
   useBeerPermissions,
   useCatalogSearch,
   useCreateBeer,
+  useDeleteMessage,
+  useEditMessage,
   useUpdateBeer,
 } from "./useBeerApi";
 import { useDebouncedValue } from "./useDebouncedValue";
@@ -282,6 +286,115 @@ describe("beer catalog hooks", () => {
       });
 
       expect(error).toEqual({ response: { status: 403 } });
+    });
+  });
+
+  describe("chat message edit and delete hooks", () => {
+    it("useEditMessage puts the text, updates the cache and invalidates latestMessage", async () => {
+      const existing = [
+        {
+          id: 1,
+          userID: 7,
+          username: "kromby",
+          text: "Gamall",
+          created: "2026-11-04T20:15:00Z",
+        },
+        {
+          id: 2,
+          userID: 8,
+          username: "gummi",
+          text: "Annar",
+          created: "2026-11-04T20:16:00Z",
+        },
+      ];
+      const updated = {
+        ...existing[0],
+        text: "Nýr",
+        edited: "2026-11-04T20:20:00Z",
+      };
+      (axios.put as jest.Mock).mockResolvedValue({ data: updated });
+      queryClient.setQueryData(messagesKey("jolabjor-2026", "b1"), existing);
+      queryClient.setQueryData(latestMessageKey("jolabjor-2026"), null);
+      const { result } = renderHook(
+        () => useEditMessage("jolabjor-2026", "b1"),
+        { wrapper }
+      );
+
+      await act(async () => {
+        await result.current.mutateAsync({
+          messageID: 1,
+          text: "Nýr",
+          imageID: null,
+        });
+      });
+
+      expect(axios.put).toHaveBeenCalledWith(
+        "http://localhost:7072/api/beer/seasons/jolabjor-2026/beers/b1/messages/1",
+        { text: "Nýr", imageID: null },
+        { headers: { "X-Custom-Authorization": "token fake-token" } }
+      );
+      expect(
+        queryClient.getQueryData(messagesKey("jolabjor-2026", "b1"))
+      ).toEqual([updated, existing[1]]);
+      expect(
+        queryClient.getQueryState(messagesKey("jolabjor-2026", "b1"))
+          ?.isInvalidated
+      ).toBe(true);
+      expect(
+        queryClient.getQueryState(latestMessageKey("jolabjor-2026"))
+          ?.isInvalidated
+      ).toBe(true);
+    });
+
+    it("useDeleteMessage deletes the message, removes it from cache and refreshes counts", async () => {
+      const existing = [
+        {
+          id: 1,
+          userID: 7,
+          username: "kromby",
+          text: "Eyða",
+          created: "2026-11-04T20:15:00Z",
+        },
+        {
+          id: 2,
+          userID: 8,
+          username: "gummi",
+          text: "Halda",
+          created: "2026-11-04T20:16:00Z",
+        },
+      ];
+      (axios.delete as jest.Mock).mockResolvedValue({ status: 204 });
+      queryClient.setQueryData(messagesKey("jolabjor-2026", "b1"), existing);
+      queryClient.setQueryData(latestMessageKey("jolabjor-2026"), null);
+      queryClient.setQueryData(seasonBeersKey("jolabjor-2026"), []);
+      const { result } = renderHook(
+        () => useDeleteMessage("jolabjor-2026", "b1"),
+        { wrapper }
+      );
+
+      await act(async () => {
+        await result.current.mutateAsync(1);
+      });
+
+      expect(axios.delete).toHaveBeenCalledWith(
+        "http://localhost:7072/api/beer/seasons/jolabjor-2026/beers/b1/messages/1",
+        { headers: { "X-Custom-Authorization": "token fake-token" } }
+      );
+      expect(
+        queryClient.getQueryData(messagesKey("jolabjor-2026", "b1"))
+      ).toEqual([existing[1]]);
+      expect(
+        queryClient.getQueryState(messagesKey("jolabjor-2026", "b1"))
+          ?.isInvalidated
+      ).toBe(true);
+      expect(
+        queryClient.getQueryState(latestMessageKey("jolabjor-2026"))
+          ?.isInvalidated
+      ).toBe(true);
+      expect(
+        queryClient.getQueryState(seasonBeersKey("jolabjor-2026"))
+          ?.isInvalidated
+      ).toBe(true);
     });
   });
 

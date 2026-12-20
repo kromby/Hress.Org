@@ -62,6 +62,46 @@ public class BeerChatFunctions
         }
     }
 
+    [Function("beerMessage")]
+    public async Task<IActionResult> RunMessageAsync([HttpTrigger(AuthorizationLevel.Function, "put", "delete", Route = "beer/seasons/{seasonID}/beers/{beerID}/messages/{messageID:int}")] HttpRequest req, string seasonID, string beerID, int messageID)
+    {
+        const string method = nameof(RunMessageAsync);
+
+        _log.LogInformation("[{Class}.{Method}] C# HTTP trigger function processed a request.", _class, method);
+
+        var isJWTValid = AuthenticationUtil.GetAuthenticatedUserID(_authenticationInteractor, req.Headers, _log, out int userID);
+        if (!isJWTValid)
+        {
+            _log.LogInformation("[{Class}.{Method}] JWT is not valid!", _class, method);
+            return new UnauthorizedResult();
+        }
+
+        try
+        {
+            if (HttpMethods.IsDelete(req.Method))
+            {
+                await _chatInteractor.DeleteMessageAsync(seasonID, beerID, messageID, userID);
+                return new NoContentResult();
+            }
+
+            var requestBody = await new StreamReader(req.Body).ReadToEndAsync();
+            var request = JsonSerializer.Deserialize<MessageRequest>(requestBody, RequestJsonOptions);
+            if (request == null)
+                return new BadRequestObjectResult("Invalid message.");
+
+            var message = await _chatInteractor.EditMessageAsync(seasonID, beerID, messageID, userID, request.Text, request.ImageID);
+            return new OkObjectResult(message);
+        }
+        catch (JsonException)
+        {
+            return new BadRequestObjectResult("Invalid message.");
+        }
+        catch (Exception ex)
+        {
+            return BeerResults.From(ex, _log);
+        }
+    }
+
     // The season's newest chat message with the beer it's about, or 204 No Content until somebody posts.
     [Function("beerSeasonLatestMessage")]
     public async Task<IActionResult> RunLatestMessageAsync([HttpTrigger(AuthorizationLevel.Function, "get", Route = "beer/seasons/{seasonID}/messages/latest")] HttpRequest req, string seasonID)

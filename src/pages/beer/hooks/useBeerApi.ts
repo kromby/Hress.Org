@@ -253,6 +253,75 @@ export const usePostMessage = (seasonID: string, beerID: string) => {
   });
 };
 
+export interface EditChatMessage {
+  messageID: number;
+  // May be empty when the message has a photo.
+  text: string;
+  // The photo to keep or attach, or null/undefined to remove it.
+  imageID?: number | null;
+}
+
+// Edits the current user's own chat message (text, photo, or both).
+export const useEditMessage = (seasonID: string, beerID: string) => {
+  const { headers } = useHressAuth();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({
+      messageID,
+      text,
+      imageID,
+    }: EditChatMessage): Promise<ChatMessage> => {
+      const response = await axios.put<ChatMessage>(
+        hressApiUrl(
+          `beer/seasons/${encodeURIComponent(seasonID)}/beers/${encodeURIComponent(beerID)}/messages/${messageID}`
+        ),
+        imageID === undefined ? { text } : { text, imageID },
+        { headers }
+      );
+      return response.data;
+    },
+    onSuccess: (updated) => {
+      queryClient.setQueryData<ChatMessage[]>(
+        messagesKey(seasonID, beerID),
+        (messages) => messages?.map((m) => (m.id === updated.id ? updated : m))
+      );
+      queryClient.invalidateQueries({
+        queryKey: messagesKey(seasonID, beerID),
+      });
+      queryClient.invalidateQueries({ queryKey: latestMessageKey(seasonID) });
+    },
+  });
+};
+
+// Deletes the current user's own chat message.
+export const useDeleteMessage = (seasonID: string, beerID: string) => {
+  const { headers } = useHressAuth();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (messageID: number): Promise<void> => {
+      await axios.delete(
+        hressApiUrl(
+          `beer/seasons/${encodeURIComponent(seasonID)}/beers/${encodeURIComponent(beerID)}/messages/${messageID}`
+        ),
+        { headers }
+      );
+    },
+    onSuccess: (_, messageID) => {
+      queryClient.setQueryData<ChatMessage[]>(
+        messagesKey(seasonID, beerID),
+        (messages) => messages?.filter((m) => m.id !== messageID)
+      );
+      queryClient.invalidateQueries({
+        queryKey: messagesKey(seasonID, beerID),
+      });
+      queryClient.invalidateQueries({ queryKey: latestMessageKey(seasonID) });
+      queryClient.invalidateQueries({ queryKey: seasonBeersKey(seasonID) });
+    },
+  });
+};
+
 // Searches the beer catalog by name. Waits for at least two characters.
 export const useCatalogSearch = (query: string) => {
   const { headers } = useHressAuth();

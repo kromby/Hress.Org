@@ -95,6 +95,21 @@ public class HressChatAccess : IBeerChatDataAccess
         return ToChatMessage(message);
     }
 
+    public async Task<ChatMessage> EditMessageAsync(int threadID, int messageID, int userID, string text, int? imageID)
+    {
+        _logger.LogInformation("[{Class}.{Method}] Edit message {MessageID} in thread {ThreadID}", _className, nameof(EditMessageAsync), messageID, threadID);
+
+        var message = await _chatInteractor.EditMessageAsync(threadID, messageID, userID, text, imageID);
+        return ToChatMessage(message);
+    }
+
+    public async Task DeleteMessageAsync(int threadID, int messageID, int userID)
+    {
+        _logger.LogInformation("[{Class}.{Method}] Delete message {MessageID} in thread {ThreadID}", _className, nameof(DeleteMessageAsync), messageID, threadID);
+
+        await _chatInteractor.DeleteMessageAsync(threadID, messageID, userID);
+    }
+
     public async Task<bool> ImageExistsAsync(int imageID)
     {
         _logger.LogInformation("[{Class}.{Method}] Check image {ImageID}", _className, nameof(ImageExistsAsync), imageID);

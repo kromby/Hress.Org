@@ -26,6 +26,12 @@ public interface IBeerChatDataAccess
     // Posts a plain-text message, an optional photo, or both, and returns it.
     Task<ChatMessage> PostMessageAsync(int threadID, int userID, string text, int? imageID);
 
+    // Edits the author's own message (text, optional photo, or both) in the thread and returns it.
+    Task<ChatMessage> EditMessageAsync(int threadID, int messageID, int userID, string text, int? imageID);
+
+    // Soft-deletes the author's own message in the thread.
+    Task DeleteMessageAsync(int threadID, int messageID, int userID);
+
     // Whether the photo exists in the Hress image API.
     Task<bool> ImageExistsAsync(int imageID);
 }
