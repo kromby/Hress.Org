@@ -56,9 +56,9 @@ public class HardheadRuleFunctions
     }
 
     [Function("hardheadRulesWithChanges")]
-    public async Task<IActionResult> RunRulesWithChanges([HttpTrigger(AuthorizationLevel.Function, "get", Route = "hardhead/rules/withchanges")] HttpRequest req)
+    public async Task<IActionResult> RunRulesWithChangesAsync([HttpTrigger(AuthorizationLevel.Function, "get", Route = "hardhead/rules/withchanges")] HttpRequest req)
     {
-        const string method = nameof(RunRulesWithChanges);
+        const string method = nameof(RunRulesWithChangesAsync);
 
         var stopwatch = new Stopwatch();
         stopwatch.Start();
