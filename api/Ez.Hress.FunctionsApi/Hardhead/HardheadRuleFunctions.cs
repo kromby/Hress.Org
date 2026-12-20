@@ -55,6 +55,33 @@ public class HardheadRuleFunctions
         return new OkObjectResult(parentList);
     }
 
+    [Function("hardheadRulesWithChanges")]
+    public async Task<IActionResult> RunRulesWithChangesAsync([HttpTrigger(AuthorizationLevel.Function, "get", Route = "hardhead/rules/withchanges")] HttpRequest req)
+    {
+        const string method = nameof(RunRulesWithChangesAsync);
+
+        var stopwatch = new Stopwatch();
+        stopwatch.Start();
+
+        _log.LogInformation("[{Class}.{Method}] Host: {Host}", _class, method, req.Host.Value);
+
+        try
+        {
+            var list = await _ruleInteractor.GetRulesWithChangesAsync();
+            return new OkObjectResult(list);
+        }
+        catch (Exception ex)
+        {
+            _log.LogError(ex, "[{Class}.{Method}] Unhandled error", _class, method);
+            throw;
+        }
+        finally
+        {
+            stopwatch.Stop();
+            _log.LogInformation("[{Class}.{Method}] Elapsed: {Elapsed} ms.", _class, method, stopwatch.ElapsedMilliseconds);
+        }
+    }
+
     [Function("hardheadRuleChanges")]
     public async Task<IActionResult> RunRuleChanges(
         [HttpTrigger(AuthorizationLevel.Function, "get", "post", Route = "hardhead/rules/changes")] HttpRequest req)
