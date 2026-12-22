@@ -130,15 +130,19 @@ public class RankingInteractor
     private async Task<IDictionary<string, Beer>> GetBeersByIDAsync() =>
         (await _beerDataAccess.GetBeersAsync()).ToDictionary(b => b.ID, StringComparer.Ordinal);
 
-    // A rating whose beer has been removed is skipped.
+    // Picks the top existing beer using the same tie-break order as Rank(summaries):
+    // average desc, rating count desc, Icelandic name asc, then ID. Ratings for removed beers are skipped.
     private static RankedBeer? FirstExisting(IEnumerable<(string BeerID, double Average, int RatingCount)> ranked, IDictionary<string, Beer> beers)
     {
-        foreach (var (beerID, average, ratingCount) in ranked)
-        {
-            if (beers.TryGetValue(beerID, out var beer))
-                return new RankedBeer(beer, average, ratingCount);
-        }
+        var winner = ranked
+            .Select(r => (r.Average, r.RatingCount, Beer: beers.TryGetValue(r.BeerID, out var beer) ? beer : null))
+            .Where(r => r.Beer != null)
+            .OrderByDescending(r => r.Average)
+            .ThenByDescending(r => r.RatingCount)
+            .ThenBy(r => r.Beer!.Name, _nameComparer)
+            .ThenBy(r => r.Beer!.ID, StringComparer.Ordinal)
+            .FirstOrDefault();
 
-        return null;
+        return winner.Beer == null ? null : new RankedBeer(winner.Beer, winner.Average, winner.RatingCount);
     }
 }

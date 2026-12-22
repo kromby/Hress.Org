@@ -23,6 +23,16 @@
   vertical-align: middle;
 }
 
+/* Override the theme's uppercase th styles for row headers in tbody. */
+.beer-leaderboard-table tbody th.beer-leaderboard-beer {
+  font-size: 1em;
+  font-weight: 400;
+  letter-spacing: normal;
+  padding: 0.75em;
+  text-align: left;
+  text-transform: none;
+}
+
 .beer-leaderboard-num {
   text-align: right;
   font-variant-numeric: tabular-nums;
@@ -42,7 +52,7 @@
 }
 
 .beer-leaderboard-name {
-  display: block;
+  display: inline-block;
   font-weight: 700;
 }
 
@@ -50,6 +60,10 @@
   color: #646464;
   display: block;
   font-size: 0.85em;
+}
+
+.beer-leaderboard-mobile-meta {
+  display: none;
 }
 
 .beer-leaderboard-star {
@@ -65,4 +79,22 @@
   color: #646464;
   font-size: 0.9em;
   margin-bottom: 1em;
+}
+
+/* On phones, move country and alcohol % under the producer name and tighten
+   padding so every stat stays visible without horizontal scrolling. */
+@media screen and (max-width: 736px) {
+  .beer-leaderboard-table th,
+  .beer-leaderboard-table td,
+  .beer-leaderboard-table tbody th.beer-leaderboard-beer {
+    padding: 0.6em 0.4em;
+  }
+
+  .beer-leaderboard-wide {
+    display: none;
+  }
+
+  .beer-leaderboard-mobile-meta {
+    display: inline;
+  }
 }

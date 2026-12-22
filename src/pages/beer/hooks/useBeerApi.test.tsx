@@ -13,6 +13,7 @@ import {
   useCreateBeer,
   useDeleteMessage,
   useEditMessage,
+  usePostMessage,
   useUpdateBeer,
 } from "./useBeerApi";
 import { useDebouncedValue } from "./useDebouncedValue";
@@ -289,7 +290,42 @@ describe("beer catalog hooks", () => {
     });
   });
 
-  describe("chat message edit and delete hooks", () => {
+  describe("chat message post, edit and delete hooks", () => {
+    it("usePostMessage posts the message and invalidates messages, latestMessage and seasonBeers", async () => {
+      const created = {
+        id: 3,
+        userID: 7,
+        username: "kromby",
+        text: "Góður bjór",
+        created: "2026-11-04T20:15:00Z",
+      };
+      (axios.post as jest.Mock).mockResolvedValue({ data: created });
+      queryClient.setQueryData(messagesKey("jolabjor-2026", "b1"), []);
+      queryClient.setQueryData(latestMessageKey("jolabjor-2026"), null);
+      queryClient.setQueryData(seasonBeersKey("jolabjor-2026"), []);
+      const { result } = renderHook(
+        () => usePostMessage("jolabjor-2026", "b1"),
+        { wrapper }
+      );
+
+      await act(async () => {
+        await result.current.mutateAsync({ text: "Góður bjór" });
+      });
+
+      expect(
+        queryClient.getQueryState(messagesKey("jolabjor-2026", "b1"))
+          ?.isInvalidated
+      ).toBe(true);
+      expect(
+        queryClient.getQueryState(latestMessageKey("jolabjor-2026"))
+          ?.isInvalidated
+      ).toBe(true);
+      expect(
+        queryClient.getQueryState(seasonBeersKey("jolabjor-2026"))
+          ?.isInvalidated
+      ).toBe(true);
+    });
+
     it("useEditMessage puts the text, updates the cache and invalidates latestMessage", async () => {
       const existing = [
         {

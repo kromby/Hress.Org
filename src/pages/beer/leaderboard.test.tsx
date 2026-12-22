@@ -1,4 +1,5 @@
 import {
+  act,
   fireEvent,
   render,
   screen,
@@ -8,7 +9,7 @@ import {
 import axios from "axios";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import LeaderboardPage from "./leaderboard";
+import LeaderboardPage, { LEADERBOARD_POLL_MS } from "./leaderboard";
 import { AuthContext } from "../../context/auth";
 import { BeerSummary, Season } from "./types";
 
@@ -32,7 +33,8 @@ const closedSeason: Season = {
   isOpen: false,
 };
 
-// Backend order: ranked first (A #1, B #2, C #3), then unranked (D, E).
+// Backend order: ranked first (A #1, B #2, C #3), then unranked in Icelandic
+// name order (E "Álfur", D "Ölvisholt").
 const summaries: BeerSummary[] = [
   {
     beer: {
@@ -56,7 +58,7 @@ const summaries: BeerSummary[] = [
       name: "Tuborg Lille Jul",
       producer: "Carlsberg",
       alcoholPercentage: 5.4,
-      country: "Danmörk",
+      country: "Þýskaland",
       registeredBy: 1,
       registeredAt: "2026-11-01T00:00:00Z",
     },
@@ -71,7 +73,7 @@ const summaries: BeerSummary[] = [
       name: "Jóla Kaldi",
       producer: "Bruggsmiðjan",
       alcoholPercentage: 6.2,
-      country: "Belgía",
+      country: "Austurríki",
       registeredBy: 1,
       registeredAt: "2026-11-01T00:00:00Z",
     },
@@ -79,6 +81,17 @@ const summaries: BeerSummary[] = [
     average: 3.8,
     ratingCount: 6,
     myRating: 3,
+  },
+  {
+    beer: {
+      id: "e",
+      name: "Álfur Jólabjór",
+      producer: "Borg",
+      alcoholPercentage: 4.8,
+      country: "Ísland",
+      registeredBy: 1,
+      registeredAt: "2026-11-01T00:00:00Z",
+    },
   },
   {
     beer: {
@@ -93,17 +106,6 @@ const summaries: BeerSummary[] = [
     ratingCount: 2,
     messageCount: 1,
     myRating: 4,
-  },
-  {
-    beer: {
-      id: "e",
-      name: "Álfur Jólabjór",
-      producer: "Borg",
-      alcoholPercentage: 4.8,
-      country: "Ísland",
-      registeredBy: 1,
-      registeredAt: "2026-11-01T00:00:00Z",
-    },
   },
 ];
 
@@ -152,6 +154,9 @@ describe("LeaderboardPage", () => {
     renderPage();
 
     const ranked = await screen.findByTestId("ranked");
+    expect(
+      within(ranked).getByRole("table", { name: "Stigatafla tímabilsins" })
+    ).toBeInTheDocument();
     expect(rowBeerNames(ranked)).toEqual([
       "Egils Jólabjór",
       "Tuborg Lille Jul",
@@ -159,50 +164,60 @@ describe("LeaderboardPage", () => {
     ]);
 
     const firstRow = within(ranked).getByTestId("beer-row-a");
-    expect(within(firstRow).getByTestId("rank")).toHaveTextContent("1");
-    expect(within(firstRow).getByTestId("average")).toHaveTextContent("4,4");
-    expect(within(firstRow).getByTestId("rating-count")).toHaveTextContent("8");
-    expect(within(firstRow).getByTestId("message-count")).toHaveTextContent(
-      "5"
+    expect(within(firstRow).getByTestId("rank")).toHaveTextContent(/^1$/);
+    expect(within(firstRow).getByTestId("average")).toHaveTextContent(/^4,4$/);
+    expect(within(firstRow).getByTestId("rating-count")).toHaveTextContent(
+      /^8$/
     );
-    expect(within(firstRow).getByTestId("my-rating")).toHaveTextContent("5");
-    expect(within(firstRow).getByTestId("country")).toHaveTextContent("Ísland");
-    expect(within(firstRow).getByTestId("alcohol")).toHaveTextContent("5,6%");
+    expect(within(firstRow).getByTestId("message-count")).toHaveTextContent(
+      /^5$/
+    );
+    expect(
+      within(firstRow).getByRole("img", { name: "Þín einkunn: 5 af 5" })
+    ).toBeInTheDocument();
+    expect(within(firstRow).getByTestId("country")).toHaveTextContent(
+      /^Ísland$/
+    );
+    expect(within(firstRow).getByTestId("alcohol")).toHaveTextContent(/^5,6%$/);
 
     // b has no myRating, c has no messageCount (omitted by backend)
     const secondRow = within(ranked).getByTestId("beer-row-b");
-    expect(within(secondRow).getByTestId("my-rating")).toHaveTextContent("–");
+    expect(within(secondRow).getByTestId("my-rating")).toHaveTextContent(/^–$/);
     const thirdRow = within(ranked).getByTestId("beer-row-c");
     expect(within(thirdRow).getByTestId("message-count")).toHaveTextContent(
-      "0"
+      /^0$/
     );
   });
 
-  it("lists unranked beers (rank absent) in a separate section below, sorted by Icelandic name", async () => {
+  it("lists unranked beers (rank absent) in a separate section below in backend order", async () => {
     renderPage();
 
     const ranked = await screen.findByTestId("ranked");
     const unranked = screen.getByTestId("unranked");
     expect(
+      within(unranked).getByRole("table", { name: "Óraðaðir bjórar" })
+    ).toBeInTheDocument();
+    expect(
       ranked.compareDocumentPosition(unranked) &
         Node.DOCUMENT_POSITION_FOLLOWING
     ).toBeTruthy();
 
-    // "Álfur" sorts before "Ölvisholt" in Icelandic, even though Ölvisholt came first.
     expect(rowBeerNames(unranked)).toEqual([
       "Álfur Jólabjór",
       "Ölvisholt Jólabjór",
     ]);
     const unrankedRow = within(unranked).getByTestId("beer-row-d");
-    expect(within(unrankedRow).getByTestId("rank")).toHaveTextContent("–");
-    expect(within(unrankedRow).getByTestId("average")).toHaveTextContent("–");
+    expect(within(unrankedRow).getByTestId("rank")).toHaveTextContent(/^–$/);
+    expect(within(unrankedRow).getByTestId("average")).toHaveTextContent(/^–$/);
     expect(within(unrankedRow).getByTestId("rating-count")).toHaveTextContent(
-      "2"
+      /^2$/
     );
     expect(within(unrankedRow).getByTestId("message-count")).toHaveTextContent(
-      "1"
+      /^1$/
     );
-    expect(within(unrankedRow).getByTestId("my-rating")).toHaveTextContent("4");
+    expect(
+      within(unrankedRow).getByRole("img", { name: "Þín einkunn: 4 af 5" })
+    ).toBeInTheDocument();
   });
 
   it("shows shared ranks as the same number", async () => {
@@ -222,7 +237,7 @@ describe("LeaderboardPage", () => {
     expect(screen.queryByTestId("unranked")).not.toBeInTheDocument();
   });
 
-  it("sorts the ranked section by rating count, alcohol % or country while unranked keep name order", async () => {
+  it("sorts the ranked section by rating count, alcohol % or Icelandic country while unranked keep order", async () => {
     renderPage();
 
     const sort = await screen.findByLabelText("Raða eftir");
@@ -251,11 +266,12 @@ describe("LeaderboardPage", () => {
       "Ölvisholt Jólabjór",
     ]);
 
+    // Icelandic collation: Austurríki < Ísland < Þýskaland (Þ sorts after Z).
     fireEvent.change(sort, { target: { value: "country" } });
     expect(rowBeerNames(ranked)).toEqual([
       "Jóla Kaldi",
-      "Tuborg Lille Jul",
       "Egils Jólabjór",
+      "Tuborg Lille Jul",
     ]);
     expect(rowBeerNames(unranked)).toEqual([
       "Álfur Jólabjór",
@@ -268,6 +284,68 @@ describe("LeaderboardPage", () => {
       "Tuborg Lille Jul",
       "Jóla Kaldi",
     ]);
+  });
+
+  it("shows 0% for omitted alcoholPercentage and sorts it last by alcohol %", async () => {
+    mockApi(openSeason, [
+      {
+        ...summaries[0],
+        beer: { ...summaries[0].beer, alcoholPercentage: undefined },
+        rank: 1,
+      },
+      { ...summaries[1], rank: 2 },
+    ]);
+
+    renderPage();
+
+    const ranked = await screen.findByTestId("ranked");
+    const zeroRow = within(ranked).getByTestId("beer-row-a");
+    expect(within(zeroRow).getByTestId("alcohol")).toHaveTextContent(/^0%$/);
+
+    fireEvent.change(screen.getByLabelText("Raða eftir"), {
+      target: { value: "alcohol" },
+    });
+    expect(rowBeerNames(ranked)).toEqual([
+      "Tuborg Lille Jul",
+      "Egils Jólabjór",
+    ]);
+  });
+
+  it("breaks ties in rating count, alcohol % and country by original rank order", async () => {
+    mockApi(openSeason, [
+      {
+        ...summaries[0],
+        beer: {
+          ...summaries[0].beer,
+          name: "Ölvisholt",
+          alcoholPercentage: 5.5,
+          country: "Ísland",
+        },
+        rank: 1,
+        ratingCount: 5,
+      },
+      {
+        ...summaries[1],
+        beer: {
+          ...summaries[1].beer,
+          name: "Egils",
+          alcoholPercentage: 5.5,
+          country: "Ísland",
+        },
+        rank: 2,
+        ratingCount: 5,
+      },
+    ]);
+
+    renderPage();
+
+    const sort = await screen.findByLabelText("Raða eftir");
+    const ranked = screen.getByTestId("ranked");
+
+    for (const value of ["ratings", "alcohol", "country"]) {
+      fireEvent.change(sort, { target: { value } });
+      expect(rowBeerNames(ranked)).toEqual(["Ölvisholt", "Egils"]);
+    }
   });
 
   it("links each row to /beer/:beerID and links back to /beer", async () => {
@@ -311,6 +389,50 @@ describe("LeaderboardPage", () => {
       "Tuborg Lille Jul",
       "Jóla Kaldi",
     ]);
+  });
+
+  it("polls while the season is open and keeps showing loaded rows if a background refetch fails", async () => {
+    jest.useFakeTimers();
+    try {
+      renderPage();
+      await screen.findByTestId("ranked");
+
+      const beerCalls = () =>
+        (axios.get as jest.Mock).mock.calls.filter(([url]) =>
+          url.endsWith("/beers")
+        ).length;
+      expect(beerCalls()).toBe(1);
+
+      // Next background poll fails, but the loaded table stays on screen.
+      (axios.get as jest.Mock).mockRejectedValue({ response: { status: 500 } });
+      await act(async () => {
+        jest.advanceTimersByTime(LEADERBOARD_POLL_MS);
+      });
+
+      await waitFor(() => expect(beerCalls()).toBeGreaterThan(1));
+      expect(screen.getByTestId("ranked")).toBeInTheDocument();
+      expect(screen.queryByTestId("leaderboard-error")).not.toBeInTheDocument();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it("does not poll when the season is closed", async () => {
+    jest.useFakeTimers();
+    try {
+      mockApi(closedSeason, summaries);
+      renderPage();
+      await screen.findByTestId("season-closed");
+
+      const before = (axios.get as jest.Mock).mock.calls.length;
+      await act(async () => {
+        jest.advanceTimersByTime(LEADERBOARD_POLL_MS * 2);
+      });
+
+      expect((axios.get as jest.Mock).mock.calls.length).toBe(before);
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it("shows an empty state when there is no season", async () => {

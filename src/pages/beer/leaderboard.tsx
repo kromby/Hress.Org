@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import LoginRedirect from "./LoginRedirect";
-import { describeRatings } from "./components/BeerCounts";
 import { formatAlcohol } from "./components/BeerPost";
 import { formatAverage } from "./components/BeerSidebar";
 import { HressPage, useHressAuth } from "./hress";
@@ -15,14 +14,15 @@ import "./leaderboard.css";
 
 type SortBy = "rank" | "ratings" | "alcohol" | "country";
 
+// Poll an open leaderboard every minute so a phone left open during a tasting
+// picks up new ratings and notices when the season closes.
+export const LEADERBOARD_POLL_MS = 60_000;
+
 const BackLink = () => (
   <p>
     <Link to="/beer">← Allir bjórar</Link>
   </p>
 );
-
-const byName = (a: BeerSummary, b: BeerSummary) =>
-  a.beer.name.localeCompare(b.beer.name, "is");
 
 // Sorts the ranked section client-side. Default ("rank") keeps the backend's
 // ranking order; other sorts are descending except country (Icelandic ascending),
@@ -49,11 +49,12 @@ const sortRanked = (ranked: BeerSummary[], sortBy: SortBy): BeerSummary[] => {
 
 interface LeaderboardTableProps {
   rows: BeerSummary[];
+  label: string;
 }
 
-const LeaderboardTable = ({ rows }: LeaderboardTableProps) => (
+const LeaderboardTable = ({ rows, label }: LeaderboardTableProps) => (
   <div className="table-wrapper">
-    <table className="beer-leaderboard-table">
+    <table className="beer-leaderboard-table" aria-label={label}>
       <thead>
         <tr>
           <th className="beer-leaderboard-rank" scope="col">
@@ -72,9 +73,14 @@ const LeaderboardTable = ({ rows }: LeaderboardTableProps) => (
           <th className="beer-leaderboard-num" scope="col">
             Spjall
           </th>
-          <th scope="col">Land</th>
-          <th className="beer-leaderboard-num" scope="col">
-            %
+          <th className="beer-leaderboard-wide" scope="col">
+            Land
+          </th>
+          <th
+            className="beer-leaderboard-num beer-leaderboard-wide"
+            scope="col"
+          >
+            Styrkleiki
           </th>
         </tr>
       </thead>
@@ -83,6 +89,7 @@ const LeaderboardTable = ({ rows }: LeaderboardTableProps) => (
           const { beer, rank, average, myRating } = summary;
           const ratingCount = summary.ratingCount ?? 0;
           const messageCount = summary.messageCount ?? 0;
+          const alcohol = formatAlcohol(beer.alcoholPercentage);
           const beerPath = `/beer/${encodeURIComponent(beer.id)}`;
 
           return (
@@ -90,30 +97,33 @@ const LeaderboardTable = ({ rows }: LeaderboardTableProps) => (
               <td className="beer-leaderboard-rank" data-testid="rank">
                 {rank ?? "–"}
               </td>
-              <td>
+              <th scope="row" className="beer-leaderboard-beer">
                 <Link to={beerPath} className="beer-leaderboard-name">
                   {beer.name}
                 </Link>
                 <span className="beer-leaderboard-producer">
                   {beer.producer}
+                  <span
+                    className="beer-leaderboard-mobile-meta"
+                    aria-hidden="true"
+                  >
+                    {" "}
+                    · {beer.country} · {alcohol}
+                  </span>
                 </span>
-              </td>
+              </th>
               <td
                 className="beer-leaderboard-num beer-leaderboard-avg"
                 data-testid="average"
               >
                 {average !== undefined ? formatAverage(average) : "–"}
               </td>
-              <td
-                className="beer-leaderboard-num"
-                data-testid="rating-count"
-                title={describeRatings(ratingCount)}
-              >
+              <td className="beer-leaderboard-num" data-testid="rating-count">
                 {ratingCount}
               </td>
               <td className="beer-leaderboard-num" data-testid="my-rating">
                 {myRating ? (
-                  <span aria-label={`Þín einkunn: ${myRating} af 5`}>
+                  <span role="img" aria-label={`Þín einkunn: ${myRating} af 5`}>
                     {myRating}
                     <span className="beer-leaderboard-star" aria-hidden="true">
                       ★
@@ -123,16 +133,17 @@ const LeaderboardTable = ({ rows }: LeaderboardTableProps) => (
                   "–"
                 )}
               </td>
-              <td
-                className="beer-leaderboard-num"
-                data-testid="message-count"
-                title={`${messageCount} skilaboð`}
-              >
+              <td className="beer-leaderboard-num" data-testid="message-count">
                 {messageCount}
               </td>
-              <td data-testid="country">{beer.country}</td>
-              <td className="beer-leaderboard-num" data-testid="alcohol">
-                {formatAlcohol(beer.alcoholPercentage)}
+              <td className="beer-leaderboard-wide" data-testid="country">
+                {beer.country}
+              </td>
+              <td
+                className="beer-leaderboard-num beer-leaderboard-wide"
+                data-testid="alcohol"
+              >
+                {alcohol}
               </td>
             </tr>
           );
@@ -150,6 +161,8 @@ interface SeasonLeaderboardProps {
 const SeasonLeaderboard = ({ season, summaries }: SeasonLeaderboardProps) => {
   const [sortBy, setSortBy] = useState<SortBy>("rank");
 
+  // The API already returns ranked beers first (in rank order) and unranked
+  // beers underneath (in Icelandic name order).
   const ranked = useMemo(
     () => summaries.filter((s) => s.rank !== undefined),
     [summaries]
@@ -159,7 +172,7 @@ const SeasonLeaderboard = ({ season, summaries }: SeasonLeaderboardProps) => {
     [ranked, sortBy]
   );
   const unranked = useMemo(
-    () => summaries.filter((s) => s.rank === undefined).sort(byName),
+    () => summaries.filter((s) => s.rank === undefined),
     [summaries]
   );
 
@@ -185,7 +198,10 @@ const SeasonLeaderboard = ({ season, summaries }: SeasonLeaderboardProps) => {
       )}
       <section data-testid="ranked">
         {sortedRanked.length > 0 ? (
-          <LeaderboardTable rows={sortedRanked} />
+          <LeaderboardTable
+            rows={sortedRanked}
+            label="Stigatafla tímabilsins"
+          />
         ) : (
           <p data-testid="no-ranked">
             Enginn bjór er kominn með {MIN_RATINGS_FOR_AVERAGE} einkunnir enn.
@@ -199,7 +215,7 @@ const SeasonLeaderboard = ({ season, summaries }: SeasonLeaderboardProps) => {
             Þurfa minnst {MIN_RATINGS_FOR_AVERAGE} einkunnir til að komast á
             stigatöfluna.
           </p>
-          <LeaderboardTable rows={unranked} />
+          <LeaderboardTable rows={unranked} label="Óraðaðir bjórar" />
         </section>
       )}
       <BackLink />
@@ -210,8 +226,15 @@ const SeasonLeaderboard = ({ season, summaries }: SeasonLeaderboardProps) => {
 // The season's live leaderboard (/beer/leaderboard).
 const LeaderboardPage = () => {
   const { signOut } = useHressAuth();
-  const season = useCurrentSeason();
-  const beers = useSeasonBeers(season.data?.id);
+  const season = useCurrentSeason({
+    refetchOnWindowFocus: true,
+    refetchInterval: LEADERBOARD_POLL_MS,
+  });
+  const liveOptions = {
+    refetchOnWindowFocus: true,
+    refetchInterval: season.data?.isOpen ? LEADERBOARD_POLL_MS : false,
+  };
+  const beers = useSeasonBeers(season.data?.id, liveOptions);
   const error = season.error ?? beers.error;
   const unauthorized = isUnauthorized(error);
 
@@ -233,7 +256,9 @@ const LeaderboardPage = () => {
     );
   }
 
-  if (error) {
+  // Keep showing a loaded table if a background poll or focus refetch fails.
+  const hasData = season.data !== undefined && beers.data !== undefined;
+  if (error && !hasData) {
     return (
       <HressPage title="Stigatafla">
         <p data-testid="leaderboard-error">Ekki tókst að sækja stigatöfluna.</p>
