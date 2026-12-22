@@ -1,12 +1,15 @@
+using System.Globalization;
 using Ez.Hress.BeerRater.Entities;
 using Microsoft.Extensions.Logging;
 
 namespace Ez.Hress.BeerRater.UseCases;
 
 // Ranks a season's beers by their average rating. The leaderboard rules live here so the
-// top beer, the winners of earlier seasons and later the leaderboard all rank the same way.
+// top beer, the winners of earlier seasons and the leaderboard all rank the same way.
 public class RankingInteractor
 {
+    private static readonly StringComparer _nameComparer = StringComparer.Create(new CultureInfo("is-IS"), ignoreCase: true);
+
     // A beer needs this many ratings to be ranked.
     public const int MinRatings = 3;
 
@@ -44,6 +47,41 @@ public class RankingInteractor
             .ThenByDescending(b => b.RatingCount)
             .ThenBy(b => b.BeerID, StringComparer.Ordinal)
             .ToList();
+
+    // Orders a season's beer summaries for the leaderboard and assigns 1-based competition ranks
+    // (1, 1, 3) to beers with at least MinRatings ratings. Ties on average go to the beer with
+    // more ratings; beers tied on both share a rank. Unranked beers follow, ordered by Icelandic name.
+    public static IList<BeerSummary> Rank(IEnumerable<BeerSummary> summaries)
+    {
+        var list = summaries.ToList();
+        var ranked = list
+            .Where(s => s.RatingCount >= MinRatings && s.Average.HasValue)
+            .OrderByDescending(s => s.Average!.Value)
+            .ThenByDescending(s => s.RatingCount)
+            .ThenBy(s => s.Beer.Name, _nameComparer)
+            .ThenBy(s => s.Beer.ID, StringComparer.Ordinal)
+            .ToList();
+
+        for (var i = 0; i < ranked.Count; i++)
+        {
+            var tiedWithPrevious = i > 0
+                && ranked[i].Average == ranked[i - 1].Average
+                && ranked[i].RatingCount == ranked[i - 1].RatingCount;
+            ranked[i].Rank = tiedWithPrevious ? ranked[i - 1].Rank : i + 1;
+        }
+
+        var unranked = list
+            .Where(s => s.RatingCount < MinRatings || !s.Average.HasValue)
+            .OrderBy(s => s.Beer.Name, _nameComparer)
+            .ThenBy(s => s.Beer.ID, StringComparer.Ordinal)
+            .ToList();
+
+        foreach (var summary in unranked)
+            summary.Rank = null;
+
+        ranked.AddRange(unranked);
+        return ranked;
+    }
 
     // The season's top beer, or null until MinRankedBeersForTop beers are ranked.
     public async Task<RankedBeer?> GetTopBeerAsync(string seasonID)

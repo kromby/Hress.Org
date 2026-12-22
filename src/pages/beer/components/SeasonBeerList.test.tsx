@@ -296,4 +296,33 @@ describe("SeasonBeerList", () => {
       .closest("article") as HTMLElement;
     expect(within(post).getByTestId("season-closed")).toBeInTheDocument();
   });
+
+  it("keeps beers sorted by Icelandic name even when the API returns ranked order", async () => {
+    (axios.get as jest.Mock).mockResolvedValue({
+      data: [
+        { ...summaries[1], rank: 1, average: 4.5, ratingCount: 5 },
+        { ...summaries[0], rank: 2, average: 3.9, ratingCount: 4 },
+      ],
+    });
+
+    renderComponent();
+
+    await screen.findAllByRole("link", { name: "Egils Jólabjór" });
+    const posts = await findBeerPosts();
+    expect(
+      posts.map((p) => within(p).getByRole("heading").textContent)
+    ).toEqual(["Egils Jólabjór", "Tuborg Lille Jul"]);
+  });
+
+  it("links to the season leaderboard above the beer list", async () => {
+    renderComponent();
+    await screen.findAllByRole("link", { name: "Egils Jólabjór" });
+
+    const link = screen.getByTestId("leaderboard-link");
+    expect(link).toHaveAttribute("href", "/beer/leaderboard");
+    const [firstPost] = await findBeerPosts();
+    expect(
+      link.compareDocumentPosition(firstPost) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+  });
 });

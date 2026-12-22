@@ -10,6 +10,8 @@ interface SeasonBeerListProps {
 }
 
 const normalize = (text = "") => text.trim().toLocaleLowerCase("is");
+const byName = (a: { beer: { name: string } }, b: { beer: { name: string } }) =>
+  a.beer.name.localeCompare(b.beer.name, "is");
 
 // The season's page: a post per beer and a button to register a new one, with
 // a post for the season's notices above them when there are any. The nav bar
@@ -23,11 +25,13 @@ const SeasonBeerList = ({ season }: SeasonBeerListProps) => {
 
   const shown = useMemo(
     () =>
-      (beers ?? []).filter(
-        ({ beer }) =>
-          normalize(beer.name).includes(query) ||
-          normalize(beer.producer).includes(query)
-      ),
+      [...(beers ?? [])]
+        .sort(byName)
+        .filter(
+          ({ beer }) =>
+            normalize(beer.name).includes(query) ||
+            normalize(beer.producer).includes(query)
+        ),
     [beers, query]
   );
 
@@ -60,6 +64,17 @@ const SeasonBeerList = ({ season }: SeasonBeerListProps) => {
   return (
     <HressMain>
       {notice}
+      {!isLoading && !isError && hasBeers && (
+        <p>
+          <Link
+            to="/beer/leaderboard"
+            className="button large fit"
+            data-testid="leaderboard-link"
+          >
+            Stigatafla
+          </Link>
+        </p>
+      )}
       {shown.map((summary) => (
         <BeerPost key={summary.beer.id} summary={summary} />
       ))}

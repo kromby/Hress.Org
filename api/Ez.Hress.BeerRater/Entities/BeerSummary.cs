@@ -20,6 +20,10 @@ public class BeerSummary
     // give away who gave what.
     public double? Average { get; set; }
 
+    // The beer's 1-based place on the season leaderboard (equal averages and rating counts share
+    // a rank: 1, 1, 3), or null until the beer has RankingInteractor.MinRatings ratings.
+    public int? Rank { get; set; }
+
     // How many chat messages there are about the beer in the season.
     public int MessageCount { get; set; }
 }
