@@ -203,7 +203,7 @@ describe("BeerSidebar", () => {
       "http://localhost:7072/api/images/279076/content?width=112"
     );
     expect(
-      within(box).getByRole("link", { name: /stigatöflu/i })
+      within(box).getByRole("link", { name: /stigatöflu/iu })
     ).toHaveAttribute("href", "/beer/leaderboard");
   });
 

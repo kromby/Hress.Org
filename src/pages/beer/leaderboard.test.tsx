@@ -164,28 +164,32 @@ describe("LeaderboardPage", () => {
     ]);
 
     const firstRow = within(ranked).getByTestId("beer-row-a");
-    expect(within(firstRow).getByTestId("rank")).toHaveTextContent(/^1$/);
-    expect(within(firstRow).getByTestId("average")).toHaveTextContent(/^4,4$/);
+    expect(within(firstRow).getByTestId("rank")).toHaveTextContent(/^1$/u);
+    expect(within(firstRow).getByTestId("average")).toHaveTextContent(/^4,4$/u);
     expect(within(firstRow).getByTestId("rating-count")).toHaveTextContent(
-      /^8$/
+      /^8$/u
     );
     expect(within(firstRow).getByTestId("message-count")).toHaveTextContent(
-      /^5$/
+      /^5$/u
     );
     expect(
       within(firstRow).getByRole("img", { name: "Þín einkunn: 5 af 5" })
     ).toBeInTheDocument();
     expect(within(firstRow).getByTestId("country")).toHaveTextContent(
-      /^Ísland$/
+      /^Ísland$/u
     );
-    expect(within(firstRow).getByTestId("alcohol")).toHaveTextContent(/^5,6%$/);
+    expect(within(firstRow).getByTestId("alcohol")).toHaveTextContent(
+      /^5,6%$/u
+    );
 
     // b has no myRating, c has no messageCount (omitted by backend)
     const secondRow = within(ranked).getByTestId("beer-row-b");
-    expect(within(secondRow).getByTestId("my-rating")).toHaveTextContent(/^–$/);
+    expect(within(secondRow).getByTestId("my-rating")).toHaveTextContent(
+      /^–$/u
+    );
     const thirdRow = within(ranked).getByTestId("beer-row-c");
     expect(within(thirdRow).getByTestId("message-count")).toHaveTextContent(
-      /^0$/
+      /^0$/u
     );
   });
 
@@ -207,13 +211,15 @@ describe("LeaderboardPage", () => {
       "Ölvisholt Jólabjór",
     ]);
     const unrankedRow = within(unranked).getByTestId("beer-row-d");
-    expect(within(unrankedRow).getByTestId("rank")).toHaveTextContent(/^–$/);
-    expect(within(unrankedRow).getByTestId("average")).toHaveTextContent(/^–$/);
+    expect(within(unrankedRow).getByTestId("rank")).toHaveTextContent(/^–$/u);
+    expect(within(unrankedRow).getByTestId("average")).toHaveTextContent(
+      /^–$/u
+    );
     expect(within(unrankedRow).getByTestId("rating-count")).toHaveTextContent(
-      /^2$/
+      /^2$/u
     );
     expect(within(unrankedRow).getByTestId("message-count")).toHaveTextContent(
-      /^1$/
+      /^1$/u
     );
     expect(
       within(unrankedRow).getByRole("img", { name: "Þín einkunn: 4 af 5" })
@@ -300,7 +306,7 @@ describe("LeaderboardPage", () => {
 
     const ranked = await screen.findByTestId("ranked");
     const zeroRow = within(ranked).getByTestId("beer-row-a");
-    expect(within(zeroRow).getByTestId("alcohol")).toHaveTextContent(/^0%$/);
+    expect(within(zeroRow).getByTestId("alcohol")).toHaveTextContent(/^0%$/u);
 
     fireEvent.change(screen.getByLabelText("Raða eftir"), {
       target: { value: "alcohol" },
@@ -405,7 +411,7 @@ describe("LeaderboardPage", () => {
 
       // Next background poll fails, but the loaded table stays on screen.
       (axios.get as jest.Mock).mockRejectedValue({ response: { status: 500 } });
-      await act(async () => {
+      act(() => {
         jest.advanceTimersByTime(LEADERBOARD_POLL_MS);
       });
 
@@ -425,7 +431,7 @@ describe("LeaderboardPage", () => {
       await screen.findByTestId("season-closed");
 
       const before = (axios.get as jest.Mock).mock.calls.length;
-      await act(async () => {
+      act(() => {
         jest.advanceTimersByTime(LEADERBOARD_POLL_MS * 2);
       });
 
