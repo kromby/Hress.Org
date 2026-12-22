@@ -145,6 +145,9 @@ const TopBeer = ({ season }: { season: Season }) => {
         </Link>
         <TopBeerText top={top} path={beerPath} />
       </div>
+      <p className="beer-side-more">
+        <Link to="/beer/leaderboard">Sjá stigatöflu →</Link>
+      </p>
     </HressMiniPost>
   );
 };

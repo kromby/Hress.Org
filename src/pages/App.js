@@ -46,6 +46,7 @@ import AlbumImageUpload from "./albums/albumImageUpload";
 import RequireLogin from "./beer/RequireLogin";
 import BeerHome from "./beer";
 import BeerPage from "./beer/beer";
+import LeaderboardPage from "./beer/leaderboard";
 import RegisterBeerPage from "./beer/register";
 import BeerSidebar from "./beer/components/BeerSidebar";
 import NotificationsPage from "./notifications";
@@ -192,6 +193,14 @@ function App() {
                   element={
                     <RequireLogin>
                       <RegisterBeerPage />
+                    </RequireLogin>
+                  }
+                />
+                <Route
+                  path="leaderboard"
+                  element={
+                    <RequireLogin>
+                      <LeaderboardPage />
                     </RequireLogin>
                   }
                 />

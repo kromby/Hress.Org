@@ -199,4 +199,122 @@ public class RankingInteractorTests
         // ASSERT
         Assert.Empty(winners);
     }
+
+    private static BeerSummary Summary(string id, string name, double? average, int ratingCount, int? rank = null) => new(
+        new Beer { ID = id, Name = name, Producer = "Ölgerðin", Country = "Ísland" })
+    {
+        Average = average,
+        RatingCount = ratingCount,
+        Rank = rank,
+    };
+
+    [Fact]
+    public void RankSummaries_ByAverageThenCount()
+    {
+        // ARRANGE - A 4.4/8, B 3.8/6, C 3.8/9 → order A, C, B with ranks 1, 2, 3.
+        var summaries = new[]
+        {
+            Summary("b", "B", average: 3.8, ratingCount: 6),
+            Summary("a", "A", average: 4.4, ratingCount: 8),
+            Summary("c", "C", average: 3.8, ratingCount: 9),
+        };
+
+        // ACT
+        var ranked = RankingInteractor.Rank(summaries);
+
+        // ASSERT
+        Assert.Equal(new[] { "a", "c", "b" }, ranked.Select(s => s.Beer.ID));
+        Assert.Equal(new int?[] { 1, 2, 3 }, ranked.Select(s => s.Rank));
+    }
+
+    [Fact]
+    public void RankSummaries_EqualAverageAndCount_ShareRank()
+    {
+        // ARRANGE - A and B tie on both average and count, so they share rank 1; C gets rank 3.
+        var summaries = new[]
+        {
+            Summary("c", "C", average: 3.0, ratingCount: 5),
+            Summary("b", "Ölvisholt", average: 4.0, ratingCount: 3),
+            Summary("a", "Egils", average: 4.0, ratingCount: 3),
+        };
+
+        // ACT
+        var ranked = RankingInteractor.Rank(summaries);
+
+        // ASSERT - tied beers sort alphabetically in Icelandic ("Egils" before "Ölvisholt").
+        Assert.Equal(new[] { "a", "b", "c" }, ranked.Select(s => s.Beer.ID));
+        Assert.Equal(new int?[] { 1, 1, 3 }, ranked.Select(s => s.Rank));
+    }
+
+    [Fact]
+    public void RankSummaries_FewerThanThreeRatings_UnrankedAfterRanked_ByName()
+    {
+        // ARRANGE - D has 5.0 but only 2 ratings, so it belongs after ranked beers, sorted by Icelandic name.
+        var summaries = new[]
+        {
+            Summary("d", "Tuborg", average: 5.0, ratingCount: 2, rank: 99),
+            Summary("o", "Ölvisholt", average: null, ratingCount: 1),
+            Summary("e", "Egils", average: null, ratingCount: 0),
+            Summary("a", "Kaldi", average: 3.5, ratingCount: 3),
+        };
+
+        // ACT
+        var ranked = RankingInteractor.Rank(summaries);
+
+        // ASSERT
+        Assert.Equal(new[] { "a", "e", "d", "o" }, ranked.Select(s => s.Beer.ID));
+        Assert.Equal(new int?[] { 1, null, null, null }, ranked.Select(s => s.Rank));
+    }
+
+    [Fact]
+    public void RankSummaries_NoRatings_AllUnranked()
+    {
+        // ARRANGE
+        var summaries = new[]
+        {
+            Summary("b", "Tuborg", average: null, ratingCount: 0),
+            Summary("a", "Egils", average: null, ratingCount: 0),
+        };
+
+        // ACT
+        var ranked = RankingInteractor.Rank(summaries);
+
+        // ASSERT
+        Assert.Equal(new[] { "a", "b" }, ranked.Select(s => s.Beer.ID));
+        Assert.All(ranked, s => Assert.Null(s.Rank));
+    }
+
+    [Fact]
+    public async Task TopBeer_FullTie_MatchesFirstLeaderboardRow()
+    {
+        // ARRANGE - ID "a" ("Ölvisholt") sorts before ID "b" ("Egils") by ID,
+        // but "Egils" sorts before "Ölvisholt" in Icelandic. Both tie at 4.0 (3 ratings).
+        var beers = new List<Beer>
+        {
+            new() { ID = "a", Name = "Ölvisholt", Producer = "Ölvisholt", Country = "Ísland" },
+            new() { ID = "b", Name = "Egils", Producer = "Ölgerðin", Country = "Ísland" },
+            new() { ID = "c", Name = "Kaldi", Producer = "Bruggsmiðjan", Country = "Ísland" },
+        };
+        _beerMock.Setup(d => d.GetBeersAsync()).ReturnsAsync(beers);
+        GiveRatings(
+            SeasonID,
+            Rated(SeasonID, "a", 4, 4, 4),
+            Rated(SeasonID, "b", 4, 4, 4),
+            Rated(SeasonID, "c", 3, 3, 3));
+        var interactor = Arrange();
+
+        // ACT
+        var top = await interactor.GetTopBeerAsync(SeasonID);
+        var leaderboard = RankingInteractor.Rank(new[]
+        {
+            new BeerSummary(beers[0]) { Average = 4.0, RatingCount = 3 },
+            new BeerSummary(beers[1]) { Average = 4.0, RatingCount = 3 },
+            new BeerSummary(beers[2]) { Average = 3.0, RatingCount = 3 },
+        });
+
+        // ASSERT - sidebar "Efstur í ár" and the leaderboard pick the exact same beer first.
+        Assert.NotNull(top);
+        Assert.Equal("b", leaderboard[0].Beer.ID);
+        Assert.Equal(leaderboard[0].Beer.ID, top.Beer.ID);
+    }
 }

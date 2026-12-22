@@ -1,4 +1,3 @@
-using System.Globalization;
 using Ez.Hress.BeerRater.Entities;
 using Microsoft.Extensions.Logging;
 
@@ -6,8 +5,6 @@ namespace Ez.Hress.BeerRater.UseCases;
 
 public class SummaryInteractor
 {
-    private static readonly StringComparer _nameComparer = StringComparer.Create(new CultureInfo("is-IS"), ignoreCase: true);
-
     private readonly BeerInteractor _beerInteractor;
     private readonly IBeerRatingDataAccess _ratingDataAccess;
     private readonly BeerChatInteractor _chatInteractor;
@@ -36,8 +33,7 @@ public class SummaryInteractor
             .ToDictionary(g => g.Key, g => g.ToList(), StringComparer.Ordinal);
         var messageCounts = await GetMessageCountsAsync(seasonID);
 
-        return beers
-            .OrderBy(b => b.Name, _nameComparer)
+        var summaries = beers
             .Select(b =>
             {
                 var rated = beerRatings.GetValueOrDefault(b.ID) ?? new List<Rating>();
@@ -48,8 +44,9 @@ public class SummaryInteractor
                     Average = rated.Count >= RankingInteractor.MinRatings ? RankingInteractor.Average(rated) : null,
                     MessageCount = messageCounts.TryGetValue(b.ID, out var messages) ? messages : 0,
                 };
-            })
-            .ToList();
+            });
+
+        return RankingInteractor.Rank(summaries);
     }
 
     // The chat lives in the Hress database. If it can't be reached the beer list still loads,

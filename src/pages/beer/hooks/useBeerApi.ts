@@ -38,12 +38,21 @@ export const isSeasonClosed = (error: unknown): boolean => {
   return response?.status === 409 && typeof response.data === "string";
 };
 
-export const useCurrentSeason = () => {
+export interface LiveQueryOptions {
+  refetchOnWindowFocus?: boolean;
+  refetchInterval?: number | false;
+}
+
+export const useCurrentSeason = (options?: LiveQueryOptions) => {
   const { isLoggedIn, headers } = useHressAuth();
 
   return useQuery<Season | null>({
     queryKey: ["beer", "season", "current"],
     enabled: isLoggedIn,
+    refetchOnWindowFocus: options?.refetchOnWindowFocus,
+    refetchInterval: options?.refetchInterval
+      ? (query) => (query.state.data?.isOpen ? options.refetchInterval : false)
+      : options?.refetchInterval,
     queryFn: async () => {
       try {
         const response = await axios.get<Partial<Season>>(
@@ -66,12 +75,17 @@ export const seasonBeersKey = (seasonID?: string) => [
   "beers",
 ];
 
-export const useSeasonBeers = (seasonID?: string) => {
+export const useSeasonBeers = (
+  seasonID?: string,
+  options?: LiveQueryOptions
+) => {
   const { isLoggedIn, headers } = useHressAuth();
 
   return useQuery<BeerSummary[]>({
     queryKey: seasonBeersKey(seasonID),
     enabled: isLoggedIn && Boolean(seasonID),
+    refetchOnWindowFocus: options?.refetchOnWindowFocus,
+    refetchInterval: options?.refetchInterval,
     queryFn: async () => {
       const response = await axios.get<BeerSummary[]>(
         hressApiUrl(`beer/seasons/${encodeURIComponent(seasonID ?? "")}/beers`),
@@ -249,6 +263,7 @@ export const usePostMessage = (seasonID: string, beerID: string) => {
         queryKey: messagesKey(seasonID, beerID),
       });
       queryClient.invalidateQueries({ queryKey: latestMessageKey(seasonID) });
+      queryClient.invalidateQueries({ queryKey: seasonBeersKey(seasonID) });
     },
   });
 };

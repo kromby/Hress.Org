@@ -37,6 +37,8 @@ export interface BeerSummary {
   // Everyone's average stars (one decimal), absent until the beer has
   // MIN_RATINGS_FOR_AVERAGE ratings.
   average?: number;
+  // 1-based place on the season leaderboard (ties share a rank), absent when unranked.
+  rank?: number;
 }
 
 // The number of ratings a beer needs before its average is shown, the same

@@ -248,5 +248,49 @@ public class SummaryInteractorTests
         var summary = Assert.Single(result);
         Assert.Null(summary.MyRating);
         Assert.Equal(3.7, summary.Average);
+        Assert.Equal(1, summary.Rank);
+    }
+
+    [Fact]
+    public async Task SeasonSummaries_RankedOrder_WithTiesAndUnrankedAfter()
+    {
+        // ARRANGE -
+        // b1 ("Ölvisholt"): 4, 4, 4 → 4.0 (3) → tied #1
+        // b2 ("Egils"):     4, 4, 4 → 4.0 (3) → tied #1 (sorts before "Ölvisholt")
+        // b3 ("Kaldi"):     3, 3, 4, 4 → 3.5 (4) → #3
+        // b4 ("Tuborg"):    5, 5 → 2 ratings → unranked
+        // b5 ("Álfur"):     0 ratings → unranked (sorts before "Tuborg")
+        var interactor = Arrange(
+            new List<Beer>
+            {
+                NewBeer("b1", "Ölvisholt"),
+                NewBeer("b2", "Egils"),
+                NewBeer("b3", "Kaldi"),
+                NewBeer("b4", "Tuborg"),
+                NewBeer("b5", "Álfur"),
+            },
+            new List<string> { "b1", "b2", "b3", "b4", "b5" });
+        _ratingMock.Setup(d => d.GetRatingsAsync(SeasonID)).ReturnsAsync(new List<Rating>
+        {
+            new() { SeasonID = SeasonID, BeerID = "b1", UserID = 1, Stars = 4 },
+            new() { SeasonID = SeasonID, BeerID = "b1", UserID = 2, Stars = 4 },
+            new() { SeasonID = SeasonID, BeerID = "b1", UserID = 3, Stars = 4 },
+            new() { SeasonID = SeasonID, BeerID = "b2", UserID = 1, Stars = 4 },
+            new() { SeasonID = SeasonID, BeerID = "b2", UserID = 2, Stars = 4 },
+            new() { SeasonID = SeasonID, BeerID = "b2", UserID = 3, Stars = 4 },
+            new() { SeasonID = SeasonID, BeerID = "b3", UserID = 1, Stars = 3 },
+            new() { SeasonID = SeasonID, BeerID = "b3", UserID = 2, Stars = 3 },
+            new() { SeasonID = SeasonID, BeerID = "b3", UserID = 3, Stars = 4 },
+            new() { SeasonID = SeasonID, BeerID = "b3", UserID = 4, Stars = 4 },
+            new() { SeasonID = SeasonID, BeerID = "b4", UserID = 1, Stars = 5 },
+            new() { SeasonID = SeasonID, BeerID = "b4", UserID = 2, Stars = 5 },
+        });
+
+        // ACT
+        var result = await interactor.GetSeasonSummariesAsync(SeasonID, 1);
+
+        // ASSERT
+        Assert.Equal(new[] { "b2", "b1", "b3", "b5", "b4" }, result.Select(s => s.Beer.ID));
+        Assert.Equal(new int?[] { 1, 1, 3, null, null }, result.Select(s => s.Rank));
     }
 }
