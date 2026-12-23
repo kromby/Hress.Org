@@ -12,6 +12,9 @@ public class BeerSummary
     // The calling user's stars for this beer in the season, or null if they haven't rated it.
     public int? MyRating { get; set; }
 
+    // When the calling user last rated this beer in the season (UTC), or null if they haven't rated it.
+    public DateTime? MyRatedAt { get; set; }
+
     // How many members have rated the beer in the season.
     public int RatingCount { get; set; }
 

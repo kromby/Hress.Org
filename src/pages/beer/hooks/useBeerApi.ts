@@ -189,7 +189,9 @@ export const useSaveRating = (seasonID: string, beerID: string) => {
         seasonBeersKey(seasonID),
         (summaries) =>
           summaries?.map((s) =>
-            s.beer.id === beerID ? { ...s, myRating: rating.stars } : s
+            s.beer.id === beerID
+              ? { ...s, myRating: rating.stars, myRatedAt: rating.updated }
+              : s
           )
       );
       queryClient.invalidateQueries({ queryKey: seasonBeersKey(seasonID) });

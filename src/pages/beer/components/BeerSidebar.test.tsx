@@ -155,6 +155,9 @@ describe("BeerSidebar", () => {
     const bar = within(progress).getByRole("progressbar");
     expect(bar).toHaveAttribute("aria-valuenow", "2");
     expect(bar).toHaveAttribute("aria-valuemax", "4");
+    expect(
+      within(progress).getByRole("link", { name: /mínar einkunnir/iu })
+    ).toHaveAttribute("href", "/beer/my-ratings");
   });
 
   it("hides the progress while the season has no beers", async () => {

@@ -314,15 +314,22 @@ describe("SeasonBeerList", () => {
     ).toEqual(["Egils Jólabjór", "Tuborg Lille Jul"]);
   });
 
-  it("links to the season leaderboard above the beer list", async () => {
+  it("links to the season leaderboard and my ratings above the beer list", async () => {
     renderComponent();
     await screen.findAllByRole("link", { name: "Egils Jólabjór" });
 
-    const link = screen.getByTestId("leaderboard-link");
-    expect(link).toHaveAttribute("href", "/beer/leaderboard");
+    const leaderboard = screen.getByTestId("leaderboard-link");
+    const myRatings = screen.getByTestId("my-ratings-link");
+    expect(leaderboard).toHaveAttribute("href", "/beer/leaderboard");
+    expect(myRatings).toHaveAttribute("href", "/beer/my-ratings");
     const [firstPost] = await findBeerPosts();
     expect(
-      link.compareDocumentPosition(firstPost) & Node.DOCUMENT_POSITION_FOLLOWING
+      leaderboard.compareDocumentPosition(firstPost) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+    expect(
+      myRatings.compareDocumentPosition(firstPost) &
+        Node.DOCUMENT_POSITION_FOLLOWING
     ).toBeTruthy();
   });
 });

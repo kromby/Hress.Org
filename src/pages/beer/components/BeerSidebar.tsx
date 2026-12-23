@@ -64,6 +64,9 @@ const SeasonProgress = ({ season }: { season: Season }) => {
       >
         <div style={{ width: `${percent}%` }} />
       </div>
+      <p className="beer-side-more">
+        <Link to="/beer/my-ratings">Mínar einkunnir →</Link>
+      </p>
     </HressMiniPost>
   );
 };

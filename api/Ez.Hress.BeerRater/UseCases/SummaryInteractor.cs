@@ -27,7 +27,7 @@ public class SummaryInteractor
         var myRatings = ratings
             .Where(r => r.UserID == userID)
             .GroupBy(r => r.BeerID, StringComparer.Ordinal)
-            .ToDictionary(g => g.Key, g => g.First().Stars, StringComparer.Ordinal);
+            .ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
         var beerRatings = ratings
             .GroupBy(r => r.BeerID, StringComparer.Ordinal)
             .ToDictionary(g => g.Key, g => g.ToList(), StringComparer.Ordinal);
@@ -37,9 +37,11 @@ public class SummaryInteractor
             .Select(b =>
             {
                 var rated = beerRatings.GetValueOrDefault(b.ID) ?? new List<Rating>();
+                var mine = myRatings.GetValueOrDefault(b.ID);
                 return new BeerSummary(b)
                 {
-                    MyRating = myRatings.TryGetValue(b.ID, out var stars) ? stars : null,
+                    MyRating = mine?.Stars,
+                    MyRatedAt = mine != null ? RatedAt(mine) : null,
                     RatingCount = rated.Count,
                     Average = rated.Count >= RankingInteractor.MinRatings ? RankingInteractor.Average(rated) : null,
                     MessageCount = messageCounts.TryGetValue(b.ID, out var messages) ? messages : 0,
@@ -47,6 +49,12 @@ public class SummaryInteractor
             });
 
         return RankingInteractor.Rank(summaries);
+    }
+
+    private static DateTime? RatedAt(Rating rating)
+    {
+        var when = rating.Updated != default ? rating.Updated : rating.Created;
+        return when != default ? when : null;
     }
 
     // The chat lives in the Hress database. If it can't be reached the beer list still loads,

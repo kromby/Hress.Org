@@ -30,6 +30,8 @@ export interface BeerSummary {
   beer: Beer;
   // The current user's stars, absent if they haven't rated the beer.
   myRating?: number;
+  // When the current user last rated the beer (ISO UTC), absent if unrated.
+  myRatedAt?: string;
   // How many members have rated it and how many chat messages there are.
   // The backend omits zeros, so absent means 0.
   ratingCount?: number;

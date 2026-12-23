@@ -65,15 +65,26 @@ const SeasonBeerList = ({ season }: SeasonBeerListProps) => {
     <HressMain>
       {notice}
       {!isLoading && !isError && hasBeers && (
-        <p>
-          <Link
-            to="/beer/leaderboard"
-            className="button large fit"
-            data-testid="leaderboard-link"
-          >
-            Stigatafla
-          </Link>
-        </p>
+        <ul className="actions fit">
+          <li>
+            <Link
+              to="/beer/leaderboard"
+              className="button large fit"
+              data-testid="leaderboard-link"
+            >
+              Stigatafla
+            </Link>
+          </li>
+          <li>
+            <Link
+              to="/beer/my-ratings"
+              className="button large fit"
+              data-testid="my-ratings-link"
+            >
+              Mínar einkunnir
+            </Link>
+          </li>
+        </ul>
       )}
       {shown.map((summary) => (
         <BeerPost key={summary.beer.id} summary={summary} />
