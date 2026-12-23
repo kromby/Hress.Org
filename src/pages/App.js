@@ -47,6 +47,7 @@ import RequireLogin from "./beer/RequireLogin";
 import BeerHome from "./beer";
 import BeerPage from "./beer/beer";
 import LeaderboardPage from "./beer/leaderboard";
+import MyRatingsPage from "./beer/myRatings";
 import RegisterBeerPage from "./beer/register";
 import BeerSidebar from "./beer/components/BeerSidebar";
 import NotificationsPage from "./notifications";
@@ -201,6 +202,14 @@ function App() {
                   element={
                     <RequireLogin>
                       <LeaderboardPage />
+                    </RequireLogin>
+                  }
+                />
+                <Route
+                  path="my-ratings"
+                  element={
+                    <RequireLogin>
+                      <MyRatingsPage />
                     </RequireLogin>
                   }
                 />

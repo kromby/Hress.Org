@@ -293,4 +293,31 @@ public class SummaryInteractorTests
         Assert.Equal(new[] { "b2", "b1", "b3", "b5", "b4" }, result.Select(s => s.Beer.ID));
         Assert.Equal(new int?[] { 1, 1, 3, null, null }, result.Select(s => s.Rank));
     }
+
+    [Fact]
+    public async Task SeasonSummaries_MyRatedAt_UsesUpdatedOrFallsBackToCreated()
+    {
+        // ARRANGE
+        var created = new DateTime(2026, 12, 1, 18, 0, 0, DateTimeKind.Utc);
+        var updated = new DateTime(2026, 12, 5, 20, 30, 0, DateTimeKind.Utc);
+        var interactor = Arrange(
+            new List<Beer> { NewBeer("b1", "Egils"), NewBeer("b2", "Kaldi"), NewBeer("b3", "Tuborg"), NewBeer("b4", "Víking") },
+            new List<string> { "b1", "b2", "b3", "b4" });
+        _ratingMock.Setup(d => d.GetRatingsAsync(SeasonID)).ReturnsAsync(new List<Rating>
+        {
+            new() { SeasonID = SeasonID, BeerID = "b1", UserID = 7, Stars = 4, Created = created, Updated = updated },
+            new() { SeasonID = SeasonID, BeerID = "b2", UserID = 7, Stars = 5, Created = created },
+            new() { SeasonID = SeasonID, BeerID = "b3", UserID = 7, Stars = 3 },
+            new() { SeasonID = SeasonID, BeerID = "b4", UserID = 8, Stars = 5, Created = created, Updated = updated },
+        });
+
+        // ACT
+        var result = await interactor.GetSeasonSummariesAsync(SeasonID, 7);
+
+        // ASSERT
+        Assert.Equal(updated, result.Single(s => s.Beer.ID == "b1").MyRatedAt);
+        Assert.Equal(created, result.Single(s => s.Beer.ID == "b2").MyRatedAt);
+        Assert.Null(result.Single(s => s.Beer.ID == "b3").MyRatedAt);
+        Assert.Null(result.Single(s => s.Beer.ID == "b4").MyRatedAt);
+    }
 }
