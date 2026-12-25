@@ -1,0 +1,90 @@
+.mini-post.upcoming-events header {
+  min-height: 0;
+  padding: 1.25em;
+}
+
+.mini-post.upcoming-events header h3 {
+  margin: 0 0 0.75em 0;
+}
+
+/* The theme pads every div inside a mini-post like a card body. */
+.mini-post.upcoming-events header div {
+  min-height: 0;
+  padding: 0;
+}
+
+.upcoming-events-groups {
+  min-width: 0;
+}
+
+.upcoming-events-group {
+  margin-top: 0.9em;
+}
+
+.upcoming-events-group:first-child {
+  margin-top: 0;
+}
+
+.upcoming-events-day {
+  border-bottom: solid 1px rgba(160, 160, 160, 0.3);
+  color: #646464;
+  font-family: "Source Sans Pro", Helvetica, sans-serif;
+  font-size: 0.85em;
+  font-weight: 400;
+  letter-spacing: normal;
+  line-height: 1.4;
+  margin: 0 0 0.45em 0;
+  padding-bottom: 0.2em;
+  text-transform: none;
+}
+
+.upcoming-events-day strong {
+  color: #3c3b3b;
+  font-weight: 700;
+}
+
+.upcoming-events-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.upcoming-events-item {
+  align-items: baseline;
+  display: flex;
+  font-size: 0.85em;
+  gap: 0.5em;
+  line-height: 1.5;
+  margin-bottom: 0.45em;
+  padding-left: 0;
+}
+
+.upcoming-events-item:last-child {
+  margin-bottom: 0;
+}
+
+.upcoming-events-time {
+  color: #646464;
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+  min-width: 3em;
+}
+
+.upcoming-events-details {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.upcoming-events-name {
+  font-weight: 600;
+}
+
+.upcoming-events-location {
+  color: #646464;
+  display: block;
+}
+
+.upcoming-events-action {
+  flex-shrink: 0;
+}

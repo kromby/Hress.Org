@@ -53,6 +53,7 @@ import BeerSidebar from "./beer/components/BeerSidebar";
 import NotificationsPage from "./notifications";
 import NotificationBell from "./frame/notificationBell";
 import { clearNotificationCache } from "./notifications/clearNotificationCache";
+import { clearEventsCache } from "../hooks/useEvents";
 
 function App() {
   const queryClient = useQueryClient();
@@ -61,8 +62,9 @@ function App() {
   const TRACKING_ID = "G-Z6HJ4VPZTN";
 
   const setTokens = (tokenData) => {
-    // Every token change (sign-in, sign-out, rejected token) starts from an empty notification cache.
+    // Every token change (sign-in, sign-out, rejected token) starts from an empty notification and events cache.
     clearNotificationCache(queryClient);
+    clearEventsCache(queryClient);
     if (tokenData) {
       localStorage.setItem("tokens", JSON.stringify(tokenData));
       const decodedToken = jwt.decode(tokenData.token, { complete: true });
