@@ -103,7 +103,15 @@ public class EventChatInteractor
 
         // Another member's first message got there first: remove the empty thread and use theirs.
         _log.LogInformation("[{Class}.{Method}] Event {EventId} got a thread at the same time, removing thread {ThreadId}", nameof(EventChatInteractor), nameof(GetOrCreateThreadAsync), entity.ID, newThreadId);
-        await _chatInteractor.DeleteThreadAsync(newThreadId, userId);
+        try
+        {
+            await _chatInteractor.DeleteThreadAsync(newThreadId, userId);
+        }
+        catch (Exception ex)
+        {
+            // An empty thread does no harm, so the message is still posted.
+            _log.LogWarning(ex, "[{Class}.{Method}] Could not remove the empty thread {ThreadId}", nameof(EventChatInteractor), nameof(GetOrCreateThreadAsync), newThreadId);
+        }
 
         return await _threadDataAccess.GetThreadId(entity.ID)
             ?? throw new InvalidOperationException($"The chat thread of event {entity.ID} was not found.");

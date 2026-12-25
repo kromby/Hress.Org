@@ -354,6 +354,7 @@ describe("beer catalog hooks", () => {
       (axios.put as jest.Mock).mockResolvedValue({ data: updated });
       queryClient.setQueryData(messagesKey("jolabjor-2026", "b1"), existing);
       queryClient.setQueryData(latestMessageKey("jolabjor-2026"), null);
+      queryClient.setQueryData(seasonBeersKey("jolabjor-2026"), []);
       const { result } = renderHook(
         () => useBeerChat("jolabjor-2026", "b1").editMessage,
         { wrapper }
@@ -383,6 +384,11 @@ describe("beer catalog hooks", () => {
         queryClient.getQueryState(latestMessageKey("jolabjor-2026"))
           ?.isInvalidated
       ).toBe(true);
+      // The number of messages hasn't changed.
+      expect(
+        queryClient.getQueryState(seasonBeersKey("jolabjor-2026"))
+          ?.isInvalidated
+      ).toBe(false);
     });
 
     it("deleteMessage deletes the message, removes it from cache and refreshes counts", async () => {

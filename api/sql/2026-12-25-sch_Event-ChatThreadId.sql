@@ -43,8 +43,9 @@ IF COL_LENGTH('dbo.sch_Event', 'ChatThreadId') IS NULL
     ALTER TABLE dbo.sch_Event ADD ChatThreadId int NULL;
 
 IF OBJECT_ID('dbo.FK_sch_Event_adm_Component_ChatThread', 'F') IS NULL
-    ALTER TABLE dbo.sch_Event WITH CHECK
-        ADD CONSTRAINT FK_sch_Event_adm_Component_ChatThread FOREIGN KEY (ChatThreadId) REFERENCES dbo.adm_Component (Id);
+    -- Run separately, so that it is compiled after the column has been added.
+    EXEC sp_executesql N'ALTER TABLE dbo.sch_Event WITH CHECK
+        ADD CONSTRAINT FK_sch_Event_adm_Component_ChatThread FOREIGN KEY (ChatThreadId) REFERENCES dbo.adm_Component (Id);';
 
 IF NOT EXISTS (SELECT 1 FROM dbo.adm_Component WHERE TypeId = 10 AND ParentId IS NULL AND Name = N'Viðburðir' AND Deleted IS NULL)
     INSERT INTO dbo.adm_Component (TypeId, GroupType, IsPublic, Name, Hits, ParentId, InsertedBy, Inserted)

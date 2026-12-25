@@ -1,4 +1,5 @@
 import {
+  act,
   fireEvent,
   render,
   screen,
@@ -144,6 +145,10 @@ describe("EventChat", () => {
   it("edits and deletes the user's own message", async () => {
     mockedAxios.put.mockResolvedValue({ data: { ...mine, text: "Ekki ég" } });
     mockedAxios.delete.mockResolvedValue({});
+    // Only the first list arrives, so what is shown next comes from the changes.
+    mockedAxios.get
+      .mockResolvedValueOnce({ data: [theirs, mine] })
+      .mockReturnValue(new Promise(() => {}));
     renderChat();
 
     fireEvent.click(await screen.findByRole("button", { name: "Breyta" }));
@@ -162,6 +167,9 @@ describe("EventChat", () => {
       )
     );
 
+    expect(await screen.findByText("Ekki ég")).toBeInTheDocument();
+    expect(screen.queryByText("Ég")).not.toBeInTheDocument();
+
     fireEvent.click(await screen.findByRole("button", { name: "Eyða" }));
     fireEvent.click(screen.getByRole("button", { name: "Eyða" }));
     await waitFor(() =>
@@ -170,6 +178,45 @@ describe("EventChat", () => {
         headers
       )
     );
+    await waitFor(() =>
+      expect(screen.getAllByTestId("chat-message")).toHaveLength(1)
+    );
+  });
+
+  it("doesn't let a list from before the message hide it", async () => {
+    let answer: (response: unknown) => void = () => {};
+    mockedAxios.get
+      .mockReturnValueOnce(
+        new Promise((resolve) => {
+          answer = resolve;
+        })
+      )
+      .mockReturnValue(new Promise(() => {}));
+    mockedAxios.post.mockResolvedValue({ data: mine });
+    renderChat();
+
+    fireEvent.change(textbox(), { target: { value: "Ég" } });
+    fireEvent.click(screen.getByRole("button", { name: "Senda" }));
+    expect(await screen.findByText("Ég")).toBeInTheDocument();
+    await act(async () => answer({ data: [] }));
+
+    expect(screen.getByText("Ég")).toBeInTheDocument();
+  });
+
+  it("signs out when the token has expired before a photo is uploaded", async () => {
+    mockedAxios.post.mockRejectedValue(httpError(401));
+    const setAuthTokens = renderChat();
+    await screen.findAllByTestId("chat-message");
+
+    fireEvent.change(screen.getByLabelText("Bæta við mynd"), {
+      target: { files: [new File(["x"], "a.jpg", { type: "image/jpeg" })] },
+    });
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Senda" })).toBeEnabled()
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Senda" }));
+
+    await waitFor(() => expect(setAuthTokens).toHaveBeenCalledWith());
   });
 
   it("keeps the text when the message can't be sent", async () => {

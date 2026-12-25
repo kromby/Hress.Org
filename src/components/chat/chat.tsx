@@ -122,7 +122,9 @@ const EditMessageForm = ({
     Boolean(message.imageID)
   );
   const [uploading, setUploading] = useState(false);
-  const [uploadFailed, setUploadFailed] = useState(false);
+  const [uploadError, setUploadError] = useState<unknown>(null);
+  const uploadFailed = uploadError !== null && !isUnauthorized(uploadError);
+  useSignOutOnUnauthorized(uploadError);
   const latestPick = useRef(0);
 
   const hasExistingPhoto =
@@ -133,7 +135,7 @@ const EditMessageForm = ({
 
   const pickPhoto = async (file: File | null) => {
     const pick = ++latestPick.current;
-    setUploadFailed(false);
+    setUploadError(null);
     if (!file) {
       changePhoto(null);
       setKeepExistingPhoto(false);
@@ -150,12 +152,12 @@ const EditMessageForm = ({
     let imageID: number | null;
     if (photo !== null) {
       setUploading(true);
-      setUploadFailed(false);
+      setUploadError(null);
       try {
         imageID = (await savePhoto(photos.name)) ?? null;
       } catch (error) {
         console.error("[Chat.edit] Could not upload photo", error);
-        setUploadFailed(true);
+        setUploadError(error);
         return;
       } finally {
         setUploading(false);
@@ -181,7 +183,7 @@ const EditMessageForm = ({
             className="button small"
             disabled={busy}
             onClick={() => {
-              setUploadFailed(false);
+              setUploadError(null);
               setKeepExistingPhoto(false);
             }}
           >

@@ -152,7 +152,7 @@ describe("SingleEvent (/events/:id)", () => {
     mockedAxios.get.mockImplementation((url: string) => {
       const id = Number(url.split("/")[5]);
       return Promise.resolve({
-        data: url.endsWith("/rsvps")
+        data: /\/(rsvps|messages)$/.test(url)
           ? []
           : { ...dinner, id, name: `Nr. ${id}` },
       });

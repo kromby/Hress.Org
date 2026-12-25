@@ -121,9 +121,13 @@ public class EventChatInteractorTests
         VerifyPosted(ThreadId, "", 77);
     }
 
-    [Fact]
-    public async Task Post_SomeoneElsePostsFirstAtTheSameTime_UsesTheirThread()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Post_SomeoneElsePostsFirstAtTheSameTime_UsesTheirThread(bool cleanupFails)
     {
+        if (cleanupFails)
+            _chat.Setup(c => c.DeleteThreadAsync(It.IsAny<int>(), It.IsAny<int>(), It.IsAny<DateTime>())).ThrowsAsync(new TimeoutException());
         const int theirs = 1233;
         _threads.SetupSequence(t => t.GetThreadId(EventId)).ReturnsAsync((int?)null).ReturnsAsync(theirs);
         _threads.Setup(t => t.TrySetThreadId(EventId, ThreadId)).ReturnsAsync(false);

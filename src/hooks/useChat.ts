@@ -26,9 +26,11 @@ export const useChat = ({ path, queryKey, onChanged }: ChatOptions) => {
   const options = { headers: { "X-Custom-Authorization": `token ${token}` } };
 
   // Shows the change right away, then refetches to pick up others' messages.
-  const update = (
+  const update = async (
     change: (messages?: ChatMessage[]) => ChatMessage[] | undefined
   ) => {
+    // A list still being fetched could be from before the change.
+    await queryClient.cancelQueries({ queryKey });
     queryClient.setQueryData<ChatMessage[]>(queryKey, change);
     queryClient.invalidateQueries({ queryKey });
   };
@@ -43,8 +45,13 @@ export const useChat = ({ path, queryKey, onChanged }: ChatOptions) => {
   const postMessage = useMutation({
     mutationFn: async (input: ChatMessageInput): Promise<ChatMessage> =>
       (await axios.post<ChatMessage>(url, input, options)).data,
-    onSuccess: (message) => {
-      update((current) => [...(current ?? []), message]);
+    onSuccess: async (message) => {
+      // A refetch can already have brought the new message.
+      await update((current) =>
+        current?.some((m) => m.id === message.id)
+          ? current
+          : [...(current ?? []), message]
+      );
       onChanged?.("posted");
     },
   });
@@ -56,8 +63,8 @@ export const useChat = ({ path, queryKey, onChanged }: ChatOptions) => {
     }: ChatMessageInput & { messageID: number }): Promise<ChatMessage> =>
       (await axios.put<ChatMessage>(`${url}/${messageID}`, input, options))
         .data,
-    onSuccess: (updated) => {
-      update((current) =>
+    onSuccess: async (updated) => {
+      await update((current) =>
         current?.map((m) => (m.id === updated.id ? updated : m))
       );
       onChanged?.("edited");
@@ -68,8 +75,8 @@ export const useChat = ({ path, queryKey, onChanged }: ChatOptions) => {
     mutationFn: async (messageID: number): Promise<void> => {
       await axios.delete(`${url}/${messageID}`, options);
     },
-    onSuccess: (_, messageID) => {
-      update((current) => current?.filter((m) => m.id !== messageID));
+    onSuccess: async (_, messageID) => {
+      await update((current) => current?.filter((m) => m.id !== messageID));
       onChanged?.("deleted");
     },
   });

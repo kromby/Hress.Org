@@ -42,7 +42,9 @@ const ChatComposer = ({
   );
   const [text, setText] = useState("");
   const [uploading, setUploading] = useState(false);
-  const [uploadFailed, setUploadFailed] = useState(false);
+  const [uploadError, setUploadError] = useState<unknown>(null);
+  const uploadFailed = uploadError !== null && !isUnauthorized(uploadError);
+  useSignOutOnUnauthorized(uploadError);
   // Ignores a resize that finishes after another photo was picked or removed.
   const latestPick = useRef(0);
 
@@ -57,7 +59,7 @@ const ChatComposer = ({
   // only valid photos are resized.
   const pickPhoto = async (file: File | null) => {
     const pick = ++latestPick.current;
-    setUploadFailed(false);
+    setUploadError(null);
     if (!file) {
       changePhoto(null);
       return;
@@ -73,12 +75,12 @@ const ChatComposer = ({
     // Uploads the photo once: after a failed post, a retry reuses the saved photo.
     let imageID: number | undefined;
     setUploading(true);
-    setUploadFailed(false);
+    setUploadError(null);
     try {
       imageID = await savePhoto(photos.name);
     } catch (error) {
       console.error("[ChatComposer.submit] Could not upload photo", error);
-      setUploadFailed(true);
+      setUploadError(error);
       return;
     } finally {
       setUploading(false);
