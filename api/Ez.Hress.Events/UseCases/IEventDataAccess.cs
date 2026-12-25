@@ -16,7 +16,7 @@ public interface IEventDataAccess
 
     /// <summary>
     /// Gets the events that are on <paramref name="day"/>, and the later ones that are first listed on that day,
-    /// including who created them and when, and their shown-from dates.
+    /// including who created them and when, their shown-from dates and when those were saved.
     /// </summary>
     /// <param name="day">Midnight at the start of the day.</param>
     Task<IList<Event>> GetEventsToNotify(DateTime day);

@@ -27,7 +27,7 @@ public class EventSqlDataAccess : IEventDataAccess
     private const string EventTables = @"
                         FROM	sch_Event ev
                         CROSS APPLY (SELECT TOP 1 d.[Date] FROM sch_Date d WHERE d.EventId = ev.Id AND d.TypeId = @SCH_DATE AND d.[Date] IS NOT NULL ORDER BY d.Id) eventDate
-                        OUTER APPLY (SELECT TOP 1 d.[Date] FROM sch_Date d WHERE d.EventId = ev.Id AND d.TypeId = @SCH_DISPL ORDER BY d.Id) shownFrom
+                        OUTER APPLY (SELECT TOP 1 d.[Date], COALESCE(d.Updated, d.Inserted) Saved FROM sch_Date d WHERE d.EventId = ev.Id AND d.TypeId = @SCH_DISPL ORDER BY d.Id) shownFrom
                         OUTER APPLY (SELECT TOP 1 t.TextValue FROM sch_Text t WHERE t.EventId = ev.Id AND t.TypeId = @TXT_BODY AND t.Deleted IS NULL ORDER BY t.Id) name
                         OUTER APPLY (SELECT TOP 1 t.TextValue FROM sch_Text t WHERE t.EventId = ev.Id AND t.TypeId = @TXT_DSCPRT AND t.Deleted IS NULL ORDER BY t.Id) descr
                         OUTER APPLY (SELECT TOP 1 t.TextValue FROM sch_Text t WHERE t.EventId = ev.Id AND t.TypeId = @TXT_LOCATION AND t.Deleted IS NULL ORDER BY t.Id) loc
@@ -70,6 +70,7 @@ public class EventSqlDataAccess : IEventDataAccess
                             UPDATE sch_Text SET TextValue = @Value, Updated = @Saved, UpdatedBy = @SavedBy WHERE Id = @oldest;
                         END";
 
+    // A date that stays the same keeps its Updated, which GetEventsToNotify uses.
     private const string SaveDateSql = @"DECLARE @oldest int = (SELECT MIN(Id) FROM sch_Date WHERE EventId = @EventId AND TypeId = @TypeId);
                         IF @oldest IS NULL
                         BEGIN
@@ -79,7 +80,7 @@ public class EventSqlDataAccess : IEventDataAccess
                         BEGIN
                             IF EXISTS (SELECT 1 FROM sch_Date WHERE EventId = @EventId AND TypeId = @TypeId AND Id <> @oldest)
                                 DELETE FROM sch_Date WHERE EventId = @EventId AND TypeId = @TypeId AND Id <> @oldest;
-                            UPDATE sch_Date SET [Date] = @Value, Updated = @Saved, UpdatedBy = @SavedBy WHERE Id = @oldest;
+                            UPDATE sch_Date SET [Date] = @Value, Updated = @Saved, UpdatedBy = @SavedBy WHERE Id = @oldest AND ([Date] IS NULL OR [Date] <> @Value);
                         END";
 
     private const string DeleteTextSql = "DELETE FROM sch_Text WHERE EventId = @EventId AND TypeId = @TypeId AND Deleted IS NULL";
@@ -126,7 +127,7 @@ public class EventSqlDataAccess : IEventDataAccess
 
     public async Task<IList<Event>> GetEventsToNotify(DateTime day)
     {
-        const string sql = "SELECT " + EventColumns + ", ev.Inserted, ev.InsertedBy, shownFrom.[Date] 'ShownFrom'" + EventTables + @"
+        const string sql = "SELECT " + EventColumns + ", ev.Inserted, ev.InsertedBy, shownFrom.[Date] 'ShownFrom', shownFrom.Saved 'ShownFromSaved'" + EventTables + @"
                             AND	eventDate.[Date] >= @day
                             AND	(eventDate.[Date] < @nextDay OR (shownFrom.[Date] >= @day AND shownFrom.[Date] < @nextDay))
                         ORDER BY eventDate.[Date], ev.Id";
@@ -150,6 +151,7 @@ public class EventSqlDataAccess : IEventDataAccess
             entity.Inserted = SqlHelper.GetDateTimeNullable(reader, "Inserted") ?? DateTime.MinValue;
             entity.InsertedBy = SqlHelper.GetInt(reader, "InsertedBy");
             entity.ShownFrom = SqlHelper.GetDateTimeNullable(reader, "ShownFrom");
+            entity.ShownFromSaved = SqlHelper.GetDateTimeNullable(reader, "ShownFromSaved");
             list.Add(entity);
         }
 

@@ -1,3 +1,4 @@
+using Ez.Hress.Events.Entities;
 using Ez.Hress.Notifications.UseCases;
 using Microsoft.Extensions.Logging;
 
@@ -24,19 +25,24 @@ public class EventReminderInteractor
         var day = now.Date;
         _log.LogInformation("[{Class}.{Method}] Looking for events to notify about on {Day}", nameof(EventReminderInteractor), nameof(NotifyAsync), day);
 
+        var jobTime = day + NotificationInteractor.EventJobTime;
         var queued = 0;
         foreach (var entity in await _eventDataAccess.GetEventsToNotify(day))
         {
-            if (entity.Date.Date == day)
+            // What was saved after the job's time was announced by the API then. This matters when the job runs late.
+            if (IsToday(entity, day) && entity.Inserted < jobTime)
             {
                 queued += await _notificationInteractor.NotifyEventTodayAsync(entity.ToNotice(), day) ? 1 : 0;
             }
-            // Events created after the job's time were announced when they were saved, which matters if the job runs late.
-            else if (entity.Inserted < day + NotificationInteractor.EventJobTime)
+            else if (IsFirstShown(entity, day) && (entity.ShownFromSaved ?? entity.Inserted) < jobTime)
             {
                 queued += await _notificationInteractor.NotifyEventFirstShownAsync(entity.ToNotice(), day, entity.InsertedBy) ? 1 : 0;
             }
         }
         return queued;
     }
+
+    private static bool IsToday(Event entity, DateTime day) => entity.Date.Date == day;
+
+    private static bool IsFirstShown(Event entity, DateTime day) => entity.Date.Date > day && entity.ShownFrom?.Date == day;
 }

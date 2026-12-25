@@ -26,6 +26,7 @@ public class EventReminderInteractorTests
             if (_sent.Any(s => (s.RecipientUserID, s.Created, s.Key) == (n.RecipientUserID, n.Created, n.Key)))
                 return null;
             _sent.Add(n);
+            n.ID = $"id-{n.Key}";
             return n;
         });
         _sut = new EventReminderInteractor(_events.Object, EventNotificationMocks.CreateInteractor(notifications.Object, _queue.Object),
@@ -56,6 +57,10 @@ public class EventReminderInteractorTests
         Assert.Null(sent.RecipientUserID);
         Assert.Null(sent.ExcludedUserID);
         Assert.Equal(JobTime, sent.Created);
+        Assert.Equal(DateTimeKind.Utc, sent.Created.Kind);
+        // Part of the table's row key, where / isn't allowed.
+        Assert.Equal("event-today-1", sent.Key);
+        _queue.Verify(q => q.EnqueueAsync("id-event-today-1"), Times.Once);
     }
 
     [Fact]
@@ -69,14 +74,42 @@ public class EventReminderInteractorTests
         Assert.Equal(NotificationTypes.Event, sent.Type);
         Assert.Equal("Árshátíð · 26. nóvember", sent.Title);
         Assert.Equal(5, sent.ExcludedUserID);
+        Assert.Equal("event-2", sent.Key);
     }
 
     [Fact]
-    public async Task EventCreatedAfterTheJobsTime_IsNotAnnouncedAgainByALateRun()
+    public async Task SavedAfterTheJobsTime_IsNotSentAgainByALateRun()
     {
-        SetEvents(FirstShownToday(inserted: JobTime));
+        var createdToday = Today();
+        createdToday.Inserted = JobTime;
+        var movedToToday = FirstShownToday(id: 3);
+        movedToToday.ShownFromSaved = JobTime;
+        SetEvents(createdToday, FirstShownToday(inserted: JobTime), movedToToday);
 
         Assert.Equal(0, await _sut.NotifyAsync(Now.AddHours(1)));
+    }
+
+    [Fact]
+    public async Task SavedEarlierTheSameMorning_IsSent()
+    {
+        var justBefore = JobTime.AddSeconds(-1);
+        var createdToday = Today();
+        createdToday.Inserted = justBefore;
+        var movedToToday = FirstShownToday(id: 3);
+        movedToToday.ShownFromSaved = justBefore;
+        SetEvents(createdToday, FirstShownToday(inserted: justBefore), movedToToday);
+
+        Assert.Equal(3, await _sut.NotifyAsync(Now));
+    }
+
+    [Fact]
+    public async Task EventFirstShownOnAnotherDay_IsNotAnnounced()
+    {
+        var entity = FirstShownToday();
+        entity.ShownFrom = Now.Date.AddDays(-1);
+        SetEvents(entity);
+
+        Assert.Equal(0, await _sut.NotifyAsync(Now));
     }
 
     [Fact]

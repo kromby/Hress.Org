@@ -22,5 +22,8 @@ public class Event : EntityBase<int>
     /// <summary>The day the event is first listed. Not set in the list of upcoming events.</summary>
     public DateTime? ShownFrom { get; set; }
 
+    /// <summary>When <see cref="ShownFrom"/> got its current value. Only set for the daily notifications.</summary>
+    public DateTime? ShownFromSaved { get; set; }
+
     public EventNotice ToNotice() => new(ID, Name, Date, Location);
 }

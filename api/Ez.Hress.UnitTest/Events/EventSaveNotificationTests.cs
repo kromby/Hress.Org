@@ -131,7 +131,61 @@ public class EventSaveNotificationTests
 
         await CreateInteractor("2026-11-01T12:00:00").UpdateEventAsync(EventId, input, UserId);
 
-        Assert.Equal(NotificationTypes.Event, Assert.Single(_sent).Type);
+        var sent = Assert.Single(_sent);
+        Assert.Equal(NotificationTypes.Event, sent.Type);
+        Assert.Equal(UserId, sent.ExcludedUserID);
+        _queue.Verify(q => q.EnqueueAsync("id"), Times.Once);
+    }
+
+    [Theory]
+    // The daily job announces it a moment later.
+    [InlineData("2026-11-14T08:59:59.999", null)]
+    [InlineData("2026-11-14T09:00:00", NotificationTypes.EventChanged)]
+    public async Task Update_AroundTheJobsTime_IsEitherLeftToTheJobOrSentAsAChange(string now, string? expectedType)
+    {
+        StoreExisting();
+
+        await CreateInteractor(now).UpdateEventAsync(EventId, Input(location: "Annað"), UserId);
+
+        Assert.Equal(expectedType, _sent.SingleOrDefault()?.Type);
+    }
+
+    [Theory]
+    [InlineData("2026-12-19T19:00:00", null)]
+    [InlineData("2026-11-22T19:00:00", NotificationTypes.Event)]
+    public async Task Update_EventCreatedInThePastByMistake_IsNotSentAsAChange(string date, string? expectedType)
+    {
+        StoreExisting(date: "2026-11-19T19:00:00", shownFrom: "2026-11-13");
+
+        await CreateInteractor("2026-11-20T12:00:00").UpdateEventAsync(EventId, Input(date), UserId);
+
+        Assert.Equal(expectedType, _sent.SingleOrDefault()?.Type);
+    }
+
+    [Fact]
+    public async Task Update_UnknownEvent_SendsNothing()
+    {
+        _events.Setup(d => d.UpdateEvent(It.IsAny<Event>())).ReturnsAsync(false);
+
+        Assert.Null(await CreateInteractor("2026-11-18T12:00:00").UpdateEventAsync(EventId, Input(), UserId));
+
+        Assert.Empty(_sent);
+    }
+
+    [Fact]
+    public async Task Create_ClockPassesTheJobsTimeWhileSaving_LeavesItToTheJob()
+    {
+        var timeProvider = new Mock<TimeProvider>();
+        timeProvider.SetupSequence(t => t.GetUtcNow())
+            .Returns(DateTimeOffset.Parse("2026-11-14T08:59:59.950Z"))
+            .Returns(DateTimeOffset.Parse("2026-11-14T09:00:00.050Z"));
+        var interactor = new EventInteractor(_events.Object, EventNotificationMocks.CreateInteractor(_notifications.Object, _queue.Object),
+            Mock.Of<ILogger<EventInteractor>>(), timeProvider.Object);
+
+        await interactor.CreateEventAsync(Input(), UserId);
+
+        Assert.Empty(_sent);
+        Assert.Equal(new DateTime(2026, 11, 14, 8, 59, 59), _stored!.Inserted);
     }
 
     [Fact]

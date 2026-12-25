@@ -41,6 +41,14 @@ public class EventInteractor
     // Iceland is on UTC all year, so the UTC day is the Icelandic calendar day.
     private DateTime Today => _timeProvider.GetUtcNow().UtcDateTime.Date;
 
+    // Read once per save, in whole seconds, so that the time saved in the database and the decision to notify
+    // always agree on which side of the daily job's time the save was.
+    private DateTime GetSaveTime()
+    {
+        var now = _timeProvider.GetUtcNow().UtcDateTime;
+        return now.AddTicks(-(now.Ticks % TimeSpan.TicksPerSecond));
+    }
+
     /// <summary>Gets the events from today onwards.</summary>
     public async Task<IList<Event>> GetUpcomingEventsAsync(bool includeNotShown)
     {
@@ -68,11 +76,12 @@ public class EventInteractor
         _log.LogInformation("[{Class}.{Method}] userId: {UserId}", nameof(EventInteractor), nameof(CreateEventAsync), userId);
 
         var entity = ToEvent(input);
-        entity.Inserted = _timeProvider.GetUtcNow().UtcDateTime;
+        var now = GetSaveTime();
+        entity.Inserted = now;
         entity.InsertedBy = userId;
 
         var saved = await GetSavedEventAsync(await _eventDataAccess.CreateEvent(entity));
-        await NotifySavedAsync(null, saved, userId);
+        await NotifySavedAsync(null, saved, userId, now);
         return saved;
     }
 
@@ -85,7 +94,8 @@ public class EventInteractor
 
         var entity = ToEvent(input);
         entity.ID = id;
-        entity.Updated = _timeProvider.GetUtcNow().UtcDateTime;
+        var now = GetSaveTime();
+        entity.Updated = now;
         entity.UpdatedBy = userId;
 
         var before = await _eventDataAccess.GetEvent(id);
@@ -93,16 +103,16 @@ public class EventInteractor
             return null;
 
         var saved = await GetSavedEventAsync(id);
-        await NotifySavedAsync(before, saved, userId);
+        await NotifySavedAsync(before, saved, userId, now);
         return saved;
     }
 
     // Best effort: the event is already saved, so a failing or slow notification is only logged.
-    private async Task NotifySavedAsync(Event? before, Event saved, int userId)
+    private async Task NotifySavedAsync(Event? before, Event saved, int userId, DateTime now)
     {
         try
         {
-            await NotifyIfNeededAsync(before, saved, userId).WaitAsync(_notifyTimeout);
+            await NotifyIfNeededAsync(before, saved, userId, now).WaitAsync(_notifyTimeout);
         }
         catch (Exception ex)
         {
@@ -110,22 +120,25 @@ public class EventInteractor
         }
     }
 
-    private Task NotifyIfNeededAsync(Event? before, Event saved, int userId)
+    private Task NotifyIfNeededAsync(Event? before, Event saved, int userId, DateTime now)
     {
-        if (saved.Date.Date < Today)
+        if (IsOver(saved, now))
             return Task.CompletedTask;
 
         // Members have heard about it, so they are told when what they heard no longer holds.
-        if (before != null && IsAnnounced(before))
+        // An event that was over is announced as a new one. It may have been created with the wrong date.
+        if (before != null && !IsOver(before, now) && IsAnnounced(before, now))
             return HasMoved(before, saved) ? _notificationInteractor.NotifyEventChangedAsync(saved.ToNotice(), userId) : Task.CompletedTask;
 
         // Otherwise the daily job tells them, on the day the event is first shown.
-        return IsAnnounced(saved) ? _notificationInteractor.NotifyEventShownAsync(saved.ToNotice(), userId) : Task.CompletedTask;
+        return IsAnnounced(saved, now) ? _notificationInteractor.NotifyEventShownAsync(saved.ToNotice(), userId) : Task.CompletedTask;
     }
 
     /// <summary>Whether the time the daily job announces the event has passed. See <see cref="EventReminderInteractor"/>.</summary>
-    private bool IsAnnounced(Event entity) =>
-        entity.ShownFrom.HasValue && _timeProvider.GetUtcNow().UtcDateTime >= entity.ShownFrom.Value.Date + NotificationInteractor.EventJobTime;
+    private static bool IsAnnounced(Event entity, DateTime now) =>
+        entity.ShownFrom.HasValue && now >= entity.ShownFrom.Value.Date + NotificationInteractor.EventJobTime;
+
+    private static bool IsOver(Event entity, DateTime now) => entity.Date.Date < now.Date;
 
     private static bool HasMoved(Event before, Event saved) =>
         before.Date != saved.Date || (before.Location?.Trim() ?? "") != (saved.Location?.Trim() ?? "");
