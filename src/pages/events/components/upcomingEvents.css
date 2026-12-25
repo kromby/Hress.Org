@@ -1,81 +1,76 @@
-.mini-post.upcoming-events header {
+.mini-post.next-events header {
   min-height: 0;
   padding: 1.25em;
 }
 
-.mini-post.upcoming-events header h3 {
-  margin: 0 0 0.75em 0;
-}
-
-/* The theme pads every div inside a mini-post like a card body. */
-.mini-post.upcoming-events header div {
-  min-height: 0;
-  padding: 0;
+.mini-post.next-events header h3 {
+  margin: 0 0 1em 0;
 }
 
 /* The same small, wide-spaced capitals as .published on the other cards. */
-.upcoming-events-groups {
+.next-events-list,
+.next-events-all {
   font-family: "Raleway", Helvetica, sans-serif;
   font-size: 0.6em;
+  font-variant-numeric: lining-nums;
   font-weight: 400;
-  letter-spacing: 0.25em;
-  min-width: 0;
+  letter-spacing: 0.2em;
   text-transform: uppercase;
 }
 
-.upcoming-events-group {
-  margin-top: 1.7em;
-}
-
-.upcoming-events-group:first-child {
-  margin-top: 0;
-}
-
-.upcoming-events-day {
-  font-size: 1em;
-  font-weight: 400;
-  letter-spacing: inherit;
-  line-height: inherit;
-  margin: 0 0 0.5em 0;
-}
-
-.upcoming-events-day strong {
-  font-weight: 700;
-}
-
-.upcoming-events-list {
+.next-events-list {
   list-style: none;
-  margin: 0;
+  margin: 0 0 1.7em 0;
   padding: 0;
 }
 
-.upcoming-events-item {
-  align-items: baseline;
-  display: flex;
-  gap: 0.75em;
-  margin-bottom: 0.5em;
+.next-events-list li {
   padding-left: 0;
 }
 
-.upcoming-events-item:last-child {
-  margin-bottom: 0;
-}
-
-.upcoming-events-time {
-  flex-shrink: 0;
-  font-variant-numeric: lining-nums tabular-nums;
-}
-
-.upcoming-events-details {
-  flex: 1;
-  min-width: 0;
+.next-events-list a {
+  border-bottom: 0;
+  color: #3c3b3b;
+  font-weight: 800;
   overflow-wrap: anywhere;
 }
 
-.upcoming-events-location {
+.next-events-list a:hover {
+  color: #6a4033;
+}
+
+/* Reaches the edges of the card. The margin is its padding at this font size. */
+.next-events-list .next-events-first {
+  background: #f4f4f4;
+  margin: 0 -2.0833em 1.5em -2.0833em;
+  padding: 1.4em 2.0833em;
+}
+
+.next-events-first span,
+.next-events-first a {
   display: block;
 }
 
-.upcoming-events-action {
-  flex-shrink: 0;
+.next-events-first a {
+  font-size: 1.4em;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  line-height: 1.45;
+  margin: 0.2em 0 0.3em 0;
+}
+
+.next-events-first .next-events-countdown {
+  color: #1a746d;
+  font-weight: 800;
+}
+
+.next-events-first .next-events-location {
+  overflow-wrap: anywhere;
+}
+
+.next-events-row {
+  display: grid;
+  gap: 1em;
+  grid-template-columns: 6.5em minmax(0, 1fr);
+  margin-top: 0.8em;
 }
