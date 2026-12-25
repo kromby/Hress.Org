@@ -34,7 +34,7 @@ public class EventReminderInteractor
             // What was saved after the job's time was announced by the API then. This matters when the job runs late.
             if (IsToday(entity, day) && entity.Inserted < jobTime)
             {
-                queued += await _notificationInteractor.NotifyEventTodayAsync(entity.ToNotice(), day, await GetComingUserIds(entity.ID));
+                queued += await _notificationInteractor.NotifyEventTodayAsync(entity.ToNotice(), day, await GetComingUserIdsAsync(entity.ID));
             }
             else if (IsFirstShown(entity, day) && (entity.ShownFromSaved ?? entity.Inserted) < jobTime)
             {
@@ -45,7 +45,7 @@ public class EventReminderInteractor
     }
 
     // Those who can't come, or haven't answered, aren't reminded.
-    private async Task<IEnumerable<int>> GetComingUserIds(int eventId) =>
+    private async Task<IEnumerable<int>> GetComingUserIdsAsync(int eventId) =>
         (await _rsvpDataAccess.GetRsvps(eventId)).Where(r => r.Answer is RsvpAnswers.Yes or RsvpAnswers.Maybe).Select(r => r.User.ID);
 
     private static bool IsToday(Event entity, DateTime day) => entity.Date.Date == day;
