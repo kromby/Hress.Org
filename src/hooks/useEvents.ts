@@ -6,6 +6,7 @@ import { EventItem } from "../types/event";
 
 export interface UseEventsOptions {
   includeNotShown?: boolean;
+  enabled?: boolean;
 }
 
 export const eventsQueryKey = (
@@ -18,12 +19,14 @@ export const clearEventsCache = (queryClient: QueryClient) =>
 
 export const useEvents = ({
   includeNotShown = false,
+  enabled = true,
 }: UseEventsOptions = {}) => {
   const { authTokens } = useAuth();
   const token: string | null = authTokens?.token || null;
 
   return useQuery<EventItem[]>({
     queryKey: eventsQueryKey(includeNotShown, token),
+    enabled,
     queryFn: async (): Promise<EventItem[]> => {
       const baseUrl = `${config.get("apiPath")}/api/events`;
       const url = includeNotShown ? `${baseUrl}?includeNotShown=true` : baseUrl;

@@ -1,3 +1,21 @@
+.event-edit-layout {
+  align-items: start;
+  display: grid;
+  gap: 2em;
+  grid-template-columns: minmax(0, 1fr) minmax(18em, 24em);
+}
+
+.event-edit-form-col,
+.event-edit-list-col {
+  min-width: 0;
+}
+
+@media screen and (max-width: 980px) {
+  .event-edit-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 .event-edit-form .react-datepicker-wrapper,
 .event-edit-form .react-datepicker__input-container {
   display: block;
@@ -39,7 +57,8 @@
   flex-shrink: 0;
 }
 
-.event-edit-form .error {
+.event-edit-form .error,
+.event-edit-list-card .error {
   color: #b71c1c;
   font-size: 0.85em;
   margin-top: 0.35em;
@@ -63,4 +82,42 @@
 .event-edit-actions li {
   margin: 0;
   padding: 0;
+}
+
+.event-edit-list-card {
+  min-width: 0;
+}
+
+.event-edit-list-header {
+  align-items: baseline;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5em;
+  justify-content: space-between;
+  margin-bottom: 0.75em;
+}
+
+.mini-post.upcoming-events.event-edit-list-card header h3 {
+  margin: 0;
+}
+
+.event-edit-new-link {
+  font-size: 0.8em;
+}
+
+.event-edit-list-message {
+  font-family: "Source Sans Pro", Helvetica, sans-serif;
+  font-size: 0.85em;
+  letter-spacing: normal;
+  margin: 0;
+  text-transform: none;
+}
+
+.event-edit-list-link {
+  font-size: 0.9em;
+  white-space: nowrap;
+}
+
+.event-edit-list-link--active {
+  font-weight: 700;
 }

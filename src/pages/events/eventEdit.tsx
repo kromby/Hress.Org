@@ -1,24 +1,66 @@
-import { useCallback, useEffect } from "react";
-import { Navigate, useLocation, useNavigate } from "react-router-dom";
+import { useCallback, useEffect, useRef } from "react";
+import {
+  Navigate,
+  useLocation,
+  useNavigate,
+  useParams,
+} from "react-router-dom";
 import { Post } from "../../components";
 import { useAuth } from "../../context/auth";
 import { useCreateEvent } from "../../hooks/useCreateEvent";
+import { useEvent } from "../../hooks/useEvent";
+import { useEvents } from "../../hooks/useEvents";
+import { useUpdateEvent } from "../../hooks/useUpdateEvent";
 import EventForm from "./components/eventForm";
+import ManageEventsList from "./components/manageEventsList";
+import {
+  eventToFormValues,
+  getEventErrorMessage,
+  isUnauthorizedError,
+  parseEventId,
+} from "./utils/eventForm";
 import "./eventEdit.css";
+
+const NOT_FOUND_MESSAGE = "Viðburður fannst ekki.";
 
 const EventEdit = () => {
   const { authTokens, setAuthTokens } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const createEvent = useCreateEvent();
+  const params = useParams();
 
+  const { isEdit, eventId, isInvalid } = parseEventId(params.id);
   const isLoggedIn = Boolean(authTokens?.token);
 
+  const existingEvent = useEvent(
+    isLoggedIn && !isInvalid ? eventId : undefined
+  );
+  const eventsList = useEvents({
+    includeNotShown: true,
+    enabled: isLoggedIn,
+  });
+  const createEvent = useCreateEvent();
+  const updateEvent = useUpdateEvent(eventId);
+
+  const queryUnauthorized =
+    isUnauthorizedError(existingEvent.error) ||
+    isUnauthorizedError(eventsList.error);
+
+  const signedOut = useRef(false);
+
   useEffect(() => {
-    document.title = "Skrá viðburð | Hress.Org";
-  }, []);
+    signedOut.current = false;
+  }, [authTokens]);
+
+  useEffect(() => {
+    document.title = `${isEdit ? "Breyta viðburði" : "Skrá viðburð"} | Hress.Org`;
+  }, [isEdit]);
 
   const handleUnauthorized = useCallback(() => {
+    if (signedOut.current) {
+      return;
+    }
+    signedOut.current = true;
     setAuthTokens?.();
     navigate("/login", {
       state: { from: location.pathname },
@@ -26,25 +68,91 @@ const EventEdit = () => {
     });
   }, [location.pathname, navigate, setAuthTokens]);
 
+  useEffect(() => {
+    if (isLoggedIn && queryUnauthorized) {
+      handleUnauthorized();
+    }
+  }, [handleUnauthorized, isLoggedIn, queryUnauthorized]);
+
   if (!isLoggedIn) {
     return <Navigate to="/login" state={{ from: location.pathname }} replace />;
   }
 
-  return (
-    <div id="main">
+  if (queryUnauthorized) {
+    return null;
+  }
+
+  const pageTitle = isEdit ? "Breyta viðburði" : "Skrá viðburð";
+  const loadedEvent =
+    isEdit && existingEvent.data && existingEvent.data.id === eventId
+      ? existingEvent.data
+      : undefined;
+
+  const renderFormCard = () => {
+    if (!isEdit) {
+      return (
+        <Post
+          title={pageTitle}
+          body={
+            <EventForm
+              key="create"
+              mode="create"
+              isPending={createEvent.isPending}
+              onSave={(request) => createEvent.mutateAsync(request)}
+              onSavedNavigate={() => navigate("/")}
+              onUnauthorized={handleUnauthorized}
+            />
+          }
+        />
+      );
+    }
+
+    if (isInvalid) {
+      return <Post title={pageTitle} body={<p>{NOT_FOUND_MESSAGE}</p>} />;
+    }
+
+    if (existingEvent.isLoading) {
+      return <Post title={pageTitle} body={<p>Sæki viðburð...</p>} />;
+    }
+
+    if (!loadedEvent) {
+      const message = existingEvent.error
+        ? getEventErrorMessage(existingEvent.error)
+        : NOT_FOUND_MESSAGE;
+      return <Post title={pageTitle} body={<p>{message}</p>} />;
+    }
+
+    return (
       <Post
-        title="Skrá viðburð"
+        title={pageTitle}
         body={
           <EventForm
-            key="create"
-            mode="create"
-            isPending={createEvent.isPending}
-            onSave={(request) => createEvent.mutateAsync(request)}
+            key={`edit-${loadedEvent.id}`}
+            mode="edit"
+            initialValues={eventToFormValues(loadedEvent)}
+            isPending={updateEvent.isPending}
+            onSave={(request) => updateEvent.mutateAsync(request)}
             onSavedNavigate={() => navigate("/")}
             onUnauthorized={handleUnauthorized}
           />
         }
       />
+    );
+  };
+
+  return (
+    <div id="main">
+      <div className="event-edit-layout">
+        <div className="event-edit-form-col">{renderFormCard()}</div>
+        <aside className="event-edit-list-col">
+          <ManageEventsList
+            events={eventsList.data}
+            isLoading={eventsList.isLoading}
+            isError={eventsList.isError}
+            currentEventId={eventId}
+          />
+        </aside>
+      </div>
     </div>
   );
 };

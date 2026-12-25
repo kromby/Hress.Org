@@ -254,6 +254,7 @@ function App() {
               <Route path="mission" element={<LegacyFrame />} />
               <Route path="events">
                 <Route path="new" element={<EventEdit />} />
+                <Route path=":id/edit" element={<EventEdit />} />
               </Route>
               <Route path="news">
                 <Route path="mine" element={<MyNews />} />

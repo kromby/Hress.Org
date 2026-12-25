@@ -1,8 +1,16 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import axios from "axios";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AuthContext } from "../../context/auth";
+import { EventDetail, EventItem } from "../../types/event";
 import EventEdit from "./eventEdit";
 
 jest.mock("axios");
@@ -18,7 +26,8 @@ const LoginProbe = () => {
   return <p data-testid="login-page">Login from: {from}</p>;
 };
 
-const renderCreatePage = ({
+const renderEventsRoute = ({
+  initialPath = "/events/new",
   token = "jwt-token",
   setAuthTokens = jest.fn(),
   queryClient = new QueryClient({
@@ -28,6 +37,7 @@ const renderCreatePage = ({
     },
   }),
 }: {
+  initialPath?: string;
   token?: string | null;
   setAuthTokens?: jest.Mock;
   queryClient?: QueryClient;
@@ -36,7 +46,7 @@ const renderCreatePage = ({
   queryClient,
   ...render(
     <QueryClientProvider client={queryClient}>
-      <MemoryRouter initialEntries={["/events/new"]}>
+      <MemoryRouter initialEntries={[initialPath]}>
         <AuthContext.Provider
           value={{
             authTokens: token ? { token } : undefined,
@@ -46,6 +56,7 @@ const renderCreatePage = ({
           <Routes>
             <Route path="/" element={<p>Front page</p>} />
             <Route path="/events/new" element={<EventEdit />} />
+            <Route path="/events/:id/edit" element={<EventEdit />} />
             <Route path="/login" element={<LoginProbe />} />
           </Routes>
         </AuthContext.Provider>
@@ -57,18 +68,20 @@ const renderCreatePage = ({
 describe("EventEdit (/events/new)", () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockedAxios.get.mockResolvedValue({ data: [] });
   });
 
   it("redirects logged-out users to login with state.from set to /events/new", async () => {
-    renderCreatePage({ token: null });
+    renderEventsRoute({ initialPath: "/events/new", token: null });
 
     expect(await screen.findByTestId("login-page")).toHaveTextContent(
       "Login from: /events/new"
     );
+    expect(mockedAxios.get).not.toHaveBeenCalled();
   });
 
   it("validates required name and date and clears errors when edited", async () => {
-    renderCreatePage();
+    renderEventsRoute();
 
     fireEvent.click(screen.getByRole("button", { name: "Vista" }));
 
@@ -114,10 +127,13 @@ describe("EventEdit (/events/new)", () => {
       },
     });
     const queryClient = new QueryClient({
-      defaultOptions: { mutations: { retry: false } },
+      defaultOptions: {
+        queries: { retry: false },
+        mutations: { retry: false },
+      },
     });
     const invalidateSpy = jest.spyOn(queryClient, "invalidateQueries");
-    renderCreatePage({ queryClient });
+    renderEventsRoute({ queryClient });
 
     expect(screen.getByLabelText("Sýna dögum áður")).toHaveValue("6");
     expect(screen.getByLabelText("Aðeins fyrir innskráða")).not.toBeChecked();
@@ -159,7 +175,7 @@ describe("EventEdit (/events/new)", () => {
         shownFrom: "2026-11-06T00:00:00",
       },
     });
-    renderCreatePage();
+    renderEventsRoute();
 
     fireEvent.change(screen.getByLabelText("Nafn"), {
       target: { value: "Harðhaus #250" },
@@ -210,7 +226,7 @@ describe("EventEdit (/events/new)", () => {
         resolvePost = resolve;
       })
     );
-    renderCreatePage();
+    renderEventsRoute();
 
     fireEvent.change(screen.getByLabelText("Nafn"), {
       target: { value: "Fyrri viðburður" },
@@ -233,7 +249,6 @@ describe("EventEdit (/events/new)", () => {
       screen.getByRole("button", { name: "Vista og skrá annan" })
     );
 
-    // Before the request resolves, nothing is cleared or confirmed yet.
     expect(screen.queryByText("Viðburður vistaður!")).not.toBeInTheDocument();
     expect(screen.getByLabelText("Nafn")).toHaveValue("Fyrri viðburður");
 
@@ -252,7 +267,7 @@ describe("EventEdit (/events/new)", () => {
     mockedAxios.post.mockRejectedValue({
       response: { status: 400, data: "Ógildur hlekkur." },
     });
-    renderCreatePage();
+    renderEventsRoute();
 
     fireEvent.change(screen.getByLabelText("Nafn"), {
       target: { value: "Hittingur" },
@@ -278,7 +293,7 @@ describe("EventEdit (/events/new)", () => {
 
   it("signs out on 401 when saving and never shows success", async () => {
     mockedAxios.post.mockRejectedValue({ response: { status: 401 } });
-    const { setAuthTokens } = renderCreatePage();
+    const { setAuthTokens } = renderEventsRoute();
 
     fireEvent.change(screen.getByLabelText("Nafn"), {
       target: { value: "Hittingur" },
@@ -306,7 +321,7 @@ describe("EventEdit (/events/new)", () => {
         resolvePost = resolve;
       })
     );
-    renderCreatePage();
+    renderEventsRoute();
 
     fireEvent.change(screen.getByLabelText("Nafn"), {
       target: { value: "Tvísmellur" },
@@ -326,5 +341,351 @@ describe("EventEdit (/events/new)", () => {
     resolvePost?.({ data: { id: 99, name: "Tvísmellur" } });
     expect(await screen.findByText("Front page")).toBeInTheDocument();
     expect(mockedAxios.post).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows all upcoming events (including not yet shown) beside the create form with edit links", async () => {
+    const upcoming: EventItem[] = [
+      {
+        id: 10,
+        name: "Næsti fundur",
+        date: "2026-11-20T20:00:00",
+        startTimeString: "20:00",
+        isPublic: true,
+      },
+      {
+        id: 20,
+        name: "Árshátíð (ekki enn á forsíðu)",
+        date: "2027-02-14T19:00:00",
+        startTimeString: "19:00",
+      },
+    ];
+    mockedAxios.get.mockResolvedValue({ data: upcoming });
+
+    renderEventsRoute({ initialPath: "/events/new" });
+
+    const list = await screen.findByTestId("manage-events-list");
+    expect(
+      await within(list).findByText("Árshátíð (ekki enn á forsíðu)")
+    ).toBeInTheDocument();
+    expect(mockedAxios.get).toHaveBeenCalledWith(
+      "http://localhost:7072/api/events?includeNotShown=true",
+      { headers: { "X-Custom-Authorization": "token jwt-token" } }
+    );
+
+    const editLink = within(list).getByRole("link", {
+      name: "Breyta Árshátíð (ekki enn á forsíðu)",
+    });
+    expect(editLink).toHaveAttribute("href", "/events/20/edit");
+  });
+});
+
+describe("EventEdit (/events/:id/edit)", () => {
+  const event10: EventDetail = {
+    id: 10,
+    name: "Gamall viðburður",
+    description: "Upprunaleg lýsing",
+    location: "Salur A",
+    link: "/hardhead/250",
+    date: "2026-03-31T20:00:00",
+    startTimeString: "20:00",
+    // Omitted isPublic means private.
+    shownFrom: "2026-03-25T00:00:00",
+    insertedBy: 2630,
+  };
+
+  const event20: EventDetail = {
+    id: 20,
+    name: "Seinni viðburður",
+    description: "Önnur lýsing",
+    location: "Salur B",
+    link: "https://example.com/party",
+    date: "2026-11-20T00:00:00",
+    isPublic: true,
+    // 180+ days before -> clamped to 90.
+    shownFrom: "2026-05-01T00:00:00",
+    insertedBy: 2630,
+  };
+
+  const upcomingList: EventItem[] = [
+    {
+      id: 10,
+      name: "Gamall viðburður",
+      date: "2026-03-31T20:00:00",
+      startTimeString: "20:00",
+    },
+    {
+      id: 20,
+      name: "Seinni viðburður",
+      date: "2026-11-20T00:00:00",
+      isPublic: true,
+    },
+  ];
+
+  const mockByUrl = (
+    overrides: Record<string, () => Promise<unknown>> = {}
+  ) => {
+    mockedAxios.get.mockImplementation((url: string) => {
+      if (url in overrides) {
+        return overrides[url]() as Promise<never>;
+      }
+      if (url.endsWith("/api/events?includeNotShown=true")) {
+        return Promise.resolve({ data: upcomingList });
+      }
+      if (url.endsWith("/api/events/10")) {
+        return Promise.resolve({ data: event10 });
+      }
+      if (url.endsWith("/api/events/20")) {
+        return Promise.resolve({ data: event20 });
+      }
+      return Promise.reject({ response: { status: 404 } });
+    });
+  };
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockByUrl();
+  });
+
+  it("redirects logged-out users to login with state.from pointing back to the same event", async () => {
+    renderEventsRoute({ initialPath: "/events/10/edit", token: null });
+
+    expect(await screen.findByTestId("login-page")).toHaveTextContent(
+      "Login from: /events/10/edit"
+    );
+    expect(mockedAxios.get).not.toHaveBeenCalled();
+  });
+
+  it("prefills all fields from GET /api/events/{id}, hides 'Vista og skrá annan', and saves via PUT", async () => {
+    mockedAxios.put.mockResolvedValue({
+      data: { ...event10, name: "Breytt heiti", isPublic: true },
+    });
+    const queryClient = new QueryClient({
+      defaultOptions: {
+        queries: { retry: false },
+        mutations: { retry: false },
+      },
+    });
+    const invalidateSpy = jest.spyOn(queryClient, "invalidateQueries");
+
+    renderEventsRoute({ initialPath: "/events/10/edit", queryClient });
+
+    expect(await screen.findByLabelText("Nafn")).toHaveValue(
+      "Gamall viðburður"
+    );
+    expect(screen.getByLabelText("Lýsing")).toHaveValue("Upprunaleg lýsing");
+    expect(screen.getByLabelText("Staðsetning")).toHaveValue("Salur A");
+    expect(screen.getByLabelText("Hlekkur")).toHaveValue("/hardhead/250");
+    expect(screen.getByLabelText("Dagsetning")).toHaveValue("31.03.2026");
+    expect(screen.getByLabelText("Klukkan (valfrjálst)")).toHaveValue("20:00");
+    expect(screen.getByLabelText("Sýna dögum áður")).toHaveValue("6");
+    expect(screen.getByLabelText("Aðeins fyrir innskráða")).toBeChecked();
+    expect(
+      screen.queryByRole("button", { name: "Vista og skrá annan" })
+    ).not.toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText("Nafn"), {
+      target: { value: "Breytt heiti" },
+    });
+    fireEvent.click(screen.getByLabelText("Aðeins fyrir innskráða"));
+    fireEvent.click(screen.getByRole("button", { name: "Vista breytingar" }));
+
+    await waitFor(() =>
+      expect(mockedAxios.put).toHaveBeenCalledWith(
+        "http://localhost:7072/api/events/10",
+        {
+          name: "Breytt heiti",
+          description: "Upprunaleg lýsing",
+          location: "Salur A",
+          link: "/hardhead/250",
+          date: "2026-03-31T20:00:00",
+          daysShownBefore: 6,
+          isPublic: true,
+        },
+        { headers: { "X-Custom-Authorization": "token jwt-token" } }
+      )
+    );
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ["events"] });
+    expect(await screen.findByText("Front page")).toBeInTheDocument();
+  });
+
+  it("clamps old events whose shownFrom is outside 1-90 days and leaves midnight time empty", async () => {
+    renderEventsRoute({ initialPath: "/events/20/edit" });
+
+    expect(await screen.findByLabelText("Nafn")).toHaveValue(
+      "Seinni viðburður"
+    );
+    expect(screen.getByLabelText("Dagsetning")).toHaveValue("20.11.2026");
+    expect(screen.getByLabelText("Klukkan (valfrjálst)")).toHaveValue("");
+    expect(screen.getByLabelText("Sýna dögum áður")).toHaveValue("90");
+    expect(screen.getByLabelText("Aðeins fyrir innskráða")).not.toBeChecked();
+  });
+
+  it("loads the new event cleanly when switching from one event to another in the list", async () => {
+    renderEventsRoute({ initialPath: "/events/10/edit" });
+
+    expect(await screen.findByLabelText("Nafn")).toHaveValue(
+      "Gamall viðburður"
+    );
+    fireEvent.change(screen.getByLabelText("Nafn"), {
+      target: { value: "Óvistaðar breytingar" },
+    });
+
+    const list = screen.getByTestId("manage-events-list");
+    fireEvent.click(
+      within(list).getByRole("link", { name: "Breyta Seinni viðburður" })
+    );
+
+    expect(await screen.findByLabelText("Nafn")).toHaveValue(
+      "Seinni viðburður"
+    );
+    expect(screen.getByLabelText("Lýsing")).toHaveValue("Önnur lýsing");
+    expect(screen.getByLabelText("Staðsetning")).toHaveValue("Salur B");
+    expect(screen.getByLabelText("Klukkan (valfrjálst)")).toHaveValue("");
+    expect(screen.getByLabelText("Sýna dögum áður")).toHaveValue("90");
+    expect(screen.getByLabelText("Aðeins fyrir innskráða")).not.toBeChecked();
+  });
+
+  it("ignores a late response from the previous event after switching to another event", async () => {
+    let resolveEvent10: ((value: unknown) => void) | undefined;
+    mockByUrl({
+      "http://localhost:7072/api/events/10": () =>
+        new Promise((resolve) => {
+          resolveEvent10 = resolve;
+        }),
+    });
+
+    renderEventsRoute({ initialPath: "/events/10/edit" });
+
+    expect(await screen.findByText("Sæki viðburð...")).toBeInTheDocument();
+    const list = screen.getByTestId("manage-events-list");
+    const link20 = await within(list).findByRole("link", {
+      name: "Breyta Seinni viðburður",
+    });
+    fireEvent.click(link20);
+
+    expect(await screen.findByLabelText("Nafn")).toHaveValue(
+      "Seinni viðburður"
+    );
+
+    // Now the earlier event 10 request resolves late; it must not overwrite event 20.
+    await act(async () => {
+      resolveEvent10?.({ data: event10 });
+    });
+
+    expect(screen.getByLabelText("Nafn")).toHaveValue("Seinni viðburður");
+    expect(screen.getByLabelText("Staðsetning")).toHaveValue("Salur B");
+  });
+
+  it("does not overwrite what the user is typing when a background refetch occurs", async () => {
+    let fetchCount = 0;
+    mockByUrl({
+      "http://localhost:7072/api/events/10": () => {
+        fetchCount += 1;
+        return Promise.resolve({
+          data: {
+            ...event10,
+            name: fetchCount === 1 ? "Gamall viðburður" : "Endursótt nafn",
+          },
+        });
+      },
+    });
+    const queryClient = new QueryClient({
+      defaultOptions: {
+        queries: { retry: false },
+        mutations: { retry: false },
+      },
+    });
+
+    renderEventsRoute({ initialPath: "/events/10/edit", queryClient });
+
+    expect(await screen.findByLabelText("Nafn")).toHaveValue(
+      "Gamall viðburður"
+    );
+    fireEvent.change(screen.getByLabelText("Nafn"), {
+      target: { value: "Það sem ég er að skrifa" },
+    });
+
+    await act(async () => {
+      await queryClient.refetchQueries({
+        queryKey: ["events", "detail", 10, "jwt-token"],
+      });
+    });
+
+    expect(fetchCount).toBeGreaterThanOrEqual(2);
+    expect(screen.getByLabelText("Nafn")).toHaveValue(
+      "Það sem ég er að skrifa"
+    );
+  });
+
+  it("shows a message instead of an empty form for an unknown id (404)", async () => {
+    renderEventsRoute({ initialPath: "/events/9999/edit" });
+
+    expect(
+      await screen.findByText("Viðburður fannst ekki.")
+    ).toBeInTheDocument();
+    expect(screen.queryByLabelText("Nafn")).not.toBeInTheDocument();
+  });
+
+  it("shows a message instead of an empty form for non-numeric or invalid ids without fetching", async () => {
+    renderEventsRoute({ initialPath: "/events/abc/edit" });
+
+    expect(
+      await screen.findByText("Viðburður fannst ekki.")
+    ).toBeInTheDocument();
+    expect(screen.queryByLabelText("Nafn")).not.toBeInTheDocument();
+    expect(mockedAxios.get).not.toHaveBeenCalledWith(
+      expect.stringContaining("/api/events/abc"),
+      expect.anything()
+    );
+  });
+
+  it("signs out on 401 when loading an event and returns to the same event after login", async () => {
+    mockByUrl({
+      "http://localhost:7072/api/events/10": () =>
+        Promise.reject({ response: { status: 401 } }),
+    });
+    const { setAuthTokens } = renderEventsRoute({
+      initialPath: "/events/10/edit",
+    });
+
+    expect(await screen.findByTestId("login-page")).toHaveTextContent(
+      "Login from: /events/10/edit"
+    );
+    expect(setAuthTokens).toHaveBeenCalledTimes(1);
+    expect(setAuthTokens).toHaveBeenCalledWith();
+  });
+
+  it("signs out on 401 when saving edits and keeps typed input on non-401 failures", async () => {
+    mockedAxios.put
+      .mockRejectedValueOnce({
+        response: { status: 400, data: "Dagsetning er ógild." },
+      })
+      .mockRejectedValueOnce({ response: { status: 401 } });
+    const { setAuthTokens } = renderEventsRoute({
+      initialPath: "/events/10/edit",
+    });
+
+    expect(await screen.findByLabelText("Nafn")).toHaveValue(
+      "Gamall viðburður"
+    );
+    fireEvent.change(screen.getByLabelText("Nafn"), {
+      target: { value: "Uppfært nafn" },
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Vista breytingar" }));
+    expect(
+      await screen.findByText(
+        "Ekki tókst að vista viðburð: Dagsetning er ógild."
+      )
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText("Nafn")).toHaveValue("Uppfært nafn");
+    expect(setAuthTokens).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Vista breytingar" }));
+    expect(await screen.findByTestId("login-page")).toHaveTextContent(
+      "Login from: /events/10/edit"
+    );
+    expect(setAuthTokens).toHaveBeenCalledTimes(1);
+    expect(setAuthTokens).toHaveBeenCalledWith();
   });
 });

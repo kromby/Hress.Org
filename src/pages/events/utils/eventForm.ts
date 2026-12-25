@@ -1,6 +1,7 @@
-import { SaveEventRequest } from "../../../types/event";
+import { EventDetail, EventItem, SaveEventRequest } from "../../../types/event";
 import { toValidDate } from "../../../utils/validDate";
 import { toWallClockString } from "../../../utils/wallClock";
+import { parseWallClockDate } from "./eventDisplay";
 
 export const EVENT_NAME_MAX_LENGTH = 42;
 export const EVENT_DESCRIPTION_MAX_LENGTH = 100;
@@ -10,10 +11,37 @@ export const MAX_DAYS_SHOWN_BEFORE = 90;
 export const DEFAULT_DAYS_SHOWN_BEFORE = 6;
 export const MIN_EVENT_YEAR = 2000;
 
+const MS_PER_DAY = 86_400_000;
+const POSITIVE_INT_RE = /^\d+$/;
+const TIME_RE = /^([01]\d|2[0-3]):([0-5]\d)$/;
+const LOOSE_TIME_RE = /^(\d{1,2}):(\d{2})$/;
+
+const pad = (value: number) => String(value).padStart(2, "0");
+
 export const DAYS_SHOWN_OPTIONS: number[] = Array.from(
   { length: MAX_DAYS_SHOWN_BEFORE - MIN_DAYS_SHOWN_BEFORE + 1 },
   (_, index) => MIN_DAYS_SHOWN_BEFORE + index
 );
+
+export interface ParsedEventRoute {
+  isEdit: boolean;
+  eventId?: number;
+  isInvalid: boolean;
+}
+
+export const parseEventId = (rawId: string | undefined): ParsedEventRoute => {
+  if (rawId === undefined) {
+    return { isEdit: false, isInvalid: false };
+  }
+  if (!POSITIVE_INT_RE.test(rawId)) {
+    return { isEdit: true, isInvalid: true };
+  }
+  const parsed = Number(rawId);
+  if (!Number.isSafeInteger(parsed) || parsed <= 0) {
+    return { isEdit: true, isInvalid: true };
+  }
+  return { isEdit: true, eventId: parsed, isInvalid: false };
+};
 
 export interface EventFormValues {
   name: string;
@@ -46,8 +74,6 @@ export const createEmptyEventFormValues = (): EventFormValues => ({
   isPrivate: false,
 });
 
-const TIME_RE = /^([01]\d|2[0-3]):([0-5]\d)$/;
-
 export const isValidTimeInput = (value: string): boolean => {
   const trimmed = value.trim();
   return trimmed === "" || TIME_RE.test(trimmed);
@@ -66,6 +92,91 @@ export const combineWallClockDate = (date: Date, time: string): string => {
   }
   return `${datePart}T${match[1]}:${match[2]}:00`;
 };
+
+/**
+ * Parses a wall-clock date string into a local Date at midnight for DatePicker,
+ * preserving the exact calendar day regardless of the browser's time zone.
+ */
+export const parseWallClockToLocalDate = (
+  value?: string | null
+): Date | null => {
+  if (!value) {
+    return null;
+  }
+  const parsed = parseWallClockDate(value);
+  if (!parsed) {
+    return null;
+  }
+  return new Date(parsed.year, parsed.month - 1, parsed.day);
+};
+
+export const extractEventTime = (
+  event: Pick<EventItem, "date" | "startTimeString">
+): string => {
+  const parsed = parseWallClockDate(event.date);
+  if (parsed && (parsed.hour !== 0 || parsed.minute !== 0)) {
+    return `${pad(parsed.hour)}:${pad(parsed.minute)}`;
+  }
+
+  const explicit = event.startTimeString?.trim();
+  if (!explicit || explicit === "00:00") {
+    return "";
+  }
+  const match = LOOSE_TIME_RE.exec(explicit);
+  if (!match) {
+    return "";
+  }
+  const hour = Number(match[1]);
+  const minute = Number(match[2]);
+  if (hour > 23 || minute > 59 || (hour === 0 && minute === 0)) {
+    return "";
+  }
+  return `${pad(hour)}:${pad(minute)}`;
+};
+
+/**
+ * Computes how many calendar days before the event it starts being shown, using
+ * UTC midnights so daylight saving transitions in the browser's zone never skew
+ * the result. Clamped to 1-90; falls back to 6 when shownFrom is missing.
+ */
+export const computeDaysShownBefore = (
+  eventDateStr: string,
+  shownFromStr?: string | null
+): number => {
+  const eventParts = parseWallClockDate(eventDateStr);
+  const shownParts = shownFromStr ? parseWallClockDate(shownFromStr) : null;
+  if (!eventParts || !shownParts) {
+    return DEFAULT_DAYS_SHOWN_BEFORE;
+  }
+
+  const eventUtcDay = Date.UTC(
+    eventParts.year,
+    eventParts.month - 1,
+    eventParts.day
+  );
+  const shownUtcDay = Date.UTC(
+    shownParts.year,
+    shownParts.month - 1,
+    shownParts.day
+  );
+  const diffDays = Math.round((eventUtcDay - shownUtcDay) / MS_PER_DAY);
+  return Math.min(
+    MAX_DAYS_SHOWN_BEFORE,
+    Math.max(MIN_DAYS_SHOWN_BEFORE, diffDays)
+  );
+};
+
+export const eventToFormValues = (event: EventDetail): EventFormValues => ({
+  name: event.name ?? "",
+  description: event.description ?? "",
+  location: event.location ?? "",
+  link: event.link ?? "",
+  date: parseWallClockToLocalDate(event.date),
+  time: extractEventTime(event),
+  daysShownBefore: computeDaysShownBefore(event.date, event.shownFrom),
+  // The API omits false values, so a missing isPublic means private (not public).
+  isPrivate: event.isPublic !== true,
+});
 
 const validateTextFields = (
   values: EventFormValues,

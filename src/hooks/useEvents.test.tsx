@@ -128,6 +128,16 @@ describe("useEvents", () => {
     expect(client.getQueryData(eventsQueryKey(false, "jwt-1"))).toBeUndefined();
   });
 
+  it("does not fetch when enabled is false", () => {
+    const { wrapper } = createSetup("secret-jwt");
+
+    renderHook(() => useEvents({ includeNotShown: true, enabled: false }), {
+      wrapper,
+    });
+
+    expect(mockedAxios.get).not.toHaveBeenCalled();
+  });
+
   it("clearEventsCache removes cached event queries", () => {
     const client = new QueryClient();
     client.setQueryData(eventsQueryKey(false, "jwt-1"), [privateEvent]);
