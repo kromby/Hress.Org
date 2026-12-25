@@ -45,7 +45,7 @@ string key = config["Ez.Hress.Shared.Authentication.Key"];
 string issuer = config["Ez.Hress.Shared.Authentication.Issuer"];
 string audience = config["Ez.Hress.Shared.Authentication.Audience"];
 string salt = config["Ez.Hress.Shared.Authentication.Salt"];
-string authServiceKey = config["Ez.Hress.Shared.Authentication.AuthServiceKey"];
+string? authServiceKey = config["Ez.Hress.Shared.Authentication.AuthServiceKey"];
 
 IConfigurationDataAccess configurationDataAccess = new ConfigurationSqlAccess(dbConnectionInfo);
 config = new ConfigurationBuilder()

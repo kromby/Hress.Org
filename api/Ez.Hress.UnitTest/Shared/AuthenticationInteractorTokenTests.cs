@@ -5,19 +5,21 @@ using Microsoft.IdentityModel.Tokens;
 using Moq;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
+using System.Security.Cryptography;
 using System.Text;
 
 namespace Ez.Hress.UnitTest.Shared;
 
 public class AuthenticationInteractorTokenTests
 {
-    private const string OwnKey = "own-key-own-key-own-key-own-key-own-key-1234";
-    private const string AuthServiceKey = "auth-service-key-auth-service-key-auth-1234";
-    private const string UnknownKey = "unknown-key-unknown-key-unknown-key-123456";
+    private static readonly string OwnKey = NewKey();
+    private static readonly string AuthServiceKey = NewKey();
+    private static readonly string UnknownKey = NewKey();
+
+    public static TheoryData<string> AcceptedKeys => new() { OwnKey, AuthServiceKey };
 
     [Theory]
-    [InlineData(OwnKey)]
-    [InlineData(AuthServiceKey)]
+    [MemberData(nameof(AcceptedKeys))]
     public void GetUserIdFromToken_KeyIsAccepted(string signingKey)
     {
         var result = CreateInteractor(AuthServiceKey).GetUserIdFromToken("token", CreateToken(signingKey));
@@ -45,8 +47,7 @@ public class AuthenticationInteractorTokenTests
     }
 
     [Theory]
-    [InlineData(OwnKey)]
-    [InlineData(AuthServiceKey)]
+    [MemberData(nameof(AcceptedKeys))]
     public void GetUserIdFromToken_WrongIssuerAudienceOrExpired_IsRefused(string signingKey)
     {
         var interactor = CreateInteractor(AuthServiceKey);
@@ -66,6 +67,8 @@ public class AuthenticationInteractorTokenTests
 
         Assert.True(CreateInteractor(null).GetUserIdFromToken("token", token).Item1);
     }
+
+    private static string NewKey() => RandomNumberGenerator.GetHexString(64);
 
     private static void AssertRefused(AuthenticationInteractor interactor, string token)
     {
