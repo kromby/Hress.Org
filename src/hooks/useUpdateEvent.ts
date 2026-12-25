@@ -2,6 +2,7 @@ import axios from "axios";
 import config from "react-global-configuration";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "../context/auth";
+import { eventDetailQueryKey } from "./useEvent";
 import { EventDetail, SaveEventRequest } from "../types/event";
 
 export const useUpdateEvent = (id: number | undefined) => {
@@ -16,7 +17,12 @@ export const useUpdateEvent = (id: number | undefined) => {
       });
       return response.data;
     },
-    onSuccess: () => {
+    onSuccess: (saved) => {
+      // Opening the event again right away must not show it as it was before.
+      queryClient.setQueryData(
+        eventDetailQueryKey(id, authTokens?.token || null),
+        saved
+      );
       queryClient.invalidateQueries({ queryKey: ["events"] });
     },
   });

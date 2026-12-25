@@ -14,7 +14,7 @@ export const MIN_EVENT_YEAR = 2000;
 const MS_PER_DAY = 86_400_000;
 const POSITIVE_INT_RE = /^\d+$/;
 const TIME_RE = /^([01]\d|2[0-3]):([0-5]\d)$/;
-const LOOSE_TIME_RE = /^(\d{1,2}):(\d{2})$/;
+const TYPED_DATE_RE = /^(\d{1,2})\.(\d{1,2})\.(\d{4})$/;
 
 const pad = (value: number) => String(value).padStart(2, "0");
 
@@ -110,28 +110,27 @@ export const parseWallClockToLocalDate = (
   return new Date(parsed.year, parsed.month - 1, parsed.day);
 };
 
-export const extractEventTime = (
-  event: Pick<EventItem, "date" | "startTimeString">
-): string => {
+/**
+ * Reads a date typed as day.month.year, such as "5.12.2026". Anything else, such as "31.11.2026"
+ * or "05/12/2026", gives null rather than a guess.
+ */
+export const parseTypedDate = (text: string): Date | null => {
+  const match = TYPED_DATE_RE.exec(text.trim());
+  if (!match) {
+    return null;
+  }
+  return parseWallClockToLocalDate(
+    `${match[3]}-${pad(Number(match[2]))}-${pad(Number(match[1]))}`
+  );
+};
+
+export const extractEventTime = (event: Pick<EventItem, "date">): string => {
   const parsed = parseWallClockDate(event.date);
   if (parsed && (parsed.hour !== 0 || parsed.minute !== 0)) {
     return `${pad(parsed.hour)}:${pad(parsed.minute)}`;
   }
 
-  const explicit = event.startTimeString?.trim();
-  if (!explicit || explicit === "00:00") {
-    return "";
-  }
-  const match = LOOSE_TIME_RE.exec(explicit);
-  if (!match) {
-    return "";
-  }
-  const hour = Number(match[1]);
-  const minute = Number(match[2]);
-  if (hour > 23 || minute > 59 || (hour === 0 && minute === 0)) {
-    return "";
-  }
-  return `${pad(hour)}:${pad(minute)}`;
+  return "";
 };
 
 /**
@@ -204,7 +203,7 @@ const validateScheduleFields = (
 ): void => {
   const validDate = toValidDate(values.date);
   if (!validDate) {
-    errors.date = "Dagsetning vantar.";
+    errors.date = "Dagsetning vantar eða er ekki gild.";
   } else if (validDate.getFullYear() < MIN_EVENT_YEAR) {
     errors.date = `Ártal má ekki vera fyrir ${MIN_EVENT_YEAR}.`;
   }
@@ -246,7 +245,6 @@ export const buildSaveEventRequest = (
 });
 
 interface HttpErrorShape {
-  message?: string;
   response?: {
     status?: number;
     data?: unknown;
@@ -261,22 +259,12 @@ export const getEventErrorMessage = (error: unknown): string => {
   const status = httpError?.response?.status;
   const data = httpError?.response?.data;
 
-  if (typeof data === "string" && data.trim()) {
+  // The API explains a rejected request in plain text.
+  if (status === 400 && typeof data === "string" && data.trim()) {
     return data.trim();
-  }
-  if (
-    typeof data === "object" &&
-    data !== null &&
-    "error" in data &&
-    typeof (data as { error?: unknown }).error === "string"
-  ) {
-    return (data as { error: string }).error;
   }
   if (status === 404) {
     return "Viðburður fannst ekki.";
   }
-  if (status === 403) {
-    return "Þú hefur ekki heimild til að breyta þessum viðburði.";
-  }
-  return httpError?.message || "Óþekkt villa";
+  return "Óvænt villa kom upp. Reyndu aftur.";
 };

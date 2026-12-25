@@ -4,6 +4,7 @@ import axios from "axios";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AuthContext } from "../context/auth";
 import { EventDetail, SaveEventRequest } from "../types/event";
+import { eventDetailQueryKey } from "./useEvent";
 import { useUpdateEvent } from "./useUpdateEvent";
 
 jest.mock("axios");
@@ -69,6 +70,9 @@ describe("useUpdateEvent", () => {
       "http://localhost:7072/api/events/42",
       sampleRequest,
       { headers: { "X-Custom-Authorization": "token jwt-456" } }
+    );
+    expect(client.getQueryData(eventDetailQueryKey(42, "jwt-456"))).toEqual(
+      sampleResponse
     );
     await waitFor(() =>
       expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ["events"] })

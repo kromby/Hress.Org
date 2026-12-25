@@ -7,7 +7,13 @@ import {
   within,
 } from "@testing-library/react";
 import axios from "axios";
-import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
+import {
+  Link,
+  MemoryRouter,
+  Route,
+  Routes,
+  useLocation,
+} from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AuthContext } from "../../context/auth";
 import { EventDetail, EventItem } from "../../types/event";
@@ -53,7 +59,9 @@ const renderEventsRoute = ({
             setAuthTokens,
           }}
         >
+          <Link to="/other">Leave</Link>
           <Routes>
+            <Route path="/other" element={<p>Other page</p>} />
             <Route path="/" element={<p>Front page</p>} />
             <Route path="/events/new" element={<EventEdit />} />
             <Route path="/events/:id/edit" element={<EventEdit />} />
@@ -86,7 +94,7 @@ describe("EventEdit (/events/new)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Vista" }));
 
     const nameError = await screen.findByText("Nafn vantar.");
-    const dateError = screen.getByText("Dagsetning vantar.");
+    const dateError = screen.getByText("Dagsetning vantar eða er ekki gild.");
     expect(screen.getByLabelText("Nafn")).toHaveAttribute(
       "aria-invalid",
       "true"
@@ -113,7 +121,9 @@ describe("EventEdit (/events/new)", () => {
     });
 
     expect(screen.queryByText("Nafn vantar.")).not.toBeInTheDocument();
-    expect(screen.queryByText("Dagsetning vantar.")).not.toBeInTheDocument();
+    expect(
+      screen.queryByText("Dagsetning vantar eða er ekki gild.")
+    ).not.toBeInTheDocument();
   });
 
   it("defaults daysShownBefore to 6 and public to true, and sends 00:00 when time is omitted", async () => {
@@ -331,11 +341,14 @@ describe("EventEdit (/events/new)", () => {
     });
 
     const saveButton = screen.getByRole("button", { name: "Vista" });
-    fireEvent.click(saveButton);
-    fireEvent.click(saveButton);
-    fireEvent.click(
-      screen.getByRole("button", { name: "Vista og skrá annan" })
-    );
+    const saveAnother = screen.getByRole("button", {
+      name: "Vista og skrá annan",
+    });
+    // In one act, so the buttons aren't disabled yet at the second click.
+    act(() => {
+      saveButton.click();
+      saveAnother.click();
+    });
 
     await waitFor(() => expect(mockedAxios.post).toHaveBeenCalledTimes(1));
     resolvePost?.({ data: { id: 99, name: "Tvísmellur" } });
@@ -518,6 +531,97 @@ describe("EventEdit (/events/:id/edit)", () => {
     expect(screen.getByLabelText("Klukkan (valfrjálst)")).toHaveValue("");
     expect(screen.getByLabelText("Sýna dögum áður")).toHaveValue("90");
     expect(screen.getByLabelText("Aðeins fyrir innskráða")).not.toBeChecked();
+  });
+
+  it("saves the typed day, and refuses a date it can't read instead of keeping the old one", async () => {
+    mockedAxios.put.mockResolvedValue({ data: event10 });
+    renderEventsRoute({ initialPath: "/events/10/edit" });
+    const dateInput = await screen.findByLabelText("Dagsetning");
+
+    for (const unreadable of ["31.11.2026", "05/12/2026", "2026-11-20"]) {
+      fireEvent.change(dateInput, { target: { value: unreadable } });
+      fireEvent.click(screen.getByRole("button", { name: "Vista breytingar" }));
+      expect(
+        screen.getByText("Dagsetning vantar eða er ekki gild.")
+      ).toBeInTheDocument();
+    }
+    expect(mockedAxios.put).not.toHaveBeenCalled();
+
+    fireEvent.change(dateInput, { target: { value: "5.12.2026" } });
+    fireEvent.click(screen.getByRole("button", { name: "Vista breytingar" }));
+
+    expect(await screen.findByText("Front page")).toBeInTheDocument();
+    expect(mockedAxios.put.mock.calls[0][1]).toMatchObject({
+      date: "2026-12-05T20:00:00",
+    });
+  });
+
+  it("refuses a half-filled time instead of saving no time", async () => {
+    renderEventsRoute({ initialPath: "/events/10/edit" });
+    const timeInput = await screen.findByLabelText("Klukkan (valfrjálst)");
+
+    // Browsers give "20:--" the value "" and flag it as bad input.
+    fireEvent.change(timeInput, { target: { value: "" } });
+    Object.defineProperty(timeInput, "validity", {
+      value: { badInput: true },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Vista breytingar" }));
+
+    expect(
+      screen.getByText("Tímasetningin er ekki fyllt út að fullu.")
+    ).toBeInTheDocument();
+    expect(mockedAxios.put).not.toHaveBeenCalled();
+  });
+
+  it("locks the form and the links to other events while saving", async () => {
+    let rejectPut: ((reason: unknown) => void) | undefined;
+    mockedAxios.put.mockReturnValue(
+      new Promise((_, reject) => {
+        rejectPut = reject;
+      })
+    );
+    renderEventsRoute({ initialPath: "/events/10/edit" });
+    await screen.findByLabelText("Nafn");
+    await screen.findByRole("link", { name: "Breyta Seinni viðburður" });
+
+    fireEvent.click(screen.getByRole("button", { name: "Vista breytingar" }));
+
+    await waitFor(() => expect(screen.getByLabelText("Nafn")).toBeDisabled());
+    expect(screen.getByLabelText("Dagsetning")).toBeDisabled();
+    expect(
+      screen.queryByRole("link", { name: "Breyta Seinni viðburður" })
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "Nýr viðburður" })
+    ).not.toBeInTheDocument();
+
+    await act(async () => rejectPut?.(new Error("Network Error")));
+
+    expect(screen.getByLabelText("Nafn")).toBeEnabled();
+    expect(
+      screen.getByRole("link", { name: "Breyta Seinni viðburður" })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/Óvænt villa kom upp. Reyndu aftur./)
+    ).toBeInTheDocument();
+  });
+
+  it("doesn't go to the front page when the user has left before the save finishes", async () => {
+    let resolvePut: ((value: unknown) => void) | undefined;
+    mockedAxios.put.mockReturnValue(
+      new Promise((resolve) => {
+        resolvePut = resolve;
+      })
+    );
+    renderEventsRoute({ initialPath: "/events/10/edit" });
+    await screen.findByLabelText("Nafn");
+    fireEvent.click(screen.getByRole("button", { name: "Vista breytingar" }));
+    await waitFor(() => expect(mockedAxios.put).toHaveBeenCalledTimes(1));
+
+    fireEvent.click(screen.getByRole("link", { name: "Leave" }));
+    await act(async () => resolvePut?.({ data: event10 }));
+
+    expect(screen.getByText("Other page")).toBeInTheDocument();
   });
 
   it("loads the new event cleanly when switching from one event to another in the list", async () => {

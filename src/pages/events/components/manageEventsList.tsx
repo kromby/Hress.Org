@@ -10,6 +10,8 @@ export interface ManageEventsListProps {
   isLoading: boolean;
   isError: boolean;
   currentEventId?: number;
+  /** Hides the links to other events, so that leaving can't hide whether the save worked. */
+  isSaving?: boolean;
   now?: Date;
 }
 
@@ -18,6 +20,7 @@ const ManageEventsList = ({
   isLoading,
   isError,
   currentEventId,
+  isSaving = false,
   now,
 }: ManageEventsListProps) => {
   const validEvents = (events ?? []).filter(
@@ -44,20 +47,26 @@ const ManageEventsList = ({
       <EventList
         events={validEvents}
         now={now}
-        renderEventAction={(event) => (
-          <Link
-            to={`/events/${event.id}/edit`}
-            aria-label={`Breyta ${event.name}`}
-            aria-current={event.id === currentEventId ? "page" : undefined}
-            className={
-              event.id === currentEventId
-                ? "event-edit-list-link event-edit-list-link--active"
-                : "event-edit-list-link"
-            }
-          >
-            Breyta
-          </Link>
-        )}
+        renderEventAction={
+          isSaving
+            ? undefined
+            : (event) => (
+                <Link
+                  to={`/events/${event.id}/edit`}
+                  aria-label={`Breyta ${event.name}`}
+                  aria-current={
+                    event.id === currentEventId ? "page" : undefined
+                  }
+                  className={
+                    event.id === currentEventId
+                      ? "event-edit-list-link event-edit-list-link--active"
+                      : "event-edit-list-link"
+                  }
+                >
+                  Breyta
+                </Link>
+              )
+        }
       />
     );
   };
@@ -70,7 +79,7 @@ const ManageEventsList = ({
       <header>
         <div className="event-edit-list-header">
           <h3>Á döfinni</h3>
-          {currentEventId !== undefined ? (
+          {currentEventId !== undefined && !isSaving ? (
             <Link to="/events/new" className="event-edit-new-link">
               Nýr viðburður
             </Link>

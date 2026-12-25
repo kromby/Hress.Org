@@ -150,6 +150,7 @@ const EventEdit = () => {
             isLoading={eventsList.isLoading}
             isError={eventsList.isError}
             currentEventId={eventId}
+            isSaving={createEvent.isPending || updateEvent.isPending}
           />
         </aside>
       </div>

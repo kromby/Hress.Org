@@ -9,6 +9,7 @@ import {
   hasEventFormErrors,
   isUnauthorizedError,
   parseEventId,
+  parseTypedDate,
   parseWallClockToLocalDate,
   validateEventForm,
 } from "./eventForm";
@@ -72,14 +73,7 @@ describe("eventForm utilities", () => {
     expect(extractEventTime({ date: "2026-11-20T00:00:00" })).toBe("");
     expect(
       extractEventTime({
-        date: "2026-11-20T00:00:00",
-        startTimeString: "00:00",
-      })
-    ).toBe("");
-    expect(
-      extractEventTime({
         date: "2026-11-20T20:00:00",
-        startTimeString: "20:00",
       })
     ).toBe("20:00");
     expect(
@@ -87,12 +81,14 @@ describe("eventForm utilities", () => {
         date: "2026-11-20T09:05:00",
       })
     ).toBe("09:05");
-    expect(
-      extractEventTime({
-        date: "2026-11-20T00:00:00",
-        startTimeString: "9:05",
-      })
-    ).toBe("09:05");
+  });
+
+  it("reads typed dates as day.month.year and never guesses", () => {
+    expect(parseTypedDate("5.12.2026")).toEqual(new Date(2026, 11, 5));
+    expect(parseTypedDate(" 05.12.2026 ")).toEqual(new Date(2026, 11, 5));
+    ["31.11.2026", "05/12/2026", "2026-11-20", "5.12", "5.12.26", ""].forEach(
+      (text) => expect(parseTypedDate(text)).toBeNull()
+    );
   });
 
   it("hydrates EventDetail into EventFormValues including omitted isPublic as private", () => {
@@ -135,7 +131,7 @@ describe("eventForm utilities", () => {
   it("validates required name and date, max lengths, year, time, and daysShownBefore", () => {
     const emptyErrors = validateEventForm(createEmptyEventFormValues());
     expect(emptyErrors.name).toBe("Nafn vantar.");
-    expect(emptyErrors.date).toBe("Dagsetning vantar.");
+    expect(emptyErrors.date).toBe("Dagsetning vantar eða er ekki gild.");
     expect(hasEventFormErrors(emptyErrors)).toBe(true);
 
     const invalidValues = {
@@ -180,7 +176,7 @@ describe("eventForm utilities", () => {
     });
   });
 
-  it("extracts plain-string 400 errors, object errors, 404, 403, and detects 401", () => {
+  it("shows 400 messages from the API, Icelandic text for other errors, and detects 401", () => {
     expect(isUnauthorizedError({ response: { status: 401 } })).toBe(true);
     expect(isUnauthorizedError({ response: { status: 400 } })).toBe(false);
 
@@ -189,19 +185,14 @@ describe("eventForm utilities", () => {
         response: { status: 400, data: "Link scheme is not allowed." },
       })
     ).toBe("Link scheme is not allowed.");
-    expect(
-      getEventErrorMessage({
-        response: { status: 400, data: { error: "Bad input" } },
-      })
-    ).toBe("Bad input");
     expect(getEventErrorMessage({ response: { status: 404 } })).toBe(
       "Viðburður fannst ekki."
     );
-    expect(getEventErrorMessage({ response: { status: 403 } })).toBe(
-      "Þú hefur ekki heimild til að breyta þessum viðburði."
-    );
-    expect(getEventErrorMessage(new Error("Network down"))).toBe(
-      "Network down"
+    expect(
+      getEventErrorMessage({ response: { status: 500, data: "<html>" } })
+    ).toBe("Óvænt villa kom upp. Reyndu aftur.");
+    expect(getEventErrorMessage(new Error("Network Error"))).toBe(
+      "Óvænt villa kom upp. Reyndu aftur."
     );
   });
 });

@@ -16,6 +16,13 @@
   }
 }
 
+.event-edit-fields {
+  border: 0;
+  margin: 0;
+  min-width: 0;
+  padding: 0;
+}
+
 .event-edit-form .react-datepicker-wrapper,
 .event-edit-form .react-datepicker__input-container {
   display: block;
