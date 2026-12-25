@@ -412,6 +412,33 @@ public class NotificationInteractorTests
     }
 
     [Fact]
+    public async Task NotifyEventChanged_TruncatesLongTitle_AndExcludesNobodyWithoutAUser()
+    {
+        Notification? saved = null;
+        _notifications.Setup(n => n.SaveAsync(It.IsAny<Notification>()))
+            .Callback<Notification>(n => saved = n)
+            .ReturnsAsync(new Notification { ID = "id" });
+
+        await _sut.NotifyEventChangedAsync(new EventNotice(7, new string('a', 42), new DateTime(2026, 9, 23, 19, 0, 0), new string('b', 50)), 0);
+
+        Assert.Equal(NotificationInteractor.TitleMaxLength, saved!.Title.Length);
+        Assert.EndsWith("…", saved.Title);
+        Assert.Null(saved.ExcludedUserID);
+        Assert.Equal(DateTimeKind.Utc, saved.Created.Kind);
+    }
+
+    [Fact]
+    public async Task NotifyEvent_NoEventID_Throws()
+    {
+        var notice = new EventNotice(0, "Þorrablót", new DateTime(2026, 11, 20), null);
+
+        await Assert.ThrowsAsync<ArgumentException>(() => _sut.NotifyEventShownAsync(notice, 1));
+        await Assert.ThrowsAsync<ArgumentException>(() => _sut.NotifyEventFirstShownAsync(notice, notice.Date, 1));
+        await Assert.ThrowsAsync<ArgumentException>(() => _sut.NotifyEventChangedAsync(notice, 1));
+        await Assert.ThrowsAsync<ArgumentException>(() => _sut.NotifyEventTodayAsync(notice, notice.Date, []));
+    }
+
+    [Fact]
     public async Task NotifyBeerAdded_TruncatesLongTitle()
     {
         Notification? saved = null;

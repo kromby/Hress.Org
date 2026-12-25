@@ -141,6 +141,8 @@ void ConfigureServices(IServiceCollection services, IConfigurationRoot config)
     // Events
     services.AddSingleton<IEventDataAccess, EventSqlDataAccess>();
     services.AddSingleton<EventInteractor>();
+    services.AddSingleton<IEventRsvpDataAccess, EventRsvpSqlDataAccess>();
+    services.AddSingleton<EventRsvpInteractor>();
 
     // Dinner Party
     services.AddSingleton<IDinnerPartyDataAccess, DinnerPartySqlDataAccess>();

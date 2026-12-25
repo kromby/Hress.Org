@@ -17,6 +17,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Ez.Hress.Notifications\Ez.Hress.Notifications.csproj" />
     <ProjectReference Include="..\Ez.Hress.Shared\Ez.Hress.Shared.csproj" />
+    <ProjectReference Include="..\Ez.Hress.Events\Ez.Hress.Events.csproj" />
     <ProjectReference Include="..\Ez.Hress.Hardhead\Ez.Hress.Hardhead.csproj" />
   </ItemGroup>
   <ItemGroup>

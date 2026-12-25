@@ -1,3 +1,4 @@
+using Ez.Hress.Notifications.Entities;
 using Ez.Hress.Shared.Entities;
 using System.Globalization;
 
@@ -18,6 +19,11 @@ public class Event : EntityBase<int>
     /// <summary>Start time as "20:00". Null when no time is set.</summary>
     public string? StartTimeString => Date is { Hour: 0, Minute: 0 } ? null : Date.ToString("HH:mm", CultureInfo.InvariantCulture);
 
-    /// <summary>The day the event is first listed. Only set when a single event is read.</summary>
+    /// <summary>The day the event is first listed. Not set in the list of upcoming events.</summary>
     public DateTime? ShownFrom { get; set; }
+
+    /// <summary>When <see cref="ShownFrom"/> got its current value. Only set for the daily notifications.</summary>
+    public DateTime? ShownFromSaved { get; set; }
+
+    public EventNotice ToNotice() => new(ID, Name, Date, Location);
 }

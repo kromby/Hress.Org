@@ -1,5 +1,6 @@
 using Ez.Hress.Notifications.Entities;
 using Microsoft.Extensions.Logging;
+using System.Globalization;
 
 namespace Ez.Hress.Notifications.UseCases;
 
@@ -198,6 +199,103 @@ public class NotificationInteractor(
         await queue.EnqueueAsync(saved.ID);
         return saved;
     }
+
+    /// <summary>Time of day (UTC, which is also Iceland's time) the daily event notifications are stamped with.</summary>
+    public static readonly TimeSpan EventJobTime = TimeSpan.FromHours(9);
+
+    /// <summary>
+    /// Tells everyone except <paramref name="excludedUserID"/> about an event that has just been saved and is already
+    /// shown on the front page, e.g. "Þorrablót · 14. janúar kl. 19:00".
+    /// </summary>
+    public async Task NotifyEventShownAsync(EventNotice notice, int excludedUserID)
+    {
+        LogAndCheckEvent(nameof(NotifyEventShownAsync), notice);
+        var saved = await notifications.SaveAsync(CreateEventNotification(notice, NotificationTypes.Event, ShownTitle(notice), DateTime.UtcNow, excludedUserID));
+        await queue.EnqueueAsync(saved.ID);
+    }
+
+    /// <summary>
+    /// The same as <see cref="NotifyEventShownAsync"/>, for the daily job on the day the event is first shown.
+    /// Running it again for the same day sends nothing new. Returns whether a notification was queued.
+    /// </summary>
+    public async Task<bool> NotifyEventFirstShownAsync(EventNotice notice, DateTime day, int excludedUserID)
+    {
+        LogAndCheckEvent(nameof(NotifyEventFirstShownAsync), notice);
+        return await SaveDailyEventAsync(CreateEventNotification(notice, NotificationTypes.Event, ShownTitle(notice), JobTime(day), excludedUserID));
+    }
+
+    /// <summary>
+    /// Tells everyone except <paramref name="changedByUserID"/> that an event has a new date, time or location,
+    /// e.g. "Þorrablót · 21. janúar kl. 19:00 · Bláskógar 3".
+    /// </summary>
+    public async Task NotifyEventChangedAsync(EventNotice notice, int changedByUserID)
+    {
+        LogAndCheckEvent(nameof(NotifyEventChangedAsync), notice);
+        var title = WithLocation(ShownTitle(notice), notice);
+        var saved = await notifications.SaveAsync(CreateEventNotification(notice, NotificationTypes.EventChanged, title, DateTime.UtcNow, changedByUserID));
+        await queue.EnqueueAsync(saved.ID);
+    }
+
+    /// <summary>
+    /// Reminds each recipient that an event is today, e.g. "Þorrablót er í dag kl. 19:00 · Bláskógar 3".
+    /// Running it again for the same day sends nothing new. Returns how many notifications were queued.
+    /// </summary>
+    public async Task<int> NotifyEventTodayAsync(EventNotice notice, DateTime day, IEnumerable<int> recipientUserIDs)
+    {
+        LogAndCheckEvent(nameof(NotifyEventTodayAsync), notice);
+        var title = WithLocation($"{CollapseWhitespace(notice.Name)} er í dag{TimeSuffix(notice.Date)}", notice);
+        var queued = 0;
+        foreach (var userID in recipientUserIDs.Where(id => id > 0).Distinct())
+        {
+            var notification = CreateEventNotification(notice, NotificationTypes.EventToday, title, JobTime(day), null);
+            notification.RecipientUserID = userID;
+            queued += await SaveDailyEventAsync(notification) ? 1 : 0;
+        }
+        return queued;
+    }
+
+    private void LogAndCheckEvent(string method, EventNotice notice)
+    {
+        log.LogInformation("[{Class}.{Method}] Notifying about event {EventID}", nameof(NotificationInteractor), method, notice.EventID);
+        if (notice.EventID <= 0)
+        {
+            throw new ArgumentException("Event ID must be positive", nameof(notice));
+        }
+    }
+
+    private static Notification CreateEventNotification(EventNotice notice, string type, string title, DateTime created, int? excludedUserID) => new()
+    {
+        Type = type,
+        Title = Truncate(title),
+        Link = $"/events/{notice.EventID}",
+        RecipientUserID = null,
+        ExcludedUserID = excludedUserID > 0 ? excludedUserID : null,
+        Created = created
+    };
+
+    // Saved under a fixed key and time, so the same notification can't be saved twice.
+    private async Task<bool> SaveDailyEventAsync(Notification notification)
+    {
+        notification.Key = $"{notification.Type}-{notification.Link.Split('/')[^1]}";
+        var saved = await notifications.SaveIfNewAsync(notification);
+        if (saved == null)
+        {
+            return false;
+        }
+        await queue.EnqueueAsync(saved.ID);
+        return true;
+    }
+
+    private static DateTime JobTime(DateTime day) => DateTime.SpecifyKind(day.Date, DateTimeKind.Utc) + EventJobTime;
+
+    private static string ShownTitle(EventNotice notice) =>
+        $"{CollapseWhitespace(notice.Name)} · {notice.Date.ToString("d. MMMM", CultureInfo.GetCultureInfo("is-IS"))}{TimeSuffix(notice.Date)}";
+
+    private static string TimeSuffix(DateTime date) =>
+        date is { Hour: 0, Minute: 0 } ? "" : $" kl. {date.ToString("HH:mm", CultureInfo.InvariantCulture)}";
+
+    private static string WithLocation(string title, EventNotice notice) =>
+        string.IsNullOrWhiteSpace(notice.Location) ? title : $"{title} · {CollapseWhitespace(notice.Location)}";
 
     private static string BeerLink(string beerID) => $"/beer/{Uri.EscapeDataString(beerID)}";
 

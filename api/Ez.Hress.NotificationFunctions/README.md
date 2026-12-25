@@ -1,14 +1,17 @@
 # Ez.Hress.NotificationFunctions
 
-Azure Function app that sends web push notifications. It has two functions:
+Azure Function app that sends web push notifications. It has three functions:
 
-- `notificationPush` (queue trigger): the Static Web App API, or `hardheadReminder`, enqueues
+- `notificationPush` (queue trigger): the Static Web App API, or one of the reminders below, enqueues
   `{"notificationID":"<id>"}` on queue `notification-push`; this loads the notification and pushes it
   to the subscribed devices (everyone's, or only the recipient's).
 - `hardheadReminder` (timer, 09:00 UTC daily, which is 09:00 in Iceland all year): if a Hardhead night is
   dated today, everyone who hosted or attended a night in the previous 6 months gets a notification
   ("Harðhaus #N er í kvöld hjá …"). A night still on its placeholder date (last day of the month, never
   edited) is skipped. Running it again the same day sends nothing new.
+- `eventReminder` (timer, 09:00 UTC daily): reminds those who answered "Mæti" or "Kannski" about the events
+  (`/events`) that are today, and tells everyone except the creator about those shown on the front page for the first time today. An event saved after
+  that time is announced by the API instead. Running it again the same day sends nothing new.
 
 ## Owner setup checklist
 
@@ -29,7 +32,7 @@ Azure Function app that sends web push notifications. It has two functions:
 
    The app refuses to start if any of the four is missing.
    - `Ez.Hress.Database.ConnectionString`: the Hress SQL database (same value as in the Static Web App).
-     Used only by `hardheadReminder`, which logs a warning and skips its run while it's missing. The
+     Used only by `hardheadReminder` and `eventReminder`, which log a warning and skip their runs while it's missing. The
      Azure SQL server's firewall must let the Function App in ("Allow Azure services and resources to
      access this server", or the app's outbound IPs).
 4. Static Web App environment variables: `Ez.Hress.Notifications.Vapid.PublicKey` (same public key).

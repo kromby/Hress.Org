@@ -202,6 +202,29 @@ describe("NotificationsPage", () => {
     ).not.toHaveTextContent("·");
   });
 
+  it.each([
+    ["event", "Viðburður á næstunni ·"],
+    ["event-changed", "Breyttur viðburður ·"],
+    ["event-today", "Viðburður í dag ·"],
+  ])("labels a notification of type %s", async (type, label) => {
+    mockList({
+      lastSeen: null,
+      notifications: [
+        {
+          id: "e1",
+          type,
+          title: "Þorrablót",
+          link: "/events/7",
+          created: "2026-03-01T09:00:00Z",
+        },
+      ],
+    });
+    renderPage();
+    const link = await screen.findByRole("link", { name: /Þorrablót/ });
+    expect(link).toHaveTextContent(label);
+    expect(link).toHaveAttribute("href", "/events/7");
+  });
+
   it("ignores a cached list: posts /seen and highlights only after the fresh load", async () => {
     const client = new QueryClient({
       defaultOptions: { queries: { retry: false } },

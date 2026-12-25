@@ -1,7 +1,5 @@
 ﻿using Ez.Hress.Shared.Entities;
 using Microsoft.Extensions.Logging;
-using SixLabors.ImageSharp;
-using SixLabors.ImageSharp.Processing;
 
 namespace Ez.Hress.Shared.UseCases;
 
@@ -66,22 +64,10 @@ public class ImageInteractor
         {
             if (useWidth > 0 && content != null)
             {
-                var imageObject = Image.Load(content);
+                using var decodedImage = DecodedImage.Load(content);
 
-                useWidth = useWidth < (imageObject.Width * 2) ? useWidth : imageObject.Width * 2;
-
-                // JPEG has no transparency: without a background, transparent
-                // areas (e.g. a PNG cut-out of a beer can) come out black.
-                imageObject.Mutate(i => i.AutoOrient().Resize(new ResizeOptions
-                {
-                    Mode = ResizeMode.Crop,
-                    Position = AnchorPositionMode.Center,
-                    Size = new Size(useWidth, height)
-                }).BackgroundColor(Color.White));
-
-                using var ms = new MemoryStream();
-                imageObject.SaveAsJpeg(ms);
-                content = ms.ToArray();
+                useWidth = Math.Min(useWidth, decodedImage.StoredWidth * 2);
+                content = decodedImage.ResizeToJpeg(useWidth, height);
             }
         }
         catch (Exception ex)
@@ -147,26 +133,17 @@ public class ImageInteractor
         int id = 0;
         try
         {
-            //var imageInfo = Image.Identify(entity.Content);
-            var imageInfo = Image.Load(entity.Content);
-            imageInfo.Mutate(i => i.AutoOrient());
-            bool dateTakenFound = false;
-            // Try to get date taken from EXIF data
-            if (imageInfo.Metadata.ExifProfile?.TryGetValue(SixLabors.ImageSharp.Metadata.Profiles.Exif.ExifTag.DateTimeOriginal, out var dateTaken) == true)
+            // Decodes the whole image, so that one that can't be shown isn't saved.
+            int height = 0;
+            int width = 0;
+            using (var decodedImage = DecodedImage.Load(entity.Content!)) // Not null, see entity.Validate()
             {
-                if (dateTaken != null && DateTime.TryParseExact(dateTaken.Value, "yyyy:MM:dd HH:mm:ss", null, System.Globalization.DateTimeStyles.None, out DateTime photoTaken))
-                {
-                    entity.Inserted = photoTaken;
-                    dateTakenFound = true;
-                }
+                entity.Inserted = decodedImage.DateTaken ?? DateTime.UtcNow;
+                height = decodedImage.Height;
+                width = decodedImage.Width;
             }
 
-            if (!dateTakenFound)
-            {
-                entity.Inserted = DateTime.UtcNow;
-            }
-
-            id = await _imagesDataAccess.Save(entity, typeID, imageInfo.Height, imageInfo.Width);
+            id = await _imagesDataAccess.Save(entity, typeID, height, width);
             _log.LogInformation("[{Class}] New image saved to metadata database: '{id}'", nameof(ImageInteractor), id);
 
             if (id == -1)
@@ -179,9 +156,9 @@ public class ImageInteractor
             return new ImageHrefEntity(id, entity.Name);
 #pragma warning restore CS8604 // Possible null reference argument.
         }
-        catch (InvalidImageContentException iicex)
+        catch (InvalidDataException idex)
         {
-            _log.LogError(iicex, "Invalid image content");
+            _log.LogError(idex, "Invalid image content");
             throw;
         }
     }

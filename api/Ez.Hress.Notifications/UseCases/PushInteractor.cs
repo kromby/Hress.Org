@@ -13,6 +13,9 @@ public class PushInteractor(
     public const string HardheadPushTitle = "Harðhausakvöld";
     public const string BeerPushTitle = "Nýr bjór í Ölrýni";
     public const string BeerChatPushTitle = "Ölrýnir";
+    public const string EventPushTitle = "Viðburður á næstunni";
+    public const string EventChangedPushTitle = "Breyttur viðburður";
+    public const string EventTodayPushTitle = "Viðburður í dag";
 
     /// <summary>
     /// Sends the notification to the relevant devices. Per-device failures are counted, not thrown;
@@ -38,6 +41,9 @@ public class PushInteractor(
             NotificationTypes.Beer => BeerPushTitle,
             NotificationTypes.BeerChat => BeerChatPushTitle,
             NotificationTypes.BeerRated => BeerChatPushTitle,
+            NotificationTypes.Event => EventPushTitle,
+            NotificationTypes.EventChanged => EventChangedPushTitle,
+            NotificationTypes.EventToday => EventTodayPushTitle,
             _ => NewsPushTitle
         };
         var payload = new PushPayload(pushTitle, notification.Title, notification.Link);
