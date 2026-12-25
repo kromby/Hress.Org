@@ -115,7 +115,10 @@ describe("new login", () => {
     renderAt("/login/callback?code=a&state=b");
     await waitFor(() => expect(get).toHaveBeenCalled());
     fireEvent.click(screen.getByText("Elsewhere"));
-    await act(async () => answer({ data: { balance: 0 } }));
+    await act(async () => {
+      answer({ data: { balance: 0 } });
+      await Promise.resolve();
+    });
     expect(setAuthTokens).toHaveBeenCalledTimes(1);
     expect(screen.getByText("Other page")).toBeInTheDocument();
   });
