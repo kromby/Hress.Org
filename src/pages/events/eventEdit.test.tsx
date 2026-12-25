@@ -136,13 +136,12 @@ describe("EventEdit (/events/new)", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("defaults daysShownBefore to 6 and public to true, and sends 00:00 when time is omitted", async () => {
+  it("defaults daysShownBefore to 6 and sends 00:00 when time is omitted", async () => {
     mockedAxios.post.mockResolvedValue({
       data: {
         id: 10,
         name: "Ganga á Esju",
         date: "2026-11-20T00:00:00",
-        isPublic: true,
         shownFrom: "2026-11-14T00:00:00",
       },
     });
@@ -156,7 +155,6 @@ describe("EventEdit (/events/new)", () => {
     renderEventsRoute({ queryClient });
 
     expect(screen.getByLabelText("Sýna dögum áður")).toHaveValue("6");
-    expect(screen.getByLabelText("Aðeins fyrir innskráða")).not.toBeChecked();
 
     fireEvent.change(screen.getByLabelText("Nafn"), {
       target: { value: "  Ganga á Esju  " },
@@ -176,7 +174,6 @@ describe("EventEdit (/events/new)", () => {
           link: "",
           date: "2026-11-20T00:00:00",
           daysShownBefore: 6,
-          isPublic: true,
         },
         { headers: { "X-Custom-Authorization": "token jwt-token" } }
       )
@@ -185,7 +182,7 @@ describe("EventEdit (/events/new)", () => {
     expect(await screen.findByText("Front page")).toBeInTheDocument();
   });
 
-  it("saves all fields including wall-clock time and private flag (isPublic: false)", async () => {
+  it("saves all fields including wall-clock time", async () => {
     mockedAxios.post.mockResolvedValue({
       data: {
         id: 11,
@@ -218,7 +215,6 @@ describe("EventEdit (/events/new)", () => {
     fireEvent.change(screen.getByLabelText("Sýna dögum áður"), {
       target: { value: "14" },
     });
-    fireEvent.click(screen.getByLabelText("Aðeins fyrir innskráða"));
     fireEvent.click(screen.getByRole("button", { name: "Vista" }));
 
     await waitFor(() =>
@@ -231,7 +227,6 @@ describe("EventEdit (/events/new)", () => {
           link: "/hardhead/250",
           date: "2026-11-20T20:30:00",
           daysShownBefore: 14,
-          isPublic: false,
         },
         { headers: { "X-Custom-Authorization": "token jwt-token" } }
       )
@@ -263,7 +258,6 @@ describe("EventEdit (/events/new)", () => {
     fireEvent.change(screen.getByLabelText("Sýna dögum áður"), {
       target: { value: "10" },
     });
-    fireEvent.click(screen.getByLabelText("Aðeins fyrir innskráða"));
 
     fireEvent.click(
       screen.getByRole("button", { name: "Vista og skrá annan" })
@@ -280,7 +274,6 @@ describe("EventEdit (/events/new)", () => {
     expect(screen.getByLabelText("Dagsetning")).toHaveValue("");
     expect(screen.getByLabelText("Klukkan (valfrjálst)")).toHaveValue("");
     expect(screen.getByLabelText("Sýna dögum áður")).toHaveValue("6");
-    expect(screen.getByLabelText("Aðeins fyrir innskráða")).not.toBeChecked();
   });
 
   it("keeps typed values and shows the server error when saving fails", async () => {
@@ -371,7 +364,6 @@ describe("EventEdit (/events/new)", () => {
         name: "Næsti fundur",
         date: "2026-11-20T20:00:00",
         startTimeString: "20:00",
-        isPublic: true,
       },
       {
         id: 20,
@@ -409,7 +401,6 @@ describe("EventEdit (/events/:id/edit)", () => {
     link: "/hardhead/250",
     date: "2026-03-31T20:00:00",
     startTimeString: "20:00",
-    // Omitted isPublic means private.
     shownFrom: "2026-03-25T00:00:00",
     insertedBy: 2630,
   };
@@ -421,7 +412,6 @@ describe("EventEdit (/events/:id/edit)", () => {
     location: "Salur B",
     link: "https://example.com/party",
     date: "2026-11-20T00:00:00",
-    isPublic: true,
     // 180+ days before -> clamped to 90.
     shownFrom: "2026-05-01T00:00:00",
     insertedBy: 2630,
@@ -438,7 +428,6 @@ describe("EventEdit (/events/:id/edit)", () => {
       id: 20,
       name: "Seinni viðburður",
       date: "2026-11-20T00:00:00",
-      isPublic: true,
     },
   ];
 
@@ -478,7 +467,7 @@ describe("EventEdit (/events/:id/edit)", () => {
 
   it("prefills all fields from GET /api/events/{id}, hides 'Vista og skrá annan', and saves via PUT", async () => {
     mockedAxios.put.mockResolvedValue({
-      data: { ...event10, name: "Breytt heiti", isPublic: true },
+      data: { ...event10, name: "Breytt heiti" },
     });
     const queryClient = new QueryClient({
       defaultOptions: {
@@ -499,7 +488,6 @@ describe("EventEdit (/events/:id/edit)", () => {
     expect(screen.getByLabelText("Dagsetning")).toHaveValue("31.03.2026");
     expect(screen.getByLabelText("Klukkan (valfrjálst)")).toHaveValue("20:00");
     expect(screen.getByLabelText("Sýna dögum áður")).toHaveValue("6");
-    expect(screen.getByLabelText("Aðeins fyrir innskráða")).toBeChecked();
     expect(
       screen.queryByRole("button", { name: "Vista og skrá annan" })
     ).not.toBeInTheDocument();
@@ -507,7 +495,6 @@ describe("EventEdit (/events/:id/edit)", () => {
     fireEvent.change(screen.getByLabelText("Nafn"), {
       target: { value: "Breytt heiti" },
     });
-    fireEvent.click(screen.getByLabelText("Aðeins fyrir innskráða"));
     fireEvent.click(screen.getByRole("button", { name: "Vista breytingar" }));
 
     await waitFor(() =>
@@ -520,7 +507,6 @@ describe("EventEdit (/events/:id/edit)", () => {
           link: "/hardhead/250",
           date: "2026-03-31T20:00:00",
           daysShownBefore: 6,
-          isPublic: true,
         },
         { headers: { "X-Custom-Authorization": "token jwt-token" } }
       )
@@ -538,7 +524,6 @@ describe("EventEdit (/events/:id/edit)", () => {
     expect(screen.getByLabelText("Dagsetning")).toHaveValue("20.11.2026");
     expect(screen.getByLabelText("Klukkan (valfrjálst)")).toHaveValue("");
     expect(screen.getByLabelText("Sýna dögum áður")).toHaveValue("90");
-    expect(screen.getByLabelText("Aðeins fyrir innskráða")).not.toBeChecked();
   });
 
   it("saves the typed day, and refuses a date it can't read instead of keeping the old one", async () => {
@@ -675,7 +660,6 @@ describe("EventEdit (/events/:id/edit)", () => {
     expect(screen.getByLabelText("Staðsetning")).toHaveValue("Salur B");
     expect(screen.getByLabelText("Klukkan (valfrjálst)")).toHaveValue("");
     expect(screen.getByLabelText("Sýna dögum áður")).toHaveValue("90");
-    expect(screen.getByLabelText("Aðeins fyrir innskráða")).not.toBeChecked();
   });
 
   it("ignores a late response from the previous event after switching to another event", async () => {

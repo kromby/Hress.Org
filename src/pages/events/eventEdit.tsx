@@ -37,7 +37,6 @@ const EventEdit = () => {
   );
   const eventsList = useEvents({
     includeNotShown: true,
-    enabled: isLoggedIn,
   });
   const createEvent = useCreateEvent();
   const updateEvent = useUpdateEvent(eventId);

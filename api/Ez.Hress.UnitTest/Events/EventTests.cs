@@ -35,14 +35,12 @@ public class EventTests
             Name = "Jólahlaðborð",
             Date = new DateTime(2026, 11, 20, 20, 0, 0),
             ShownFrom = new DateTime(2026, 11, 14),
-            IsPublic = true,
         });
 
         Assert.Contains("\"id\":7", json);
         Assert.Contains("\"date\":\"2026-11-20T20:00:00\"", json);
         Assert.Contains("\"shownFrom\":\"2026-11-14T00:00:00\"", json);
         Assert.Contains("\"startTimeString\":\"20:00\"", json);
-        Assert.Contains("\"isPublic\":true", json);
     }
 
     [Fact]
@@ -52,7 +50,6 @@ public class EventTests
 
         Assert.DoesNotContain("startTimeString", json);
         Assert.DoesNotContain("shownFrom", json);
-        Assert.DoesNotContain("isPublic", json);
         Assert.DoesNotContain("inserted", json);
     }
 }

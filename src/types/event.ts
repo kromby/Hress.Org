@@ -6,7 +6,6 @@ export interface EventItem {
   link?: string | null;
   date: string;
   startTimeString?: string | null;
-  isPublic?: boolean;
 }
 
 export interface EventDetail extends EventItem {
@@ -21,5 +20,4 @@ export interface SaveEventRequest {
   link: string;
   date: string;
   daysShownBefore: number;
-  isPublic: boolean;
 }

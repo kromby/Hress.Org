@@ -21,7 +21,6 @@ const sampleRequest: SaveEventRequest = {
   link: "/hardhead/251",
   date: "2026-11-25T19:30:00",
   daysShownBefore: 10,
-  isPublic: false,
 };
 
 const sampleResponse: EventDetail = {

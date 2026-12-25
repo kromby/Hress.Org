@@ -13,17 +13,16 @@ jest.mock("react-global-configuration", () => ({
 
 const mockedAxios = axios as jest.Mocked<typeof axios>;
 
-const publicEvent: EventItem = {
+const firstEvent: EventItem = {
   id: 1,
-  name: "Opinn viðburður",
+  name: "Fyrri viðburður",
   date: "2026-11-20T20:00:00",
   startTimeString: "20:00",
-  isPublic: true,
 };
 
-const privateEvent: EventItem = {
+const secondEvent: EventItem = {
   id: 2,
-  name: "Lokaður viðburður",
+  name: "Seinni viðburður",
   date: "2026-11-21T19:00:00",
   startTimeString: "19:00",
 };
@@ -52,21 +51,16 @@ describe("useEvents", () => {
     jest.clearAllMocks();
   });
 
-  it("fetches /api/events without auth header when logged out", async () => {
-    mockedAxios.get.mockResolvedValue({ data: [publicEvent] });
+  it("does not fetch when logged out", () => {
     const { wrapper } = createSetup();
 
-    const { result } = renderHook(() => useEvents(), { wrapper });
+    renderHook(() => useEvents(), { wrapper });
 
-    await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(mockedAxios.get).toHaveBeenCalledWith(
-      "http://localhost:7072/api/events"
-    );
-    expect(result.current.data).toEqual([publicEvent]);
+    expect(mockedAxios.get).not.toHaveBeenCalled();
   });
 
   it("sends X-Custom-Authorization when logged in", async () => {
-    mockedAxios.get.mockResolvedValue({ data: [publicEvent, privateEvent] });
+    mockedAxios.get.mockResolvedValue({ data: [firstEvent, secondEvent] });
     const { wrapper } = createSetup("secret-jwt");
 
     const { result } = renderHook(() => useEvents(), { wrapper });
@@ -76,11 +70,11 @@ describe("useEvents", () => {
       "http://localhost:7072/api/events",
       { headers: { "X-Custom-Authorization": "token secret-jwt" } }
     );
-    expect(result.current.data).toEqual([publicEvent, privateEvent]);
+    expect(result.current.data).toEqual([firstEvent, secondEvent]);
   });
 
   it("passes includeNotShown=true when requested", async () => {
-    mockedAxios.get.mockResolvedValue({ data: [publicEvent] });
+    mockedAxios.get.mockResolvedValue({ data: [firstEvent] });
     const { wrapper } = createSetup("secret-jwt");
 
     const { result } = renderHook(() => useEvents({ includeNotShown: true }), {
@@ -94,54 +88,28 @@ describe("useEvents", () => {
     );
   });
 
-  it("refetches and does not reuse cached events across login and logout", async () => {
-    mockedAxios.get
-      .mockResolvedValueOnce({ data: [publicEvent] })
-      .mockResolvedValueOnce({ data: [publicEvent, privateEvent] })
-      .mockResolvedValueOnce({ data: [publicEvent] });
-
-    const { client, state, wrapper } = createSetup();
-
+  it("drops the events when the user logs out", async () => {
+    mockedAxios.get.mockResolvedValue({ data: [firstEvent] });
+    const { client, state, wrapper } = createSetup("jwt-1");
     const { result, rerender } = renderHook(() => useEvents(), { wrapper });
-    await waitFor(() => expect(result.current.data).toEqual([publicEvent]));
+    await waitFor(() => expect(result.current.data).toEqual([firstEvent]));
 
-    // Log in: private events appear via a fresh authenticated request.
-    state.authTokens = { token: "jwt-1" };
-    rerender();
-    await waitFor(() =>
-      expect(result.current.data).toEqual([publicEvent, privateEvent])
-    );
-    expect(mockedAxios.get).toHaveBeenNthCalledWith(
-      2,
-      "http://localhost:7072/api/events",
-      { headers: { "X-Custom-Authorization": "token jwt-1" } }
-    );
-
-    // Log out: private events disappear and are not kept in cache.
     state.authTokens = undefined;
     rerender();
-    await waitFor(() => expect(result.current.data).toEqual([publicEvent]));
-    expect(mockedAxios.get).toHaveBeenNthCalledWith(
-      3,
-      "http://localhost:7072/api/events"
+
+    expect(result.current.data).toBeUndefined();
+    await waitFor(() =>
+      expect(
+        client.getQueryData(eventsQueryKey(false, "jwt-1"))
+      ).toBeUndefined()
     );
-    expect(client.getQueryData(eventsQueryKey(false, "jwt-1"))).toBeUndefined();
-  });
-
-  it("does not fetch when enabled is false", () => {
-    const { wrapper } = createSetup("secret-jwt");
-
-    renderHook(() => useEvents({ includeNotShown: true, enabled: false }), {
-      wrapper,
-    });
-
-    expect(mockedAxios.get).not.toHaveBeenCalled();
+    expect(mockedAxios.get).toHaveBeenCalledTimes(1);
   });
 
   it("clearEventsCache removes cached event queries", () => {
     const client = new QueryClient();
-    client.setQueryData(eventsQueryKey(false, "jwt-1"), [privateEvent]);
-    client.setQueryData(eventsQueryKey(true, "jwt-1"), [privateEvent]);
+    client.setQueryData(eventsQueryKey(false, "jwt-1"), [secondEvent]);
+    client.setQueryData(eventsQueryKey(true, "jwt-1"), [secondEvent]);
 
     clearEventsCache(client);
 

@@ -91,15 +91,15 @@ describe("eventForm utilities", () => {
     );
   });
 
-  it("hydrates EventDetail into EventFormValues including omitted isPublic as private", () => {
+  it("hydrates EventDetail into EventFormValues", () => {
     const localDate = parseWallClockToLocalDate("2026-11-20T20:00:00");
     expect(localDate?.getFullYear()).toBe(2026);
     expect(localDate?.getMonth()).toBe(10);
     expect(localDate?.getDate()).toBe(20);
 
-    const privateValues = eventToFormValues({
+    const fullValues = eventToFormValues({
       id: 7,
-      name: "Lokaður fundur",
+      name: "Fundur",
       description: "Lýsing",
       location: "Salur",
       link: "/hardhead/250",
@@ -108,24 +108,21 @@ describe("eventForm utilities", () => {
       shownFrom: "2026-11-10T00:00:00",
     });
 
-    expect(privateValues.name).toBe("Lokaður fundur");
-    expect(privateValues.description).toBe("Lýsing");
-    expect(privateValues.location).toBe("Salur");
-    expect(privateValues.link).toBe("/hardhead/250");
-    expect(privateValues.time).toBe("20:30");
-    expect(privateValues.daysShownBefore).toBe(10);
-    expect(privateValues.isPrivate).toBe(true);
+    expect(fullValues.name).toBe("Fundur");
+    expect(fullValues.description).toBe("Lýsing");
+    expect(fullValues.location).toBe("Salur");
+    expect(fullValues.link).toBe("/hardhead/250");
+    expect(fullValues.time).toBe("20:30");
+    expect(fullValues.daysShownBefore).toBe(10);
 
-    const publicValues = eventToFormValues({
+    const sparseValues = eventToFormValues({
       id: 8,
       name: "Opinn viðburður",
       date: "2026-11-20T00:00:00",
-      isPublic: true,
       shownFrom: "2026-11-14T00:00:00",
     });
-    expect(publicValues.isPrivate).toBe(false);
-    expect(publicValues.time).toBe("");
-    expect(publicValues.daysShownBefore).toBe(6);
+    expect(sparseValues.time).toBe("");
+    expect(sparseValues.daysShownBefore).toBe(6);
   });
 
   it("validates required name and date, max lengths, year, time, and daysShownBefore", () => {
@@ -142,7 +139,6 @@ describe("eventForm utilities", () => {
       date: new Date(1999, 11, 31),
       time: "25:99",
       daysShownBefore: 91,
-      isPrivate: false,
     };
     const errors = validateEventForm(invalidValues);
     expect(errors.name).toContain("42");
@@ -153,7 +149,7 @@ describe("eventForm utilities", () => {
     expect(errors.daysShownBefore).toBeDefined();
   });
 
-  it("builds a SaveEventRequest with trimmed strings and inverted isPrivate -> isPublic", () => {
+  it("builds a SaveEventRequest with trimmed strings", () => {
     const req = buildSaveEventRequest({
       name: "  Harðhaus #250  ",
       description: "  Gaman  ",
@@ -162,7 +158,6 @@ describe("eventForm utilities", () => {
       date: new Date(2026, 10, 20),
       time: "20:00",
       daysShownBefore: 14,
-      isPrivate: true,
     });
 
     expect(req).toEqual({
@@ -172,7 +167,6 @@ describe("eventForm utilities", () => {
       link: "/hardhead/250",
       date: "2026-11-20T20:00:00",
       daysShownBefore: 14,
-      isPublic: false,
     });
   });
 

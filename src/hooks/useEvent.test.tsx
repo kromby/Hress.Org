@@ -21,7 +21,6 @@ const sampleEvent: EventDetail = {
   link: "/hardhead/250",
   date: "2026-11-20T20:00:00",
   startTimeString: "20:00",
-  isPublic: true,
   shownFrom: "2026-11-14T00:00:00",
   insertedBy: 2630,
 };

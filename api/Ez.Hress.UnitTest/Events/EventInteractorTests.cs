@@ -22,15 +22,14 @@ public class EventInteractorTests
     }
 
     [Theory]
-    [InlineData(false, false, 20)]
-    [InlineData(false, true, 20)]
-    [InlineData(true, true, 50)]
-    public async Task GetUpcomingEvents_AsksForWhatTheCallerMaySee(bool includeNotShown, bool isAuthenticated, int expectedTop)
+    [InlineData(false, 20)]
+    [InlineData(true, 50)]
+    public async Task GetUpcomingEvents_ReturnsEventsUpToTheLimit(bool includeNotShown, int expectedTop)
     {
         IList<Event> events = [new Event { ID = 1 }, new Event { ID = 2 }];
-        _dataAccess.Setup(d => d.GetUpcomingEvents(Today, includeNotShown, isAuthenticated, expectedTop)).ReturnsAsync(events);
+        _dataAccess.Setup(d => d.GetUpcomingEvents(Today, includeNotShown, expectedTop)).ReturnsAsync(events);
 
-        var result = await CreateInteractor().GetUpcomingEventsAsync(includeNotShown, isAuthenticated);
+        var result = await CreateInteractor().GetUpcomingEventsAsync(includeNotShown);
 
         Assert.Same(events, result);
     }
@@ -44,46 +43,25 @@ public class EventInteractorTests
         // Behind Iceland just after midnight and ahead just before it, so the local day is always another day.
         _localOffsetHours = hour == 0 ? -5 : 5;
 
-        await CreateInteractor(now).GetUpcomingEventsAsync(false, false);
+        await CreateInteractor(now).GetUpcomingEventsAsync(false);
 
-        _dataAccess.Verify(d => d.GetUpcomingEvents(Today, false, false, 20), Times.Once);
+        _dataAccess.Verify(d => d.GetUpcomingEvents(Today, false, 20), Times.Once);
     }
 
     [Fact]
-    public async Task GetUpcomingEvents_NotShownWhenLoggedOut_Throws()
+    public async Task GetEvent_ReturnsEvent()
     {
-        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => CreateInteractor().GetUpcomingEventsAsync(true, false));
-
-        _dataAccess.VerifyNoOtherCalls();
-    }
-
-    [Theory]
-    [InlineData(true, false)]
-    [InlineData(true, true)]
-    [InlineData(false, true)]
-    public async Task GetEvent_VisibleToCaller_ReturnsEvent(bool isPublic, bool isAuthenticated)
-    {
-        var entity = new Event { ID = 7, IsPublic = isPublic };
+        var entity = new Event { ID = 7 };
         _dataAccess.Setup(d => d.GetEvent(7)).ReturnsAsync(entity);
 
-        Assert.Same(entity, await CreateInteractor().GetEventAsync(7, isAuthenticated));
+        Assert.Same(entity, await CreateInteractor().GetEventAsync(7));
     }
 
     [Fact]
-    public async Task GetEvent_PrivateWhenLoggedOut_ReturnsNull()
-    {
-        _dataAccess.Setup(d => d.GetEvent(7)).ReturnsAsync(new Event { ID = 7, IsPublic = false });
-
-        Assert.Null(await CreateInteractor().GetEventAsync(7, false));
-    }
-
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task GetEvent_Unknown_ReturnsNull(bool isAuthenticated)
+    public async Task GetEvent_Unknown_ReturnsNull()
     {
         _dataAccess.Setup(d => d.GetEvent(7)).ReturnsAsync((Event?)null);
 
-        Assert.Null(await CreateInteractor().GetEventAsync(7, isAuthenticated));
+        Assert.Null(await CreateInteractor().GetEventAsync(7));
     }
 }
