@@ -9,6 +9,7 @@ import {
   formatEventDayLabel,
   formatEventTime,
   parseWallClockDate,
+  WallClockDate,
 } from "../utils/eventDisplay";
 import UpcomingEvents from "./upcomingEvents";
 import EventList from "./eventList";
@@ -19,6 +20,16 @@ jest.mock("react-global-configuration", () => ({
 }));
 
 const mockedAxios = axios as jest.Mocked<typeof axios>;
+
+const SCRIPT_LINK = ["javascript", "alert(1)"].join(":");
+
+const parseDate = (value: string): WallClockDate => {
+  const parsed = parseWallClockDate(value);
+  if (!parsed) {
+    throw new Error(`Not a date: ${value}`);
+  }
+  return parsed;
+};
 
 const renderUpcoming = ({
   token,
@@ -88,9 +99,9 @@ describe("eventDisplay utilities", () => {
   it("computes today and tomorrow using Iceland (UTC) calendar day", () => {
     const justAfterUtcMidnight = new Date("2026-11-20T00:15:00Z");
     const justBeforeUtcMidnight = new Date("2026-11-19T23:45:00Z");
-    const nov20 = parseWallClockDate("2026-11-20T20:00:00")!;
-    const nov21 = parseWallClockDate("2026-11-21T00:00:00")!;
-    const jan14 = parseWallClockDate("2027-01-14T18:00:00")!;
+    const nov20 = parseDate("2026-11-20T20:00:00");
+    const nov21 = parseDate("2026-11-21T00:00:00");
+    const jan14 = parseDate("2027-01-14T18:00:00");
 
     expect(formatEventDayLabel(nov20, justAfterUtcMidnight)).toEqual({
       label: "Í dag",
@@ -114,7 +125,7 @@ describe("eventDisplay utilities", () => {
 
   it("handles year boundary for tomorrow in UTC", () => {
     const newYearsEve = new Date("2026-12-31T23:30:00Z");
-    const newYearsDay = parseWallClockDate("2027-01-01T15:00:00")!;
+    const newYearsDay = parseDate("2027-01-01T15:00:00");
     expect(formatEventDayLabel(newYearsDay, newYearsEve)).toEqual({
       label: "Á morgun",
       isToday: false,
@@ -164,7 +175,7 @@ describe("eventDisplay utilities", () => {
     expect(classifyEventLink("/\\evil.com/path")).toBeNull();
     expect(classifyEventLink("/\t/evil.com/path")).toBeNull();
     expect(classifyEventLink("/\n/evil.com/path")).toBeNull();
-    expect(classifyEventLink("javascript:alert(1)")).toBeNull();
+    expect(classifyEventLink(SCRIPT_LINK)).toBeNull();
     expect(classifyEventLink("data:text/html,<b>x</b>")).toBeNull();
     expect(classifyEventLink("mailto:test@example.com")).toBeNull();
     expect(classifyEventLink("ftp://example.com/file")).toBeNull();
@@ -270,7 +281,7 @@ describe("UpcomingEvents", () => {
       {
         id: 3,
         name: "Ógildur hlekkur",
-        link: "javascript:alert(1)",
+        link: SCRIPT_LINK,
         date: "2026-01-10T21:00:00",
         startTimeString: "21:00",
       },

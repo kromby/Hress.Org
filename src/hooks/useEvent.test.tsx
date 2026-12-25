@@ -64,14 +64,14 @@ describe("useEvent", () => {
     expect(result.current.data).toEqual(sampleEvent);
   });
 
-  it("does not fetch when id is missing, non-positive, non-integer, or user is logged out", () => {
-    renderHook(() => useEvent(undefined), {
-      wrapper: createWrapper("jwt-abc"),
-    });
-    renderHook(() => useEvent(0), { wrapper: createWrapper("jwt-abc") });
-    renderHook(() => useEvent(-3), { wrapper: createWrapper("jwt-abc") });
-    renderHook(() => useEvent(1.5), { wrapper: createWrapper("jwt-abc") });
-    renderHook(() => useEvent(42), { wrapper: createWrapper(undefined) });
+  it.each([undefined, 0, -3, 1.5])("does not fetch when the id is %s", (id) => {
+    renderHook(() => useEvent(id), { wrapper: createWrapper("jwt-abc") });
+
+    expect(mockedAxios.get).not.toHaveBeenCalled();
+  });
+
+  it("does not fetch when logged out", () => {
+    renderHook(() => useEvent(42), { wrapper: createWrapper() });
 
     expect(mockedAxios.get).not.toHaveBeenCalled();
   });

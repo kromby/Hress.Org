@@ -16,6 +16,14 @@ jest.mock("../../hooks/useEvents", () => ({
   useEvents: () => mockUseEvents(),
 }));
 
+const getMiniPosts = (container: HTMLElement): Element => {
+  const miniPosts = container.querySelector(".mini-posts");
+  if (!miniPosts) {
+    throw new Error("The sidebar has no mini posts");
+  }
+  return miniPosts;
+};
+
 describe("MainSidebar", () => {
   beforeEach(() => {
     jest.clearAllMocks();
@@ -41,7 +49,7 @@ describe("MainSidebar", () => {
       </MemoryRouter>
     );
 
-    const miniPosts = container.querySelector(".mini-posts")!;
+    const miniPosts = getMiniPosts(container);
     const upcoming = screen.getByTestId("upcoming-events");
     const onThisDay = screen.getByTestId("on-this-day");
     const nextHardhead = screen.getByTestId("next-hardhead");
@@ -65,7 +73,7 @@ describe("MainSidebar", () => {
       </MemoryRouter>
     );
 
-    const miniPosts = container.querySelector(".mini-posts")!;
+    const miniPosts = getMiniPosts(container);
     expect(screen.queryByTestId("upcoming-events")).not.toBeInTheDocument();
     expect(Array.from(miniPosts.children)).toEqual([
       screen.getByTestId("on-this-day"),

@@ -29,7 +29,7 @@ export interface ParsedEventRoute {
   isInvalid: boolean;
 }
 
-export const parseEventId = (rawId: string | undefined): ParsedEventRoute => {
+export const parseEventId = (rawId?: string): ParsedEventRoute => {
   if (rawId === undefined) {
     return { isEdit: false, isInvalid: false };
   }

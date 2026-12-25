@@ -16,7 +16,7 @@ import {
 
 describe("eventForm utilities", () => {
   it("parses route ids strictly as positive safe integers", () => {
-    expect(parseEventId(undefined)).toEqual({
+    expect(parseEventId()).toEqual({
       isEdit: false,
       isInvalid: false,
     });
@@ -65,7 +65,7 @@ describe("eventForm utilities", () => {
     ).toBe(90);
 
     // Missing or invalid shownFrom falls back to default 6.
-    expect(computeDaysShownBefore("2026-11-20T20:00:00", undefined)).toBe(6);
+    expect(computeDaysShownBefore("2026-11-20T20:00:00")).toBe(6);
     expect(computeDaysShownBefore("2026-11-20T20:00:00", "invalid")).toBe(6);
   });
 

@@ -69,7 +69,7 @@ public class EventInteractor
         entity.Inserted = _timeProvider.GetUtcNow().UtcDateTime;
         entity.InsertedBy = userId;
 
-        return await GetSavedEvent(await _eventDataAccess.CreateEvent(entity));
+        return await GetSavedEventAsync(await _eventDataAccess.CreateEvent(entity));
     }
 
     /// <summary>Changes an event. Any logged-in user may change any event, as on the old web.</summary>
@@ -84,10 +84,10 @@ public class EventInteractor
         entity.Updated = _timeProvider.GetUtcNow().UtcDateTime;
         entity.UpdatedBy = userId;
 
-        return await _eventDataAccess.UpdateEvent(entity) ? await GetSavedEvent(id) : null;
+        return await _eventDataAccess.UpdateEvent(entity) ? await GetSavedEventAsync(id) : null;
     }
 
-    private async Task<Event> GetSavedEvent(int id) =>
+    private async Task<Event> GetSavedEventAsync(int id) =>
         await _eventDataAccess.GetEvent(id) ?? throw new InvalidOperationException($"Event '{id}' was saved but can't be read");
 
     private static Event ToEvent(EventInput input)

@@ -26,6 +26,16 @@ jest.mock("react-global-configuration", () => ({
 
 const mockedAxios = axios as jest.Mocked<typeof axios>;
 
+const httpError = (status: number, data?: unknown) =>
+  Object.assign(new Error(`Status ${status}`), { response: { status, data } });
+
+// Finishes a pending request and waits for the page to show the outcome.
+const settle = (finish: () => void) =>
+  act(() => {
+    finish();
+    return Promise.resolve();
+  });
+
 const LoginProbe = () => {
   const location = useLocation();
   const from = (location.state as { from?: string } | null)?.from ?? "";
@@ -274,9 +284,7 @@ describe("EventEdit (/events/new)", () => {
   });
 
   it("keeps typed values and shows the server error when saving fails", async () => {
-    mockedAxios.post.mockRejectedValue({
-      response: { status: 400, data: "Ógildur hlekkur." },
-    });
+    mockedAxios.post.mockRejectedValue(httpError(400, "Ógildur hlekkur."));
     renderEventsRoute();
 
     fireEvent.change(screen.getByLabelText("Nafn"), {
@@ -302,7 +310,7 @@ describe("EventEdit (/events/new)", () => {
   });
 
   it("signs out on 401 when saving and never shows success", async () => {
-    mockedAxios.post.mockRejectedValue({ response: { status: 401 } });
+    mockedAxios.post.mockRejectedValue(httpError(401));
     const { setAuthTokens } = renderEventsRoute();
 
     fireEvent.change(screen.getByLabelText("Nafn"), {
@@ -450,7 +458,7 @@ describe("EventEdit (/events/:id/edit)", () => {
       if (url.endsWith("/api/events/20")) {
         return Promise.resolve({ data: event20 });
       }
-      return Promise.reject({ response: { status: 404 } });
+      return Promise.reject(httpError(404));
     });
   };
 
@@ -595,7 +603,7 @@ describe("EventEdit (/events/:id/edit)", () => {
       screen.queryByRole("link", { name: "Nýr viðburður" })
     ).not.toBeInTheDocument();
 
-    await act(async () => rejectPut?.(new Error("Network Error")));
+    await settle(() => rejectPut?.(new Error("Network Error")));
 
     expect(screen.getByLabelText("Nafn")).toBeEnabled();
     expect(
@@ -619,7 +627,7 @@ describe("EventEdit (/events/:id/edit)", () => {
     await waitFor(() => expect(mockedAxios.put).toHaveBeenCalledTimes(1));
 
     fireEvent.click(screen.getByRole("link", { name: "Leave" }));
-    await act(async () => resolvePut?.({ data: event10 }));
+    await settle(() => resolvePut?.({ data: event10 }));
 
     expect(screen.getByText("Other page")).toBeInTheDocument();
   });
@@ -639,7 +647,7 @@ describe("EventEdit (/events/:id/edit)", () => {
     await waitFor(() => expect(mockedAxios.put).toHaveBeenCalledTimes(1));
 
     fireEvent.click(screen.getByRole("link", { name: "Leave" }));
-    await act(async () => rejectPut?.({ response: { status: 401 } }));
+    await settle(() => rejectPut?.(httpError(401)));
 
     expect(setAuthTokens).toHaveBeenCalledTimes(1);
     expect(screen.getByText("Other page")).toBeInTheDocument();
@@ -693,7 +701,7 @@ describe("EventEdit (/events/:id/edit)", () => {
     );
 
     // Now the earlier event 10 request resolves late; it must not overwrite event 20.
-    await act(async () => {
+    await settle(() => {
       resolveEvent10?.({ data: event10 });
     });
 
@@ -767,7 +775,7 @@ describe("EventEdit (/events/:id/edit)", () => {
   it("signs out on 401 when loading an event and returns to the same event after login", async () => {
     mockByUrl({
       "http://localhost:7072/api/events/10": () =>
-        Promise.reject({ response: { status: 401 } }),
+        Promise.reject(httpError(401)),
     });
     const { setAuthTokens } = renderEventsRoute({
       initialPath: "/events/10/edit",
@@ -782,10 +790,8 @@ describe("EventEdit (/events/:id/edit)", () => {
 
   it("signs out on 401 when saving edits and keeps typed input on non-401 failures", async () => {
     mockedAxios.put
-      .mockRejectedValueOnce({
-        response: { status: 400, data: "Dagsetning er ógild." },
-      })
-      .mockRejectedValueOnce({ response: { status: 401 } });
+      .mockRejectedValueOnce(httpError(400, "Dagsetning er ógild."))
+      .mockRejectedValueOnce(httpError(401));
     const { setAuthTokens } = renderEventsRoute({
       initialPath: "/events/10/edit",
     });
