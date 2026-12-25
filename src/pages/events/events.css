@@ -1,0 +1,32 @@
+.event-description,
+.event-facts dd {
+  overflow-wrap: anywhere;
+}
+
+.event-description {
+  white-space: pre-line;
+}
+
+.event-facts {
+  display: grid;
+  gap: 0.5em 1.5em;
+  grid-template-columns: max-content minmax(0, 1fr);
+}
+
+.event-facts dt {
+  font-weight: 700;
+}
+
+.event-facts dd {
+  margin: 0;
+}
+
+.event-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1em;
+}
+
+.event-actions li {
+  padding: 0;
+}

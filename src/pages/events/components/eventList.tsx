@@ -1,42 +1,13 @@
 import { ReactNode } from "react";
-import { Link } from "react-router-dom";
 import { EventItem } from "../../../types/event";
-import {
-  classifyEventLink,
-  formatEventTime,
-  groupEventsByDay,
-} from "../utils/eventDisplay";
-import "./upcomingEvents.css";
+import { formatEventTime, groupEventsByDay } from "../utils/eventDisplay";
+import "./eventList.css";
 
 export interface EventListProps {
   events: EventItem[];
   now?: Date;
   renderEventAction?: (event: EventItem) => ReactNode;
 }
-
-const EventName = ({ name, link }: { name: string; link?: string | null }) => {
-  const classified = classifyEventLink(link);
-  if (classified?.kind === "external") {
-    return (
-      <a
-        href={classified.href}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="upcoming-events-name"
-      >
-        {name}
-      </a>
-    );
-  }
-  if (classified?.kind === "internal") {
-    return (
-      <Link to={classified.href} className="upcoming-events-name">
-        {name}
-      </Link>
-    );
-  }
-  return <span className="upcoming-events-name">{name}</span>;
-};
 
 const EventListRow = ({
   event,
@@ -54,7 +25,7 @@ const EventListRow = ({
     <li className="upcoming-events-item">
       {time ? <span className="upcoming-events-time">{time}</span> : null}
       <span className="upcoming-events-details">
-        <EventName name={event.name} link={event.link} />
+        <span>{event.name}</span>
         {description ? (
           <>
             {" "}

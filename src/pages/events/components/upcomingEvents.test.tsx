@@ -6,6 +6,7 @@ import { AuthContext } from "../../../context/auth";
 import { EventItem } from "../../../types/event";
 import {
   classifyEventLink,
+  formatEventCountdown,
   formatEventDayLabel,
   formatEventTime,
   parseWallClockDate,
@@ -191,127 +192,80 @@ describe("UpcomingEvents", () => {
     jest.clearAllMocks();
   });
 
-  it("renders events grouped by day in date order with bold 'Í dag'", async () => {
-    const events: EventItem[] = [
-      {
-        id: 3,
-        name: "Bíókvöld",
-        description: "Nýja myndin",
-        location: "Smárabíó",
-        date: "2026-01-14T21:00:00",
-        startTimeString: "21:00",
-      },
-      {
-        id: 2,
-        name: "Ganga á Esju",
-        location: "Esjustofa",
-        date: "2026-01-11T00:00:00",
-      },
-      {
-        id: 1,
-        name: "Harðhaus #250",
-        description: "Hittumst stundvíslega",
-        location: "Bláskógar 3",
-        date: "2026-01-10T20:00:00",
-        startTimeString: "20:00",
-      },
-      {
-        id: 4,
-        name: "Upphitun",
-        date: "2026-01-10T18:30:00",
-        startTimeString: "18:30",
-      },
-    ];
-    mockedAxios.get.mockResolvedValue({ data: events });
+  it("highlights the next event with a countdown and lists the rest by date", async () => {
+    mockedAxios.get.mockResolvedValue({
+      data: [
+        { id: 3, name: "Harðhausabústaður", date: "2026-01-29T00:00:00" },
+        { id: 2, name: "Matarboð", date: "2026-01-23T18:00:00" },
+        {
+          id: 1,
+          name: "Bíókvöld",
+          description: "Nýja myndin",
+          location: "Smárabíó",
+          date: "2026-01-14T21:00:00",
+        },
+      ],
+    });
 
     renderUpcoming({ now: new Date("2026-01-10T12:00:00Z") });
 
     const box = await screen.findByTestId("upcoming-events");
-    expect(
-      within(box).getByRole("heading", { level: 3, name: "Á döfinni" })
-    ).toBeInTheDocument();
-
-    const dayHeadings = within(box).getAllByRole("heading", { level: 4 });
-    expect(dayHeadings.map((h) => h.textContent)).toEqual([
-      "Í dag",
-      "Á morgun",
-      "14. janúar",
-    ]);
-    expect(dayHeadings[0].querySelector("strong")).toHaveTextContent("Í dag");
-    expect(dayHeadings[1].querySelector("strong")).toBeNull();
-    expect(dayHeadings[2].querySelector("strong")).toBeNull();
-
     const items = within(box).getAllByRole("listitem");
-    expect(items).toHaveLength(4);
-    expect(items[0]).toHaveTextContent("18:30");
-    expect(items[0]).toHaveTextContent("Upphitun");
-    expect(items[1]).toHaveTextContent("20:00");
-    expect(items[1]).toHaveTextContent("Harðhaus #250");
-    expect(items[1]).toHaveTextContent("Hittumst stundvíslega");
-    expect(items[1]).toHaveTextContent("(Bláskógar 3)");
-    expect(items[2]).toHaveTextContent("Ganga á Esju");
-    expect(items[2]).toHaveTextContent("(Esjustofa)");
-    expect(items[2]).not.toHaveTextContent("00:00");
-    expect(items[3]).toHaveTextContent("21:00");
-    expect(items[3]).toHaveTextContent("Bíókvöld");
-    expect(items[3]).toHaveTextContent("Nýja myndin");
-    expect(items[3]).toHaveTextContent("(Smárabíó)");
+    expect(items).toHaveLength(3);
+    expect(within(items[0]).getByText("Eftir 4 daga")).toBeInTheDocument();
+    expect(
+      within(items[0]).getByText("14. janúar kl. 21:00")
+    ).toBeInTheDocument();
+    expect(within(items[0]).getByText("Smárabíó")).toBeInTheDocument();
+    expect(items[0]).not.toHaveTextContent("Nýja myndin");
+    expect(items[1]).toHaveTextContent(/^23\. jan\s*Matarboð$/);
+    expect(items[2]).toHaveTextContent(/^29\. jan\s*Harðhausabústaður$/);
+    expect(
+      within(box).getByRole("link", { name: "Allir viðburðir" })
+    ).toHaveAttribute("href", "/events");
   });
 
-  it("renders external links in a new tab, relative links via router, and unsafe links as plain text", async () => {
-    const events: EventItem[] = [
-      {
-        id: 1,
-        name: "Ytri hlekkur",
-        link: "https://example.com/event",
-        date: "2026-01-10T19:00:00",
-        startTimeString: "19:00",
-      },
-      {
-        id: 2,
-        name: "Innri hlekkur",
-        link: "/hardhead/250",
-        date: "2026-01-10T20:00:00",
-        startTimeString: "20:00",
-      },
-      {
-        id: 3,
-        name: "Ógildur hlekkur",
-        link: SCRIPT_LINK,
-        date: "2026-01-10T21:00:00",
-        startTimeString: "21:00",
-      },
-      {
-        id: 4,
-        name: "Tvöfalt skástrik",
-        link: "//evil.example/x",
-        date: "2026-01-10T22:00:00",
-        startTimeString: "22:00",
-      },
-    ];
-    mockedAxios.get.mockResolvedValue({ data: events });
+  it.each([
+    ["2026-01-10T20:00:00", "Í dag"],
+    ["2026-01-11T00:00:00", "Á morgun"],
+    ["2026-01-12T00:00:00", "Eftir 2 daga"],
+    ["2026-01-21T00:00:00", "Eftir 11 daga"],
+    ["2026-01-31T00:00:00", "Eftir 21 dag"],
+  ])("counts down to %s as '%s'", (date, expected) => {
+    expect(
+      formatEventCountdown(parseDate(date), new Date("2026-01-10T23:45:00Z"))
+    ).toBe(expected);
+  });
 
-    renderUpcoming({ now: new Date("2026-01-10T12:00:00Z") });
-
-    const externalLink = await screen.findByRole("link", {
-      name: "Ytri hlekkur",
+  it("leaves out the time when the next event has none", async () => {
+    mockedAxios.get.mockResolvedValue({
+      data: [{ id: 1, name: "Ganga", date: "2026-01-14T00:00:00" }],
     });
-    expect(externalLink).toHaveAttribute("href", "https://example.com/event");
-    expect(externalLink).toHaveAttribute("target", "_blank");
-    expect(externalLink).toHaveAttribute("rel", "noopener noreferrer");
+    renderUpcoming();
+    expect(await screen.findByText("14. janúar")).toBeInTheDocument();
+  });
 
-    const internalLink = screen.getByRole("link", { name: "Innri hlekkur" });
-    expect(internalLink).toHaveAttribute("href", "/hardhead/250");
-    expect(internalLink).not.toHaveAttribute("target");
+  it("links the title to all events and each name to the event's own page", async () => {
+    mockedAxios.get.mockResolvedValue({
+      data: [
+        {
+          id: 7,
+          name: "Hittingur",
+          link: "https://example.com/event",
+          date: "2026-01-10T19:00:00",
+        },
+      ],
+    });
 
-    expect(screen.getByText("Ógildur hlekkur")).toBeInTheDocument();
+    renderUpcoming();
+
     expect(
-      screen.queryByRole("link", { name: "Ógildur hlekkur" })
-    ).not.toBeInTheDocument();
-    expect(screen.getByText("Tvöfalt skástrik")).toBeInTheDocument();
-    expect(
-      screen.queryByRole("link", { name: "Tvöfalt skástrik" })
-    ).not.toBeInTheDocument();
+      await screen.findByRole("link", { name: "Á næstunni" })
+    ).toHaveAttribute("href", "/events");
+    expect(screen.getByRole("link", { name: "Hittingur" })).toHaveAttribute(
+      "href",
+      "/events/7"
+    );
   });
 
   it("renders all event text as plain text without HTML injection", async () => {
@@ -319,8 +273,7 @@ describe("UpcomingEvents", () => {
       {
         id: 1,
         name: "<b>Fyrirsögn</b>",
-        description: "<script>alert(1)</script>",
-        location: "<i>Salur</i>",
+        location: "<script>alert(1)</script>",
         date: "2026-01-10T20:00:00",
         startTimeString: "20:00",
       },
@@ -334,10 +287,8 @@ describe("UpcomingEvents", () => {
     await screen.findByTestId("upcoming-events");
     expect(screen.getByText("<b>Fyrirsögn</b>")).toBeInTheDocument();
     expect(screen.getByText("<script>alert(1)</script>")).toBeInTheDocument();
-    expect(screen.getByText("(<i>Salur</i>)")).toBeInTheDocument();
     expect(container.querySelector("script")).toBeNull();
     expect(container.querySelector("b")).toBeNull();
-    expect(container.querySelector("i")).toBeNull();
   });
 
   it("shows nothing when there are no events", async () => {
@@ -388,6 +339,43 @@ describe("UpcomingEvents", () => {
     rerender(page());
     expect(container).toBeEmptyDOMElement();
     expect(mockedAxios.get).toHaveBeenCalledTimes(1);
+  });
+
+  it("groups the events of EventList by day in date order with bold 'Í dag'", () => {
+    render(
+      <EventList
+        now={new Date("2026-01-10T12:00:00Z")}
+        events={[
+          { id: 3, name: "Bíókvöld", date: "2026-01-14T21:00:00" },
+          { id: 2, name: "Ganga", date: "2026-01-11T00:00:00" },
+          {
+            id: 1,
+            name: "Harðhaus",
+            description: "Hittumst stundvíslega",
+            location: "Bláskógar 3",
+            date: "2026-01-10T20:00:00",
+          },
+          { id: 4, name: "Upphitun", date: "2026-01-10T18:30:00" },
+        ]}
+      />
+    );
+
+    const days = screen.getAllByRole("heading", { level: 4 });
+    expect(days.map((day) => day.textContent)).toEqual([
+      "Í dag",
+      "Á morgun",
+      "14. janúar",
+    ]);
+    expect(days[0].querySelector("strong")).toHaveTextContent("Í dag");
+    expect(days[1].querySelector("strong")).toBeNull();
+
+    const items = screen.getAllByRole("listitem");
+    expect(items[0]).toHaveTextContent("18:30Upphitun");
+    expect(items[1]).toHaveTextContent(
+      "20:00Harðhaus Hittumst stundvíslega(Bláskógar 3)"
+    );
+    expect(items[2]).toHaveTextContent(/^Ganga$/);
+    expect(items[3]).toHaveTextContent("21:00Bíókvöld");
   });
 
   it("supports an optional per-event action renderer on EventList for reuse", () => {
