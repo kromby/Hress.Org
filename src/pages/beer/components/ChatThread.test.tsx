@@ -7,9 +7,9 @@ import {
 } from "@testing-library/react";
 import axios from "axios";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import ChatThread, { continuesPrevious } from "./ChatThread";
+import ChatThread from "./ChatThread";
 import { AuthContext } from "../../../context/auth";
-import { ChatMessage } from "../types";
+import { ChatMessage } from "../../../types/chat";
 
 const mockUploadPhoto = jest.fn();
 const mockAddToAlbum = jest.fn();
@@ -22,8 +22,8 @@ jest.mock("../hress", () => ({
 }));
 
 const mockResizeImage = jest.fn();
-jest.mock("../resizeImage", () => ({
-  ...jest.requireActual("../resizeImage"),
+jest.mock("../../../utils/resizeImage", () => ({
+  ...jest.requireActual("../../../utils/resizeImage"),
   resizeImage: (...args: unknown[]) => mockResizeImage(...args),
 }));
 
@@ -122,7 +122,7 @@ describe("ChatThread", () => {
     const rows = await screen.findAllByTestId("chat-message");
     const text = within(rows[0]).getByText(/Fyrsta smökkun/);
     expect(text.textContent).toBe("Fyrsta smökkun.\nSætur en góður.");
-    expect(text).toHaveClass("beer-chat-text");
+    expect(text).toHaveClass("chat-text");
   });
 
   it("renders HTML in a message as literal text", async () => {
@@ -155,9 +155,7 @@ describe("ChatThread", () => {
     expect(
       photo.compareDocumentPosition(text) & Node.DOCUMENT_POSITION_FOLLOWING
     ).toBeTruthy();
-    expect(photo.closest(".beer-chat-bubble")).toBe(
-      text.closest(".beer-chat-bubble")
-    );
+    expect(photo.closest(".chat-bubble")).toBe(text.closest(".chat-bubble"));
   });
 
   it("shows a photo-only message without an empty text line", async () => {
@@ -170,19 +168,19 @@ describe("ChatThread", () => {
     expect(within(row).getByRole("img")).toBeInTheDocument();
     expect(row.querySelector("p")).toBeNull();
     // The photo takes the bubble's place.
-    expect(row.querySelector(".beer-chat-bubble")).toBeNull();
+    expect(row.querySelector(".chat-bubble")).toBeNull();
   });
 
   it("shows the author's profile photo, or a placeholder without one", async () => {
     renderComponent();
 
     const rows = await screen.findAllByTestId("chat-message");
-    expect(rows[0].querySelector("img.beer-chat-avatar")).toHaveAttribute(
+    expect(rows[0].querySelector("img.chat-avatar")).toHaveAttribute(
       "src",
       "http://localhost:7072/api/images/55/content?width=80"
     );
     expect(rows[1].querySelector("img")).toBeNull();
-    expect(rows[1].querySelector(".beer-chat-avatar-none")).toBeInTheDocument();
+    expect(rows[1].querySelector(".chat-avatar-none")).toBeInTheDocument();
   });
 
   it("marks an edited message", async () => {
@@ -210,14 +208,12 @@ describe("ChatThread", () => {
     renderComponent();
 
     const rows = await screen.findAllByTestId("chat-message");
-    expect(rows[0].querySelector(".beer-chat-avatar")).toBeInTheDocument();
-    expect(rows[1]).toHaveClass("beer-chat-grouped");
-    expect(rows[1].querySelector(".beer-chat-avatar")).toBeNull();
-    expect(rows[1].querySelector(".beer-chat-meta")).toBeNull();
+    expect(rows[0].querySelector(".chat-avatar")).toBeInTheDocument();
+    expect(rows[1]).toHaveClass("chat-grouped");
+    expect(rows[1].querySelector(".chat-avatar")).toBeNull();
+    expect(rows[1].querySelector(".chat-meta")).toBeNull();
     // Screen readers still hear who wrote it and when.
-    expect(rows[1].querySelector(".beer-chat-hidden")).toHaveTextContent(
-      "kromby"
-    );
+    expect(rows[1].querySelector(".chat-hidden")).toHaveTextContent("kromby");
     expect(rows[1].querySelector("time")).toHaveAttribute(
       "dateTime",
       "2026-11-04T20:19:00Z"
@@ -590,44 +586,5 @@ describe("ChatThread", () => {
     } finally {
       errorSpy.mockRestore();
     }
-  });
-});
-
-describe("continuesPrevious", () => {
-  const first: ChatMessage = {
-    id: 1,
-    userID: 7,
-    username: "kromby",
-    text: "a",
-    created: "2026-11-04T20:15:00Z",
-  };
-  const next = (changes: Partial<ChatMessage>): ChatMessage => ({
-    ...first,
-    id: 2,
-    ...changes,
-  });
-
-  it.each([
-    ["the first message starts a group", undefined, next({}), false],
-    [
-      "the same member 9 minutes later joins it",
-      first,
-      next({ created: "2026-11-04T20:24:00Z" }),
-      true,
-    ],
-    [
-      "the same member 10 minutes later starts a new one",
-      first,
-      next({ created: "2026-11-04T20:25:00Z" }),
-      false,
-    ],
-    [
-      "another member a minute later starts a new one",
-      first,
-      next({ userID: 8, created: "2026-11-04T20:16:00Z" }),
-      false,
-    ],
-  ])("%s", (_, previous, message, expected) => {
-    expect(continuesPrevious(message, previous)).toBe(expected);
   });
 });

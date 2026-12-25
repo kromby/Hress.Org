@@ -15,7 +15,7 @@ import {
 } from "../hooks/useBeerApi";
 import { RankedBeer, Season } from "../types";
 import BeerCover from "./BeerCover";
-import { formatTime } from "./ChatThread";
+import { formatTime } from "../../../components/chat/chat";
 import "./BeerSidebar.css";
 
 // Icelandic agrees with the last digit: 1, 21 and 31 take the singular, 11 doesn't.

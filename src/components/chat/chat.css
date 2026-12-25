@@ -1,36 +1,36 @@
-/* The beer chat: a round profile photo beside each message, the message in a
+/* A chat: a round profile photo beside each message, the message in a
    bubble that points at it. A member's messages a few minutes apart share
    one photo and name. */
-.beer-chat-list {
+.chat-list {
   list-style: none;
   margin: 0 0 1.5em;
   padding: 0;
 }
 
-.beer-chat-message {
+.chat-message {
   display: flex;
   gap: 0.75em;
   margin: 0 0 1em;
   padding: 0;
 }
 
-.beer-chat-message.beer-chat-grouped {
+.chat-message.chat-grouped {
   margin-top: -0.6em;
 }
 
-.beer-chat-avatar,
-.beer-chat-avatar-space {
+.chat-avatar,
+.chat-avatar-space {
   flex-shrink: 0;
   height: 2.5em;
   width: 2.5em;
 }
 
-.beer-chat-avatar {
+.chat-avatar {
   border-radius: 100%;
   object-fit: cover;
 }
 
-.beer-chat-avatar-none {
+.chat-avatar-none {
   align-items: center;
   background: rgba(160, 160, 160, 0.25);
   color: #9a9a9a;
@@ -38,12 +38,12 @@
   justify-content: center;
 }
 
-.beer-chat-body {
+.chat-body {
   flex: 1;
   min-width: 0;
 }
 
-.beer-chat-meta {
+.chat-meta {
   align-items: baseline;
   display: flex;
   flex-wrap: wrap;
@@ -51,7 +51,7 @@
   margin: 0 0 0.25em;
 }
 
-.beer-chat-name {
+.chat-name {
   color: #3c3b3b;
   font-family: "Raleway", Helvetica, sans-serif;
   font-size: 0.7em;
@@ -60,12 +60,12 @@
   text-transform: uppercase;
 }
 
-.beer-chat-meta small {
+.chat-meta small {
   color: #9a9a9a;
   font-size: 0.75em;
 }
 
-.beer-chat-bubble {
+.chat-bubble {
   background: rgba(160, 160, 160, 0.12);
   border-radius: 4px 14px 14px 14px;
   display: inline-block;
@@ -73,7 +73,7 @@
   padding: 0.45em 0.85em;
 }
 
-.beer-chat-bubble-photo {
+.chat-bubble-photo {
   box-sizing: border-box;
   display: block;
   max-width: 20em;
@@ -81,24 +81,24 @@
 }
 
 /* Keep the author's line breaks and wrap long words and links. */
-.beer-chat-text {
+.chat-text {
   margin: 0;
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
 
-.beer-chat-bubble-photo .beer-chat-text {
+.chat-bubble-photo .chat-text {
   margin: 0.4em 0.5em 0.2em;
 }
 
-.beer-chat-edited {
+.chat-edited {
   color: #9a9a9a;
   font-size: 0.8em;
 }
 
 /* Edit and delete actions under the author's own message bubble.
    Overrides the theme's heavy global <button> rules in main.css. */
-.beer-chat-actions {
+.chat-actions {
   align-items: baseline;
   display: flex;
   flex-wrap: wrap;
@@ -106,7 +106,7 @@
   margin-top: 0.25em;
 }
 
-button.beer-chat-action {
+button.chat-action {
   background: transparent;
   box-shadow: none;
   color: #9a9a9a !important;
@@ -118,39 +118,39 @@ button.beer-chat-action {
   padding: 0;
 }
 
-button.beer-chat-action:hover {
+button.chat-action:hover {
   box-shadow: none;
   color: #3c3b3b !important;
 }
 
-button.beer-chat-action.beer-chat-action-danger {
+button.chat-action.chat-action-danger {
   color: #a94442 !important;
 }
 
-button.beer-chat-action.beer-chat-action-danger:hover {
+button.chat-action.chat-action-danger:hover {
   color: #7b2d2b !important;
 }
 
-.beer-chat-confirm-prompt {
+.chat-confirm-prompt {
   color: #646464;
   font-size: 0.75em;
 }
 
-.beer-chat-edit-form {
+.chat-edit-form {
   display: flex;
   flex-direction: column;
   gap: 0.5em;
   max-width: 32em;
 }
 
-.beer-chat-edit-photo {
+.chat-edit-photo {
   align-items: flex-start;
   display: flex;
   flex-direction: column;
   gap: 0.5em;
 }
 
-.beer-chat-edit-actions {
+.chat-edit-actions {
   align-items: center;
   display: flex;
   flex-wrap: wrap;
@@ -159,12 +159,12 @@ button.beer-chat-action.beer-chat-action-danger:hover {
 
 /* Cropped to 4:3. Cans and bottles are usually tall, so the crop keeps the
    top of the photo rather than its middle. */
-.beer-chat-photo {
+.chat-photo {
   border: 0;
   display: block;
 }
 
-.beer-chat-photo img {
+.chat-photo img {
   aspect-ratio: 4 / 3;
   border-radius: 10px;
   display: block;
@@ -173,16 +173,16 @@ button.beer-chat-action.beer-chat-action-danger:hover {
   width: 100%;
 }
 
-.beer-chat-photo-alone {
+.chat-photo-alone {
   max-width: 20em;
 }
 
-.beer-chat-photo-alone img {
+.chat-photo-alone img {
   border-radius: 4px 14px 14px 14px;
 }
 
 /* For screen readers only: who wrote a grouped message, and when. */
-.beer-chat-hidden {
+.chat-hidden {
   clip: rect(0 0 0 0);
   clip-path: inset(50%);
   height: 1px;
@@ -193,13 +193,13 @@ button.beer-chat-action.beer-chat-action-danger:hover {
 }
 
 @media screen and (max-width: 736px) {
-  .beer-chat-avatar,
-  .beer-chat-avatar-space {
+  .chat-avatar,
+  .chat-avatar-space {
     height: 2em;
     width: 2em;
   }
 
-  .beer-chat-message {
+  .chat-message {
     gap: 0.6em;
   }
 }

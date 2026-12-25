@@ -1,0 +1,80 @@
+import axios from "axios";
+import config from "react-global-configuration";
+import {
+  QueryKey,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
+import { useAuth } from "../context/auth";
+import { ChatMessage, ChatMessageInput } from "../types/chat";
+
+interface ChatOptions {
+  // The messages' address under /api/, e.g. "events/7/messages".
+  path: string;
+  queryKey: QueryKey;
+  // Called after a message is posted, edited or deleted.
+  onChanged?: (change: "posted" | "edited" | "deleted") => void;
+}
+
+/** Reads a chat, and posts, edits and deletes the logged-in user's messages in it. */
+export const useChat = ({ path, queryKey, onChanged }: ChatOptions) => {
+  const { authTokens } = useAuth();
+  const queryClient = useQueryClient();
+  const token: string | null = authTokens?.token || null;
+  const url = `${config.get("apiPath")}/api/${path}`;
+  const options = { headers: { "X-Custom-Authorization": `token ${token}` } };
+
+  // Shows the change right away, then refetches to pick up others' messages.
+  const update = (
+    change: (messages?: ChatMessage[]) => ChatMessage[] | undefined
+  ) => {
+    queryClient.setQueryData<ChatMessage[]>(queryKey, change);
+    queryClient.invalidateQueries({ queryKey });
+  };
+
+  // Oldest first. Empty until someone posts.
+  const messages = useQuery<ChatMessage[]>({
+    queryKey,
+    enabled: Boolean(token),
+    queryFn: async () => (await axios.get<ChatMessage[]>(url, options)).data,
+  });
+
+  const postMessage = useMutation({
+    mutationFn: async (input: ChatMessageInput): Promise<ChatMessage> =>
+      (await axios.post<ChatMessage>(url, input, options)).data,
+    onSuccess: (message) => {
+      update((current) => [...(current ?? []), message]);
+      onChanged?.("posted");
+    },
+  });
+
+  const editMessage = useMutation({
+    mutationFn: async ({
+      messageID,
+      ...input
+    }: ChatMessageInput & { messageID: number }): Promise<ChatMessage> =>
+      (await axios.put<ChatMessage>(`${url}/${messageID}`, input, options))
+        .data,
+    onSuccess: (updated) => {
+      update((current) =>
+        current?.map((m) => (m.id === updated.id ? updated : m))
+      );
+      onChanged?.("edited");
+    },
+  });
+
+  const deleteMessage = useMutation({
+    mutationFn: async (messageID: number): Promise<void> => {
+      await axios.delete(`${url}/${messageID}`, options);
+    },
+    onSuccess: (_, messageID) => {
+      update((current) => current?.filter((m) => m.id !== messageID));
+      onChanged?.("deleted");
+    },
+  });
+
+  return { messages, postMessage, editMessage, deleteMessage };
+};
+
+export type ChatState = ReturnType<typeof useChat>;

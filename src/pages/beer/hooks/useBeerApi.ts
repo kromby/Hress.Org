@@ -1,11 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import axios from "axios";
+import { useChat } from "../../../hooks/useChat";
 import { hressApiUrl, useHressAuth } from "../hress";
 import {
   Beer,
   BeerSummary,
   CatalogBeer,
-  ChatMessage,
   LatestChatMessage,
   NewBeerInput,
   RankedBeer,
@@ -25,9 +25,7 @@ const isNotFound = (error: unknown): boolean =>
   (error as { response?: { status?: number } } | null)?.response?.status ===
   404;
 
-export const isUnauthorized = (error: unknown): boolean =>
-  (error as { response?: { status?: number } } | null)?.response?.status ===
-  401;
+export { isUnauthorized } from "../../../utils/httpErrors";
 
 // A 409 with a plain-text body means the season closed in the meantime.
 // (A duplicate is a 409 with an object body.)
@@ -209,132 +207,19 @@ export const messagesKey = (seasonID: string, beerID: string) => [
   beerID,
 ];
 
-// The beer's chat, oldest first. Empty until someone posts.
-export const useMessages = (seasonID: string, beerID: string) => {
-  const { isLoggedIn, headers } = useHressAuth();
+// The beer's chat. The first message also creates its chat thread.
+export const useBeerChat = (seasonID: string, beerID: string) => {
+  const queryClient = useQueryClient();
 
-  return useQuery<ChatMessage[]>({
+  return useChat({
+    path: `beer/seasons/${encodeURIComponent(seasonID)}/beers/${encodeURIComponent(beerID)}/messages`,
     queryKey: messagesKey(seasonID, beerID),
-    enabled: isLoggedIn,
-    queryFn: async () => {
-      const response = await axios.get<ChatMessage[]>(
-        hressApiUrl(
-          `beer/seasons/${encodeURIComponent(seasonID)}/beers/${encodeURIComponent(beerID)}/messages`
-        ),
-        { headers }
-      );
-      return response.data;
-    },
-  });
-};
-
-export interface NewChatMessage {
-  // May be empty when the message has a photo.
-  text: string;
-  // A photo already saved to the Hress image API.
-  imageID?: number;
-}
-
-// Posts a message (text, a photo, or both) to the beer's chat. The first
-// message also creates the beer's chat thread.
-export const usePostMessage = (seasonID: string, beerID: string) => {
-  const { headers } = useHressAuth();
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: async ({
-      text,
-      imageID,
-    }: NewChatMessage): Promise<ChatMessage> => {
-      const response = await axios.post<ChatMessage>(
-        hressApiUrl(
-          `beer/seasons/${encodeURIComponent(seasonID)}/beers/${encodeURIComponent(beerID)}/messages`
-        ),
-        imageID === undefined ? { text } : { text, imageID },
-        { headers }
-      );
-      return response.data;
-    },
-    onSuccess: (message) => {
-      // Show the new message right away, then refetch to pick up others' messages.
-      queryClient.setQueryData<ChatMessage[]>(
-        messagesKey(seasonID, beerID),
-        (messages) => [...(messages ?? []), message]
-      );
-      queryClient.invalidateQueries({
-        queryKey: messagesKey(seasonID, beerID),
-      });
+    onChanged: (change) => {
       queryClient.invalidateQueries({ queryKey: latestMessageKey(seasonID) });
-      queryClient.invalidateQueries({ queryKey: seasonBeersKey(seasonID) });
-    },
-  });
-};
-
-export interface EditChatMessage {
-  messageID: number;
-  // May be empty when the message has a photo.
-  text: string;
-  // The photo to keep or attach, or null/undefined to remove it.
-  imageID?: number | null;
-}
-
-// Edits the current user's own chat message (text, photo, or both).
-export const useEditMessage = (seasonID: string, beerID: string) => {
-  const { headers } = useHressAuth();
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: async ({
-      messageID,
-      text,
-      imageID,
-    }: EditChatMessage): Promise<ChatMessage> => {
-      const response = await axios.put<ChatMessage>(
-        hressApiUrl(
-          `beer/seasons/${encodeURIComponent(seasonID)}/beers/${encodeURIComponent(beerID)}/messages/${messageID}`
-        ),
-        imageID === undefined ? { text } : { text, imageID },
-        { headers }
-      );
-      return response.data;
-    },
-    onSuccess: (updated) => {
-      queryClient.setQueryData<ChatMessage[]>(
-        messagesKey(seasonID, beerID),
-        (messages) => messages?.map((m) => (m.id === updated.id ? updated : m))
-      );
-      queryClient.invalidateQueries({
-        queryKey: messagesKey(seasonID, beerID),
-      });
-      queryClient.invalidateQueries({ queryKey: latestMessageKey(seasonID) });
-    },
-  });
-};
-
-// Deletes the current user's own chat message.
-export const useDeleteMessage = (seasonID: string, beerID: string) => {
-  const { headers } = useHressAuth();
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: async (messageID: number): Promise<void> => {
-      await axios.delete(
-        hressApiUrl(
-          `beer/seasons/${encodeURIComponent(seasonID)}/beers/${encodeURIComponent(beerID)}/messages/${messageID}`
-        ),
-        { headers }
-      );
-    },
-    onSuccess: (_, messageID) => {
-      queryClient.setQueryData<ChatMessage[]>(
-        messagesKey(seasonID, beerID),
-        (messages) => messages?.filter((m) => m.id !== messageID)
-      );
-      queryClient.invalidateQueries({
-        queryKey: messagesKey(seasonID, beerID),
-      });
-      queryClient.invalidateQueries({ queryKey: latestMessageKey(seasonID) });
-      queryClient.invalidateQueries({ queryKey: seasonBeersKey(seasonID) });
+      // The list of beers shows how many messages each has.
+      if (change !== "edited") {
+        queryClient.invalidateQueries({ queryKey: seasonBeersKey(seasonID) });
+      }
     },
   });
 };

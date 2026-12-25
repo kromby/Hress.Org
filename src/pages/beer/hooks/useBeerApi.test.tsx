@@ -11,9 +11,7 @@ import {
   useBeerPermissions,
   useCatalogSearch,
   useCreateBeer,
-  useDeleteMessage,
-  useEditMessage,
-  usePostMessage,
+  useBeerChat,
   useUpdateBeer,
 } from "./useBeerApi";
 import { useDebouncedValue } from "./useDebouncedValue";
@@ -290,8 +288,13 @@ describe("beer catalog hooks", () => {
     });
   });
 
-  describe("chat message post, edit and delete hooks", () => {
-    it("usePostMessage posts the message and invalidates messages, latestMessage and seasonBeers", async () => {
+  describe("useBeerChat", () => {
+    // The chat is refetched after each change. An answer would clear isInvalidated.
+    beforeEach(() => {
+      (axios.get as jest.Mock).mockReturnValue(new Promise(() => {}));
+    });
+
+    it("postMessage posts the message and invalidates messages, latestMessage and seasonBeers", async () => {
       const created = {
         id: 3,
         userID: 7,
@@ -304,7 +307,7 @@ describe("beer catalog hooks", () => {
       queryClient.setQueryData(latestMessageKey("jolabjor-2026"), null);
       queryClient.setQueryData(seasonBeersKey("jolabjor-2026"), []);
       const { result } = renderHook(
-        () => usePostMessage("jolabjor-2026", "b1"),
+        () => useBeerChat("jolabjor-2026", "b1").postMessage,
         { wrapper }
       );
 
@@ -326,7 +329,7 @@ describe("beer catalog hooks", () => {
       ).toBe(true);
     });
 
-    it("useEditMessage puts the text, updates the cache and invalidates latestMessage", async () => {
+    it("editMessage puts the text, updates the cache and invalidates latestMessage", async () => {
       const existing = [
         {
           id: 1,
@@ -352,7 +355,7 @@ describe("beer catalog hooks", () => {
       queryClient.setQueryData(messagesKey("jolabjor-2026", "b1"), existing);
       queryClient.setQueryData(latestMessageKey("jolabjor-2026"), null);
       const { result } = renderHook(
-        () => useEditMessage("jolabjor-2026", "b1"),
+        () => useBeerChat("jolabjor-2026", "b1").editMessage,
         { wrapper }
       );
 
@@ -382,7 +385,7 @@ describe("beer catalog hooks", () => {
       ).toBe(true);
     });
 
-    it("useDeleteMessage deletes the message, removes it from cache and refreshes counts", async () => {
+    it("deleteMessage deletes the message, removes it from cache and refreshes counts", async () => {
       const existing = [
         {
           id: 1,
@@ -404,7 +407,7 @@ describe("beer catalog hooks", () => {
       queryClient.setQueryData(latestMessageKey("jolabjor-2026"), null);
       queryClient.setQueryData(seasonBeersKey("jolabjor-2026"), []);
       const { result } = renderHook(
-        () => useDeleteMessage("jolabjor-2026", "b1"),
+        () => useBeerChat("jolabjor-2026", "b1").deleteMessage,
         { wrapper }
       );
 

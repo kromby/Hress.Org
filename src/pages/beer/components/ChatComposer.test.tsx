@@ -3,7 +3,7 @@ import axios from "axios";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import ChatThread from "./ChatThread";
 import { AuthContext } from "../../../context/auth";
-import { ChatMessage } from "../types";
+import { ChatMessage } from "../../../types/chat";
 
 const mockUploadPhoto = jest.fn();
 const mockAddToAlbum = jest.fn();
@@ -16,8 +16,8 @@ jest.mock("../hress", () => ({
 }));
 
 const mockResizeImage = jest.fn();
-jest.mock("../resizeImage", () => ({
-  ...jest.requireActual("../resizeImage"),
+jest.mock("../../../utils/resizeImage", () => ({
+  ...jest.requireActual("../../../utils/resizeImage"),
   resizeImage: (...args: unknown[]) => mockResizeImage(...args),
 }));
 
