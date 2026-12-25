@@ -7,6 +7,7 @@ import { useAuth } from "../../context/auth";
 import { useUsers } from "../../hooks/useUsers";
 import { BalanceSheet } from "../../types/balanceSheet";
 import Author from "../../components/author";
+import { changePasswordUrl } from "../../utils/authService";
 
 const Profile = () => {
   const { authTokens } = useAuth();
@@ -138,9 +139,15 @@ const Profile = () => {
                   </select>
                 </div>
               )}              
-              <Link to={"/profile/password"}>
-                <h3>Breyta lykilorði</h3>
-              </Link>
+              {authTokens?.viaAuthService ? (
+                <a href={changePasswordUrl()}>
+                  <h3>Breyta lykilorði</h3>
+                </a>
+              ) : (
+                <Link to={"/profile/password"}>
+                  <h3>Breyta lykilorði</h3>
+                </Link>
+              )}
               <Link
                 to={"/Gang/Profile/MyProfile.aspx?legacy=true"}
                 target="_blank"
