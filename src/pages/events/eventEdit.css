@@ -71,12 +71,6 @@
   margin-top: 0.35em;
 }
 
-.event-edit-success {
-  color: #1b5e20;
-  font-weight: 600;
-  margin-bottom: 0.75em;
-}
-
 .event-edit-actions {
   display: flex;
   flex-wrap: wrap;

@@ -234,48 +234,6 @@ describe("EventEdit (/events/new)", () => {
     expect(await screen.findByText("Front page")).toBeInTheDocument();
   });
 
-  it("clears the form and confirms only after 'Vista og skrá annan' succeeds", async () => {
-    let resolvePost: ((value: unknown) => void) | undefined;
-    mockedAxios.post.mockReturnValue(
-      new Promise((resolve) => {
-        resolvePost = resolve;
-      })
-    );
-    renderEventsRoute();
-
-    fireEvent.change(screen.getByLabelText("Nafn"), {
-      target: { value: "Fyrri viðburður" },
-    });
-    fireEvent.change(screen.getByLabelText("Lýsing"), {
-      target: { value: "Lýsing" },
-    });
-    fireEvent.change(screen.getByLabelText("Dagsetning"), {
-      target: { value: "20.11.2026" },
-    });
-    fireEvent.change(screen.getByLabelText("Klukkan (valfrjálst)"), {
-      target: { value: "19:00" },
-    });
-    fireEvent.change(screen.getByLabelText("Sýna dögum áður"), {
-      target: { value: "10" },
-    });
-
-    fireEvent.click(
-      screen.getByRole("button", { name: "Vista og skrá annan" })
-    );
-
-    expect(screen.queryByText("Viðburður vistaður!")).not.toBeInTheDocument();
-    expect(screen.getByLabelText("Nafn")).toHaveValue("Fyrri viðburður");
-
-    resolvePost?.({ data: { id: 12, name: "Fyrri viðburður" } });
-
-    expect(await screen.findByText("Viðburður vistaður!")).toBeInTheDocument();
-    expect(screen.getByLabelText("Nafn")).toHaveValue("");
-    expect(screen.getByLabelText("Lýsing")).toHaveValue("");
-    expect(screen.getByLabelText("Dagsetning")).toHaveValue("");
-    expect(screen.getByLabelText("Klukkan (valfrjálst)")).toHaveValue("");
-    expect(screen.getByLabelText("Sýna dögum áður")).toHaveValue("6");
-  });
-
   it("keeps typed values and shows the server error when saving fails", async () => {
     mockedAxios.post.mockRejectedValue(httpError(400, "Ógildur hlekkur."));
     renderEventsRoute();
@@ -289,14 +247,12 @@ describe("EventEdit (/events/new)", () => {
     fireEvent.change(screen.getByLabelText("Dagsetning"), {
       target: { value: "20.11.2026" },
     });
-    fireEvent.click(
-      screen.getByRole("button", { name: "Vista og skrá annan" })
-    );
+    fireEvent.click(screen.getByRole("button", { name: "Vista" }));
 
     expect(
       await screen.findByText("Ekki tókst að vista viðburð: Ógildur hlekkur.")
     ).toBeInTheDocument();
-    expect(screen.queryByText("Viðburður vistaður!")).not.toBeInTheDocument();
+    expect(screen.queryByText("Front page")).not.toBeInTheDocument();
     expect(screen.getByLabelText("Nafn")).toHaveValue("Hittingur");
     expect(screen.getByLabelText("Hlekkur")).toHaveValue("ftp://bad");
     expect(screen.getByLabelText("Dagsetning")).toHaveValue("20.11.2026");
@@ -312,16 +268,13 @@ describe("EventEdit (/events/new)", () => {
     fireEvent.change(screen.getByLabelText("Dagsetning"), {
       target: { value: "20.11.2026" },
     });
-    fireEvent.click(
-      screen.getByRole("button", { name: "Vista og skrá annan" })
-    );
+    fireEvent.click(screen.getByRole("button", { name: "Vista" }));
 
     expect(await screen.findByTestId("login-page")).toHaveTextContent(
       "Login from: /events/new"
     );
     expect(setAuthTokens).toHaveBeenCalledTimes(1);
     expect(setAuthTokens).toHaveBeenCalledWith();
-    expect(screen.queryByText("Viðburður vistaður!")).not.toBeInTheDocument();
     expect(screen.queryByText("Front page")).not.toBeInTheDocument();
   });
 
@@ -342,13 +295,10 @@ describe("EventEdit (/events/new)", () => {
     });
 
     const saveButton = screen.getByRole("button", { name: "Vista" });
-    const saveAnother = screen.getByRole("button", {
-      name: "Vista og skrá annan",
-    });
-    // In one act, so the buttons aren't disabled yet at the second click.
+    // In one act, so the button isn't disabled yet at the second click.
     act(() => {
       saveButton.click();
-      saveAnother.click();
+      saveButton.click();
     });
 
     await waitFor(() => expect(mockedAxios.post).toHaveBeenCalledTimes(1));
@@ -465,7 +415,7 @@ describe("EventEdit (/events/:id/edit)", () => {
     expect(mockedAxios.get).not.toHaveBeenCalled();
   });
 
-  it("prefills all fields from GET /api/events/{id}, hides 'Vista og skrá annan', and saves via PUT", async () => {
+  it("prefills all fields from GET /api/events/{id} and saves via PUT", async () => {
     mockedAxios.put.mockResolvedValue({
       data: { ...event10, name: "Breytt heiti" },
     });
@@ -488,9 +438,6 @@ describe("EventEdit (/events/:id/edit)", () => {
     expect(screen.getByLabelText("Dagsetning")).toHaveValue("31.03.2026");
     expect(screen.getByLabelText("Klukkan (valfrjálst)")).toHaveValue("20:00");
     expect(screen.getByLabelText("Sýna dögum áður")).toHaveValue("6");
-    expect(
-      screen.queryByRole("button", { name: "Vista og skrá annan" })
-    ).not.toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText("Nafn"), {
       target: { value: "Breytt heiti" },

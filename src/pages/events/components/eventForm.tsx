@@ -35,22 +35,13 @@ const getSubmitLabel = (
 const FormFooter = ({
   mode,
   isPending,
-  savedNotice,
   saveError,
-  onSaveAnother,
 }: {
   mode: "create" | "edit";
   isPending: boolean;
-  savedNotice: string | null;
   saveError: string | null;
-  onSaveAnother: () => void;
 }) => (
   <div className="col-12">
-    {savedNotice ? (
-      <div className="event-edit-success" role="status">
-        {savedNotice}
-      </div>
-    ) : null}
     {saveError ? (
       <div className="error" role="alert">
         Ekki tókst að vista viðburð: {saveError}
@@ -62,13 +53,6 @@ const FormFooter = ({
           {getSubmitLabel(mode, isPending)}
         </button>
       </li>
-      {mode === "create" ? (
-        <li>
-          <button className="button" type="button" onClick={onSaveAnother}>
-            Vista og skrá annan
-          </button>
-        </li>
-      ) : null}
     </ul>
   </div>
 );
@@ -86,7 +70,6 @@ const EventForm = ({
   );
   const [errors, setErrors] = useState<EventFormErrors>({});
   const [saveError, setSaveError] = useState<string | null>(null);
-  const [savedNotice, setSavedNotice] = useState<string | null>(null);
   // isPending only flips after a re-render; this guards against a fast double submit.
   const submitting = useRef(false);
   const mounted = useRef(true);
@@ -101,7 +84,6 @@ const EventForm = ({
 
   const updateField: UpdateEventField = (field, value) => {
     setValues((current) => ({ ...current, [field]: value }));
-    setSavedNotice(null);
     setSaveError(null);
     if (field in errors) {
       setErrors((current) =>
@@ -121,12 +103,11 @@ const EventForm = ({
     return validation;
   };
 
-  const submitForm = async (createAnother: boolean) => {
+  const submitForm = async () => {
     if (submitting.current) {
       return;
     }
 
-    setSavedNotice(null);
     setSaveError(null);
 
     const validation = validate();
@@ -138,11 +119,7 @@ const EventForm = ({
     submitting.current = true;
     try {
       await onSave(buildSaveEventRequest(values));
-      if (createAnother) {
-        setValues(createEmptyEventFormValues());
-        setErrors({});
-        setSavedNotice("Viðburður vistaður!");
-      } else if (mounted.current) {
+      if (mounted.current) {
         onSavedNavigate();
       }
     } catch (error) {
@@ -158,7 +135,7 @@ const EventForm = ({
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
-    submitForm(false);
+    submitForm();
   };
 
   return (
@@ -171,13 +148,7 @@ const EventForm = ({
             timeInput={timeInput}
             updateField={updateField}
           />
-          <FormFooter
-            mode={mode}
-            isPending={isPending}
-            savedNotice={savedNotice}
-            saveError={saveError}
-            onSaveAnother={() => submitForm(true)}
-          />
+          <FormFooter mode={mode} isPending={isPending} saveError={saveError} />
         </div>
       </fieldset>
     </form>
