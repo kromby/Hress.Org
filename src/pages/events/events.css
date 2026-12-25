@@ -7,6 +7,14 @@
   white-space: pre-line;
 }
 
+/* Only the start in the list of events. The event's own page shows all of it. */
+.event-description--short {
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  display: -webkit-box;
+  overflow: hidden;
+}
+
 .event-facts {
   display: grid;
   gap: 0.5em 1.5em;

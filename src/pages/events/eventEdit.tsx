@@ -11,6 +11,7 @@ import { useCreateEvent } from "../../hooks/useCreateEvent";
 import { useEvent } from "../../hooks/useEvent";
 import { useEvents } from "../../hooks/useEvents";
 import { useUpdateEvent } from "../../hooks/useUpdateEvent";
+import { EventDetail } from "../../types/event";
 import EventForm from "./components/eventForm";
 import ManageEventsList from "./components/manageEventsList";
 import {
@@ -79,6 +80,9 @@ const EventEdit = () => {
     }
   }, [handleUnauthorized, isLoggedIn, queryUnauthorized]);
 
+  // Not the front page: an event that isn't shown there yet would seem not to have been saved.
+  const openEvent = (saved: EventDetail) => navigate(`/events/${saved.id}`);
+
   if (!isLoggedIn) {
     return <Navigate to="/login" state={{ from: location.pathname }} replace />;
   }
@@ -104,7 +108,7 @@ const EventEdit = () => {
               mode="create"
               isPending={createEvent.isPending}
               onSave={(request) => createEvent.mutateAsync(request)}
-              onSavedNavigate={() => navigate("/")}
+              onSavedNavigate={openEvent}
               onUnauthorized={handleUnauthorized}
             />
           }
@@ -137,7 +141,7 @@ const EventEdit = () => {
             initialValues={eventToFormValues(loadedEvent)}
             isPending={updateEvent.isPending}
             onSave={(request) => updateEvent.mutateAsync(request)}
-            onSavedNavigate={() => navigate("/")}
+            onSavedNavigate={openEvent}
             onUnauthorized={handleUnauthorized}
           />
         }

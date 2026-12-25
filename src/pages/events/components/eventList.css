@@ -72,6 +72,14 @@
   overflow-wrap: anywhere;
 }
 
+/* The event's own page shows all of it. */
+.upcoming-events-description {
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  display: -webkit-box;
+  overflow: hidden;
+}
+
 .upcoming-events-location {
   display: block;
 }

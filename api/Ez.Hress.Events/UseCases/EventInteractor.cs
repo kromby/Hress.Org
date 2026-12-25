@@ -9,9 +9,9 @@ public class EventInteractor
     private const int MaxShownEvents = 20;
     private const int MaxEventsWithNotShown = 50;
     private const int MaxNameLength = 42;
-    private const int MaxDescriptionLength = 100;
     private const int MaxLocationLength = 50;
     // The size of sch_Text.TextValue.
+    private const int MaxDescriptionLength = 1000;
     private const int MaxLinkLength = 1000;
     private const int MinDaysShownBefore = 1;
     private const int MaxDaysShownBefore = 90;

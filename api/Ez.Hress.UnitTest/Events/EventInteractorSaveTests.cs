@@ -114,17 +114,17 @@ public class EventInteractorSaveTests
     {
         var input = ValidInput();
         input.Name = new string('a', 42);
-        input.Description = new string('b', 100);
+        input.Description = new string('b', 1000);
         input.Location = new string('c', 50);
 
         var saved = await Create(input);
 
-        Assert.Equal((42, 100, 50), (saved.Name!.Length, saved.Description!.Length, saved.Location!.Length));
+        Assert.Equal((42, 1000, 50), (saved.Name!.Length, saved.Description!.Length, saved.Location!.Length));
     }
 
     [Theory]
     [InlineData(43, 0, 0)]
-    [InlineData(1, 101, 0)]
+    [InlineData(1, 1001, 0)]
     [InlineData(1, 0, 51)]
     public async Task Create_TextOverTheLimit_Throws(int name, int description, int location)
     {
