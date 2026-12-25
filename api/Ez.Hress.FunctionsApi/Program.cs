@@ -9,6 +9,8 @@ using Ez.Hress.BeerRater.Entities;
 using Ez.Hress.BeerRater.UseCases;
 using Ez.Hress.Chat.DataAccess;
 using Ez.Hress.Chat.UseCases;
+using Ez.Hress.Events.DataAccess;
+using Ez.Hress.Events.UseCases;
 using Ez.Hress.FunctionsApi;
 using Ez.Hress.FunctionsApi.Notifications;
 using Ez.Hress.Hardhead.DataAccess;
@@ -134,6 +136,10 @@ void ConfigureServices(IServiceCollection services, IConfigurationRoot config)
     // Chat
     services.AddSingleton<IChatDataAccess, ChatSqlDataAccess>();
     services.AddSingleton<ChatInteractor>();
+
+    // Events
+    services.AddSingleton<IEventDataAccess, EventSqlDataAccess>();
+    services.AddSingleton<EventInteractor>();
 
     // Dinner Party
     services.AddSingleton<IDinnerPartyDataAccess, DinnerPartySqlDataAccess>();

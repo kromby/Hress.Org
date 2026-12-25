@@ -22,6 +22,13 @@ internal class AuthenticationUtil
         
         log.LogInformation($"[GetAuthenticatedUserID] authorizationHeader[0]: '{authorizationHeader[0]}'");
 
+        if (authorizationHeader.Length < 2)
+        {
+            log.LogInformation("[GetAuthenticatedUserID] Token value is missing.");
+            userID = -1;
+            return false;
+        }
+
         var authInfo = authenticationInteractor.GetUserIdFromToken(authorizationHeader[0], authorizationHeader[1]);
         userID = authInfo.Item2;
 

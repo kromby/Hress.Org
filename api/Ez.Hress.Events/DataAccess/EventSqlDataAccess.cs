@@ -1,0 +1,143 @@
+using Ez.Hress.Events.Entities;
+using Ez.Hress.Events.UseCases;
+using Ez.Hress.Shared.DataAccess;
+using Ez.Hress.Shared.Entities;
+using Microsoft.Data.SqlClient;
+using Microsoft.Extensions.Logging;
+
+namespace Ez.Hress.Events.DataAccess;
+
+// Events are sch_Event rows of type SCH_COMING, with their texts in sch_Text and dates in sch_Date,
+// as on the old web. sch_Event also holds other types, such as quotes and polls.
+public class EventSqlDataAccess : IEventDataAccess
+{
+    private const string EventType = "SCH_COMING";
+    private const string NameType = "TXT_BODY";
+    private const string DescriptionType = "TXT_DSCPRT";
+    private const string LocationType = "TXT_LOCATION";
+    private const string LinkType = "TXT_FILMURL";
+    private const string DateType = "SCH_DATE";
+    private const string ShownFromType = "SCH_DISPL";
+
+    private static readonly string[] Shortcodes = [EventType, NameType, DescriptionType, LocationType, LinkType, DateType, ShownFromType];
+
+    // TOP 1 because an event can have more than one row of a type, and must still only appear once.
+    // The oldest row wins, as on the old web.
+    private const string EventTables = @"
+                        FROM	sch_Event ev
+                        CROSS APPLY (SELECT TOP 1 d.[Date] FROM sch_Date d WHERE d.EventId = ev.Id AND d.TypeId = @SCH_DATE ORDER BY d.Id) eventDate
+                        OUTER APPLY (SELECT TOP 1 d.[Date] FROM sch_Date d WHERE d.EventId = ev.Id AND d.TypeId = @SCH_DISPL ORDER BY d.Id) shownFrom
+                        OUTER APPLY (SELECT TOP 1 t.TextValue FROM sch_Text t WHERE t.EventId = ev.Id AND t.TypeId = @TXT_BODY ORDER BY t.Id) name
+                        OUTER APPLY (SELECT TOP 1 t.TextValue FROM sch_Text t WHERE t.EventId = ev.Id AND t.TypeId = @TXT_DSCPRT ORDER BY t.Id) descr
+                        OUTER APPLY (SELECT TOP 1 t.TextValue FROM sch_Text t WHERE t.EventId = ev.Id AND t.TypeId = @TXT_LOCATION ORDER BY t.Id) loc
+                        OUTER APPLY (SELECT TOP 1 t.TextValue FROM sch_Text t WHERE t.EventId = ev.Id AND t.TypeId = @TXT_FILMURL ORDER BY t.Id) link
+                        WHERE	ev.TypeId = @SCH_COMING";
+
+    private const string EventColumns = @"ev.Id, ev.IsPublic, eventDate.[Date] 'EventDate', name.TextValue 'Name', descr.TextValue 'Description', loc.TextValue 'Location', link.TextValue 'Link'";
+
+    private readonly string _connectionString;
+    private readonly ILogger<EventSqlDataAccess> _log;
+
+    public EventSqlDataAccess(DbConnectionInfo dbConnection, ILogger<EventSqlDataAccess> log)
+    {
+        _connectionString = dbConnection.ConnectionString;
+        _log = log;
+    }
+
+    public async Task<IList<Event>> GetUpcomingEvents(DateTime today, bool includeNotShown, bool includePrivate, int top)
+    {
+        const string sql = "SELECT TOP (@top) " + EventColumns + EventTables + @"
+                            AND	eventDate.[Date] >= @today
+                            AND	(@includeNotShown = 1 OR shownFrom.[Date] < @tomorrow)
+                            AND	(@includePrivate = 1 OR ev.IsPublic = 1)
+                        ORDER BY eventDate.[Date], ev.Id";
+
+        _log.LogInformation("[{Class}.{Method}] today: {Today}, includeNotShown: {IncludeNotShown}, includePrivate: {IncludePrivate}, top: {Top}",
+            nameof(EventSqlDataAccess), nameof(GetUpcomingEvents), today, includeNotShown, includePrivate, top);
+
+        using var connection = new SqlConnection(_connectionString);
+        await connection.OpenAsync();
+        var typeIds = await GetTypeIds(connection);
+
+        using var command = new SqlCommand(sql, connection);
+        AddTypeParameters(command, typeIds);
+        command.Parameters.AddWithValue("@top", top);
+        command.Parameters.AddWithValue("@today", today);
+        command.Parameters.AddWithValue("@tomorrow", today.AddDays(1));
+        command.Parameters.AddWithValue("@includeNotShown", includeNotShown);
+        command.Parameters.AddWithValue("@includePrivate", includePrivate);
+
+        var list = new List<Event>();
+        using var reader = await command.ExecuteReaderAsync();
+        while (await reader.ReadAsync())
+        {
+            list.Add(ParseEvent(reader));
+        }
+
+        return list;
+    }
+
+    // Each type id is passed as a parameter named after its shortcode.
+    private static void AddTypeParameters(SqlCommand command, Dictionary<string, int> typeIds)
+    {
+        foreach (var (shortcode, id) in typeIds)
+        {
+            command.Parameters.AddWithValue($"@{shortcode}", id);
+        }
+    }
+
+    // Type ids are resolved by shortcode, as the old web did, rather than hardcoded.
+    private static async Task<Dictionary<string, int>> GetTypeIds(SqlConnection connection, SqlTransaction? transaction = null)
+    {
+        var parameterNames = Shortcodes.Select((_, index) => $"@code{index}");
+        var sql = $"SELECT Id, Shortcode FROM gen_Type WHERE Shortcode IN ({string.Join(", ", parameterNames)})";
+
+        using var command = new SqlCommand(sql, connection, transaction);
+        for (var index = 0; index < Shortcodes.Length; index++)
+        {
+            command.Parameters.AddWithValue($"@code{index}", Shortcodes[index]);
+        }
+
+        var rows = new List<(string Shortcode, int Id)>();
+        using (var reader = await command.ExecuteReaderAsync())
+        {
+            while (await reader.ReadAsync())
+            {
+                // The column can be padded with spaces.
+                rows.Add((reader.GetString(1).Trim(), reader.GetInt32(0)));
+            }
+        }
+
+        return Shortcodes.ToDictionary(shortcode => shortcode, shortcode => GetSingleId(rows, shortcode));
+    }
+
+    private static int GetSingleId(List<(string Shortcode, int Id)> rows, string shortcode)
+    {
+        var ids = rows.Where(row => string.Equals(row.Shortcode, shortcode, StringComparison.OrdinalIgnoreCase)).Select(row => row.Id).ToList();
+        if (ids.Count != 1)
+            throw new InvalidOperationException($"Expected exactly one gen_Type with shortcode '{shortcode}' but found {ids.Count}");
+
+        return ids[0];
+    }
+
+    private static Event ParseEvent(SqlDataReader reader) => new()
+    {
+        ID = SqlHelper.GetInt(reader, "Id"),
+        Name = GetText(reader, "Name") ?? string.Empty,
+        Description = GetText(reader, "Description"),
+        Location = GetText(reader, "Location"),
+        Link = GetText(reader, "Link"),
+        Date = SqlHelper.GetDateTime(reader, "EventDate"),
+        IsPublic = reader.GetBoolean(reader.GetOrdinal("IsPublic")),
+    };
+
+    private static string? GetText(SqlDataReader reader, string columnName)
+    {
+        var ordinal = reader.GetOrdinal(columnName);
+        if (reader.IsDBNull(ordinal))
+            return null;
+
+        var text = reader.GetString(ordinal);
+        return string.IsNullOrWhiteSpace(text) ? null : text;
+    }
+}

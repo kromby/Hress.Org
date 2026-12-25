@@ -1,0 +1,6 @@
+### Get upcoming events
+GET {{host}}/api/events
+
+### Get upcoming events, also those not shown yet
+GET {{host}}/api/events?includeNotShown=true
+X-Custom-Authorization: token {{apiToken}}
