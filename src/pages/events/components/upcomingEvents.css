@@ -13,12 +13,18 @@
   padding: 0;
 }
 
+/* The same small, wide-spaced capitals as .published on the other cards. */
 .upcoming-events-groups {
+  font-family: "Raleway", Helvetica, sans-serif;
+  font-size: 0.6em;
+  font-weight: 400;
+  letter-spacing: 0.25em;
   min-width: 0;
+  text-transform: uppercase;
 }
 
 .upcoming-events-group {
-  margin-top: 0.9em;
+  margin-top: 1.7em;
 }
 
 .upcoming-events-group:first-child {
@@ -26,20 +32,14 @@
 }
 
 .upcoming-events-day {
-  border-bottom: solid 1px rgba(160, 160, 160, 0.3);
-  color: #646464;
-  font-family: "Source Sans Pro", Helvetica, sans-serif;
-  font-size: 0.85em;
+  font-size: 1em;
   font-weight: 400;
-  letter-spacing: normal;
-  line-height: 1.4;
-  margin: 0 0 0.45em 0;
-  padding-bottom: 0.2em;
-  text-transform: none;
+  letter-spacing: inherit;
+  line-height: inherit;
+  margin: 0 0 0.5em 0;
 }
 
 .upcoming-events-day strong {
-  color: #3c3b3b;
   font-weight: 700;
 }
 
@@ -52,10 +52,8 @@
 .upcoming-events-item {
   align-items: baseline;
   display: flex;
-  font-size: 0.85em;
-  gap: 0.5em;
-  line-height: 1.5;
-  margin-bottom: 0.45em;
+  gap: 0.75em;
+  margin-bottom: 0.5em;
   padding-left: 0;
 }
 
@@ -64,10 +62,8 @@
 }
 
 .upcoming-events-time {
-  color: #646464;
   flex-shrink: 0;
-  font-variant-numeric: tabular-nums;
-  min-width: 3em;
+  font-variant-numeric: lining-nums tabular-nums;
 }
 
 .upcoming-events-details {
@@ -76,12 +72,7 @@
   overflow-wrap: anywhere;
 }
 
-.upcoming-events-name {
-  font-weight: 600;
-}
-
 .upcoming-events-location {
-  color: #646464;
   display: block;
 }
 
