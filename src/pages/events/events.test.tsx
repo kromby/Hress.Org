@@ -9,6 +9,7 @@ import axios from "axios";
 import { Link, MemoryRouter, Route, Routes } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AuthContext } from "../../context/auth";
+import { eventDetailQueryKey } from "../../hooks/useEvent";
 import Events from ".";
 import SingleEvent from "./singleEvent";
 import { formatEventFullDate } from "./utils/eventDisplay";
@@ -30,10 +31,10 @@ const dinner = {
   date: "2027-01-23T18:00:00",
 };
 
-const renderPage = (path: string) => {
+const renderPage = (path: string, queryClient = new QueryClient()) => {
   const setAuthTokens = jest.fn();
   render(
-    <QueryClientProvider client={new QueryClient()}>
+    <QueryClientProvider client={queryClient}>
       <MemoryRouter initialEntries={[path]}>
         <AuthContext.Provider
           value={{ authTokens: { token: "jwt" }, setAuthTokens }}
@@ -162,7 +163,14 @@ describe("SingleEvent (/events/:id)", () => {
         finishSave = resolve;
       })
     );
-    renderPage("/events/7");
+    // Already cached, as after editing it, so the page goes straight from one event to the other.
+    const queryClient = new QueryClient();
+    queryClient.setQueryData(eventDetailQueryKey(8, "jwt"), {
+      ...dinner,
+      id: 8,
+      name: "Nr. 8",
+    });
+    renderPage("/events/7", queryClient);
     fireEvent.click(await screen.findByRole("button", { name: "Mæti" }));
     await waitFor(() => expect(mockedAxios.put).toHaveBeenCalledTimes(1));
 
