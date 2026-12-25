@@ -92,6 +92,7 @@ const BeerPage = () => {
       }
       below={
         <ChatThread
+          key={`${season.data.id}/${beer.id}`}
           seasonID={season.data.id}
           beerID={beer.id}
           beerName={beer.name}

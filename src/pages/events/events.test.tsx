@@ -51,10 +51,10 @@ const renderPage = (path: string, queryClient = new QueryClient()) => {
   return setAuthTokens;
 };
 
-// The event's page also asks who is coming, which has its own tests.
+// The event's page also asks who is coming and for the chat, which have their own tests.
 const mockEvent = (event: unknown) =>
   mockedAxios.get.mockImplementation((url: string) =>
-    Promise.resolve({ data: url.endsWith("/rsvps") ? [] : event })
+    Promise.resolve({ data: /\/(rsvps|messages)$/.test(url) ? [] : event })
   );
 
 const rejectWith = (status: number) =>
@@ -152,7 +152,7 @@ describe("SingleEvent (/events/:id)", () => {
     mockedAxios.get.mockImplementation((url: string) => {
       const id = Number(url.split("/")[5]);
       return Promise.resolve({
-        data: url.endsWith("/rsvps")
+        data: /\/(rsvps|messages)$/.test(url)
           ? []
           : { ...dinner, id, name: `Nr. ${id}` },
       });

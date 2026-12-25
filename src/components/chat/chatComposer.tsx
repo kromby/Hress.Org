@@ -1,18 +1,21 @@
-import { FormEvent, useEffect, useRef, useState } from "react";
-import { useHressAuth } from "../hress";
-import { isUnauthorized, usePostMessage } from "../hooks/useBeerApi";
-import { useBeerPhoto } from "../hooks/useBeerPhoto";
-import { resizeImage } from "../resizeImage";
-import BeerPhotoInput from "./BeerPhotoInput";
+import { FormEvent, useRef, useState } from "react";
+import { ChatState } from "../../hooks/useChat";
+import { usePhotoUpload } from "../../hooks/usePhotoUpload";
+import { useSignOutOnUnauthorized } from "../../hooks/useSignOutOnUnauthorized";
+import { isUnauthorized } from "../../utils/httpErrors";
+import { resizeImage } from "../../utils/resizeImage";
+import PhotoInput from "../photoInput";
+import { ChatPhotos } from "./chatPhotos";
 
 // The API allows up to 2000 characters after trimming.
 export const MAX_MESSAGE_LENGTH = 2000;
 
 interface ChatComposerProps {
-  seasonID: string;
-  beerID: string;
-  // Names the photo in the beer album.
-  beerName: string;
+  postMessage: ChatState["postMessage"];
+  photos: ChatPhotos;
+  // Describes the text box, e.g. "Skilaboð um bjórinn".
+  label: string;
+  placeholder: string;
 }
 
 const styles = {
@@ -26,13 +29,22 @@ const styles = {
   },
 };
 
-const ChatComposer = ({ seasonID, beerID, beerName }: ChatComposerProps) => {
-  const { signOut } = useHressAuth();
-  const postMessage = usePostMessage(seasonID, beerID);
-  const { photo, changePhoto, savePhoto } = useBeerPhoto("ChatComposer.submit");
+const ChatComposer = ({
+  postMessage,
+  photos,
+  label,
+  placeholder,
+}: ChatComposerProps) => {
+  const { photo, changePhoto, savePhoto } = usePhotoUpload(
+    "ChatComposer.submit",
+    photos.upload,
+    photos.afterUpload
+  );
   const [text, setText] = useState("");
   const [uploading, setUploading] = useState(false);
-  const [uploadFailed, setUploadFailed] = useState(false);
+  const [uploadError, setUploadError] = useState<unknown>(null);
+  const uploadFailed = uploadError !== null && !isUnauthorized(uploadError);
+  useSignOutOnUnauthorized(uploadError);
   // Ignores a resize that finishes after another photo was picked or removed.
   const latestPick = useRef(0);
 
@@ -41,15 +53,13 @@ const ChatComposer = ({ seasonID, beerID, beerName }: ChatComposerProps) => {
   const unauthorized = postMessage.isError && isUnauthorized(postMessage.error);
 
   // The token expired. Clearing it makes RequireLogin send the user to the login page.
-  useEffect(() => {
-    if (unauthorized) signOut();
-  }, [unauthorized]);
+  useSignOutOnUnauthorized(postMessage.error);
 
-  // BeerPhotoInput has already rejected non-images and files over 10MB, so
+  // PhotoInput has already rejected non-images and files over 10MB, so
   // only valid photos are resized.
   const pickPhoto = async (file: File | null) => {
     const pick = ++latestPick.current;
-    setUploadFailed(false);
+    setUploadError(null);
     if (!file) {
       changePhoto(null);
       return;
@@ -65,12 +75,12 @@ const ChatComposer = ({ seasonID, beerID, beerName }: ChatComposerProps) => {
     // Uploads the photo once: after a failed post, a retry reuses the saved photo.
     let imageID: number | undefined;
     setUploading(true);
-    setUploadFailed(false);
+    setUploadError(null);
     try {
-      imageID = await savePhoto(beerName);
+      imageID = await savePhoto(photos.name);
     } catch (error) {
       console.error("[ChatComposer.submit] Could not upload photo", error);
-      setUploadFailed(true);
+      setUploadError(error);
       return;
     } finally {
       setUploading(false);
@@ -96,19 +106,18 @@ const ChatComposer = ({ seasonID, beerID, beerName }: ChatComposerProps) => {
       onSubmit={handleSubmit}
     >
       <textarea
-        aria-label="Skilaboð um bjórinn"
-        placeholder="Hvað finnst þér um bjórinn?"
+        aria-label={label}
+        placeholder={placeholder}
         rows={3}
         maxLength={MAX_MESSAGE_LENGTH}
         value={text}
         onChange={(e) => setText(e.target.value)}
       />
       <div style={styles.photo}>
-        <BeerPhotoInput
+        <PhotoInput
           id="chat-photo"
           label="Bæta við mynd"
           alt="Myndin sem fylgir skilaboðunum"
-          camera={false}
           file={photo}
           onChange={pickPhoto}
         />

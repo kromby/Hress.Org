@@ -4,6 +4,7 @@ import { Post } from "../../components";
 import { useEvent } from "../../hooks/useEvent";
 import { useSignOutOnUnauthorized } from "../../hooks/useSignOutOnUnauthorized";
 import { EventDetail } from "../../types/event";
+import EventChat from "./components/eventChat";
 import EventMeta from "./components/eventMeta";
 import EventRsvps from "./components/eventRsvps";
 import { classifyEventLink, formatEventFullDate } from "./utils/eventDisplay";
@@ -105,8 +106,9 @@ const SingleEvent = ({ now }: { now?: Date }) => {
         body={<EventBody event={event} />}
         actions={<EventActions event={event} />}
       />
-      {/* The key keeps a save for one event from ending up on another. */}
-      <EventRsvps key={event.id} event={event} now={now} />
+      {/* The keys keep a save for one event from ending up on another. */}
+      <EventRsvps key={`rsvps-${event.id}`} event={event} now={now} />
+      <EventChat key={`chat-${event.id}`} event={event} />
     </div>
   );
 };
