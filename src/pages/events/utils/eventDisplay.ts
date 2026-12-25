@@ -17,6 +17,11 @@ export interface EventDayGroup {
   events: EventItem[];
 }
 
+export interface DatedEvent {
+  event: EventItem;
+  parsed: WallClockDate;
+}
+
 export interface EventLink {
   kind: "internal" | "external";
   href: string;
@@ -40,6 +45,17 @@ const ICELANDIC_MONTHS = [
   "október",
   "nóvember",
   "desember",
+];
+
+// Starts on Sunday, like Date.getUTCDay().
+const ICELANDIC_WEEKDAYS = [
+  "Sunnudagur",
+  "Mánudagur",
+  "Þriðjudagur",
+  "Miðvikudagur",
+  "Fimmtudagur",
+  "Föstudagur",
+  "Laugardagur",
 ];
 
 const pad = (value: number) => String(value).padStart(2, "0");
@@ -97,17 +113,46 @@ const toUtcTimestamp = (parts: WallClockDate) =>
     parts.second
   );
 
-export const formatEventDayLabel = (
-  parts: WallClockDate,
-  now: Date = new Date()
-): { label: string; isToday: boolean } => {
+const getDaysUntil = (parts: WallClockDate, now: Date): number => {
   const todayUtcMs = Date.UTC(
     now.getUTCFullYear(),
     now.getUTCMonth(),
     now.getUTCDate()
   );
   const eventUtcMs = Date.UTC(parts.year, parts.month - 1, parts.day);
-  const diffDays = (eventUtcMs - todayUtcMs) / MS_PER_DAY;
+  return (eventUtcMs - todayUtcMs) / MS_PER_DAY;
+};
+
+/** Such as "23. janúar". */
+export const formatEventDate = (parts: WallClockDate): string =>
+  `${parts.day}. ${ICELANDIC_MONTHS[parts.month - 1]}`;
+
+/** Such as "23. jan". */
+export const formatEventShortDate = (parts: WallClockDate): string =>
+  `${parts.day}. ${ICELANDIC_MONTHS[parts.month - 1].slice(0, 3)}`;
+
+/** Such as "Í dag", "Á morgun" or "Eftir 14 daga". */
+export const formatEventCountdown = (
+  parts: WallClockDate,
+  now: Date = new Date()
+): string => {
+  const days = getDaysUntil(parts, now);
+  if (days <= 0) {
+    return "Í dag";
+  }
+  if (days === 1) {
+    return "Á morgun";
+  }
+  // Numbers ending in 1, except 11, take the singular: "21 dag".
+  const isSingular = days % 10 === 1 && days % 100 !== 11;
+  return `Eftir ${days} ${isSingular ? "dag" : "daga"}`;
+};
+
+export const formatEventDayLabel = (
+  parts: WallClockDate,
+  now: Date = new Date()
+): { label: string; isToday: boolean } => {
+  const diffDays = getDaysUntil(parts, now);
 
   if (diffDays === 0) {
     return { label: "Í dag", isToday: true };
@@ -116,7 +161,7 @@ export const formatEventDayLabel = (
     return { label: "Á morgun", isToday: false };
   }
   return {
-    label: `${parts.day}. ${ICELANDIC_MONTHS[parts.month - 1]}`,
+    label: formatEventDate(parts),
     isToday: false,
   };
 };
@@ -134,6 +179,22 @@ export const formatEventTime = (
     return null;
   }
   return `${pad(parsed.hour)}:${pad(parsed.minute)}`;
+};
+
+/** Such as "Laugardagur 23. janúar 2027 kl. 18:00". */
+export const formatEventFullDate = (
+  event: Pick<EventItem, "date" | "startTimeString">
+): string => {
+  const parsed = parseWallClockDate(event.date);
+  if (!parsed) {
+    return "";
+  }
+  const weekday =
+    ICELANDIC_WEEKDAYS[new Date(toUtcTimestamp(parsed)).getUTCDay()];
+  const month = ICELANDIC_MONTHS[parsed.month - 1];
+  const time = formatEventTime(event);
+  const day = `${weekday} ${parsed.day}. ${month} ${parsed.year}`;
+  return time ? `${day} kl. ${time}` : day;
 };
 
 // Browsers drop tabs and line breaks from links, so "/<tab>/host" would lead to another site.
@@ -165,11 +226,9 @@ export const classifyEventLink = (
   }
 };
 
-export const groupEventsByDay = (
-  events: EventItem[],
-  now: Date = new Date()
-): EventDayGroup[] => {
-  const parsedItems: Array<{ event: EventItem; parsed: WallClockDate }> = [];
+/** Leaves out events without a valid date. */
+export const sortEventsByDate = (events: EventItem[]): DatedEvent[] => {
+  const parsedItems: DatedEvent[] = [];
   for (const event of events) {
     const parsed = parseWallClockDate(event.date);
     if (parsed) {
@@ -180,9 +239,15 @@ export const groupEventsByDay = (
   parsedItems.sort(
     (a, b) => toUtcTimestamp(a.parsed) - toUtcTimestamp(b.parsed)
   );
+  return parsedItems;
+};
 
+export const groupEventsByDay = (
+  events: EventItem[],
+  now: Date = new Date()
+): EventDayGroup[] => {
   const groups: EventDayGroup[] = [];
-  for (const { event, parsed } of parsedItems) {
+  for (const { event, parsed } of sortEventsByDate(events)) {
     const lastGroup = groups[groups.length - 1];
     if (lastGroup && lastGroup.dayKey === parsed.dayKey) {
       lastGroup.events.push(event);

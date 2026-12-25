@@ -3,7 +3,6 @@ import "../../../components/post.css";
 import { EventItem } from "../../../types/event";
 import { parseWallClockDate } from "../utils/eventDisplay";
 import EventList from "./eventList";
-import "./upcomingEvents.css";
 
 export interface ManageEventsListProps {
   events?: EventItem[];
@@ -78,7 +77,7 @@ const ManageEventsList = ({
     >
       <header>
         <div className="event-edit-list-header">
-          <h3>Á döfinni</h3>
+          <h3>Á næstunni</h3>
           {currentEventId !== undefined && !isSaving ? (
             <Link to="/events/new" className="event-edit-new-link">
               Nýr viðburður
