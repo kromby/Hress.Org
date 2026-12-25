@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import axios from "axios";
+import axios, { type AxiosError } from "axios";
 import config from "react-global-configuration";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Post } from "../../components";
@@ -19,6 +19,8 @@ const owesMoney = async (token: string) => {
     );
     return response.data.balance > 0;
   } catch (e) {
+    // The API refuses the new token. Going on would send the user around in circles between the two sites.
+    if ((e as AxiosError).response?.status === 401) throw e;
     logError(e);
     return false;
   }
@@ -49,8 +51,7 @@ const LoginCallback = () => {
       try {
         const { token, returnPath } = await completeLogin(location.search);
         const target = (await owesMoney(token)) ? "/profile" : returnPath;
-        // viaAuthService: log out and change password must also go through the auth service.
-        setAuthTokens({ token, viaAuthService: true });
+        setAuthTokens({ token });
         // Leave users alone who went to another page while waiting.
         if (mounted.current) navigate(target, { replace: true });
       } catch (e) {
@@ -70,7 +71,7 @@ const LoginCallback = () => {
             isError ? (
               <p role="alert">
                 Innskráning tókst ekki.{" "}
-                <Link to="/login?new=1">Reyna aftur</Link>
+                <Link to="/login">Reyna aftur</Link>
               </p>
             ) : (
               <p role="status">Augnablik…</p>

@@ -3,8 +3,12 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import axios from "axios";
 import { Link, MemoryRouter, Route, Routes } from "react-router-dom";
 import { AuthContext } from "../../context/auth";
-import { completeLogin, createLoginUrl } from "../../utils/authService";
-import { redirect } from "../../utils/redirect";
+import {
+  completeLogin,
+  createLoginUrl,
+  localPath,
+} from "../../utils/authService";
+import { redirectToLogin } from "../../utils/redirect";
 import LoginPage from "./login";
 import LoginCallback from "./loginCallback";
 
@@ -40,26 +44,21 @@ const renderAt = (path: string, state?: object, authTokens?: object) => {
   );
 };
 
-describe("new login", () => {
+describe("login", () => {
   beforeEach(() => {
     jest.clearAllMocks();
     jest.spyOn(console, "error").mockImplementation(() => undefined);
     get.mockResolvedValue({ data: { balance: 0 } });
     complete.mockResolvedValue({ token: "jwt", returnPath: "/album" });
+    (localPath as jest.Mock).mockReturnValue("/");
     (createLoginUrl as jest.Mock).mockResolvedValue("https://auth.test/start");
   });
   afterEach(() => jest.restoreAllMocks());
 
-  it("keeps the old form on /login", () => {
-    renderAt("/login");
-    expect(screen.getByPlaceholderText("Lykilorð")).toBeInTheDocument();
-    expect(createLoginUrl).not.toHaveBeenCalled();
-  });
-
-  it("goes to the auth service from /login?new=1, once", async () => {
-    renderAt("/login?new=1", { from: "/album" });
+  it("goes to the auth service from /login, once", async () => {
+    renderAt("/login", { from: "/album" });
     await waitFor(() =>
-      expect(redirect).toHaveBeenCalledWith("https://auth.test/start")
+      expect(redirectToLogin).toHaveBeenCalledWith("https://auth.test/start")
     );
     expect(createLoginUrl).toHaveBeenCalledTimes(1);
     expect(createLoginUrl).toHaveBeenCalledWith("/album");
@@ -67,15 +66,15 @@ describe("new login", () => {
 
   it("shows a message when the login can't be started", async () => {
     (createLoginUrl as jest.Mock).mockRejectedValue(new Error("boom"));
-    renderAt("/login?new=1");
+    renderAt("/login");
     expect(
       await screen.findByText(/Innskráning tókst ekki/)
     ).toBeInTheDocument();
-    expect(redirect).not.toHaveBeenCalled();
+    expect(redirectToLogin).not.toHaveBeenCalled();
   });
 
   it("does not start a login when already logged in", async () => {
-    renderAt("/login?new=1", undefined, { token: "jwt" });
+    renderAt("/login", undefined, { token: "jwt" });
     expect(await screen.findByText("Front page")).toBeInTheDocument();
     expect(createLoginUrl).not.toHaveBeenCalled();
   });
@@ -85,10 +84,7 @@ describe("new login", () => {
     expect(await screen.findByText("Albums")).toBeInTheDocument();
     expect(complete).toHaveBeenCalledTimes(1);
     expect(complete).toHaveBeenCalledWith("?code=a&state=b");
-    expect(setAuthTokens).toHaveBeenCalledWith({
-      token: "jwt",
-      viaAuthService: true,
-    });
+    expect(setAuthTokens).toHaveBeenCalledWith({ token: "jwt" });
   });
 
   it("shows the profile to users who owe money", async () => {
@@ -107,6 +103,15 @@ describe("new login", () => {
     // The error object holds the token, so it must not be logged.
     expect(console.error).toHaveBeenCalledWith("[LoginCallback]", "boom");
     expect(console.error).not.toHaveBeenCalledWith(expect.anything(), error);
+  });
+
+  it("stops when the API refuses the new token", async () => {
+    get.mockRejectedValue(
+      Object.assign(new Error("boom"), { response: { status: 401 } })
+    );
+    renderAt("/login/callback?code=a&state=b");
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    expect(setAuthTokens).not.toHaveBeenCalled();
   });
 
   it("logs in without moving a user who went to another page", async () => {
@@ -129,10 +134,7 @@ describe("new login", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Innskráning tókst ekki."
     );
-    expect(screen.getByText("Reyna aftur")).toHaveAttribute(
-      "href",
-      "/login?new=1"
-    );
+    expect(screen.getByText("Reyna aftur")).toHaveAttribute("href", "/login");
     expect(setAuthTokens).not.toHaveBeenCalled();
   });
 });

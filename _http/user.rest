@@ -1,18 +1,5 @@
-### Authenticate with user and pass
-# @prompt username
-# @prompt password
-
-# @name login
-POST {{host}}/api/authenticate
-Content-Type: application/json
-
-{
-	"username": "{{username}}",
-	"password": "{{password}}"
-}
-
-###
-@apiToken = {{login.response.body.*}}
+### Log in on the site, copy "token" from "tokens" in the browser's local storage, and put it in _http/.env as API_TOKEN=...
+@apiToken = {{$dotenv API_TOKEN}}
 
 ### Get user
 GET {{host}}/api/users/2637
@@ -25,15 +12,3 @@ X-Custom-Authorization: token {{apiToken}}
 GET {{host}}/api/users/0/balancesheet
 X-Custom-Authorization: token {{apiToken}}
 
-### Get balance sheet
-# @prompt password
-# @prompt newPassword
-
-PUT {{host}}/api/users/0/password
-X-Custom-Authorization: token {{apiToken}}
-Content-Type: application/json
-
-{
-	"password": "{{password}}",
-	"newPassword": "{{newPassword}}"
-}

@@ -43,7 +43,6 @@ import Albums from "./albums";
 import Album from "./albums/album";
 import AlbumEdit from "./albums/albumEdit";
 import RuleChange from "./hardhead/rules/change";
-import Password from "./profile/password";
 import DinnerPartySidebar from "./dinnerparties/sidebar";
 import MovieList from "./hardhead/list";
 import AlbumImageUpload from "./albums/albumImageUpload";
@@ -285,7 +284,6 @@ function App() {
               </Route>
               <Route path="profile">
                 <Route path="" element={<Profile />} />
-                <Route path="password" element={<Password />} />
               </Route>
               <Route path="rss" element={<LegacyFrame />} />
               <Route path="yearly" element={<LegacyFrame />} />

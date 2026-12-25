@@ -9,32 +9,19 @@ jest.mock("react-global-configuration", () => ({
   get: (key: string) => (key === "authPath" ? "https://auth.test" : ""),
 }));
 
-const passwordLink = async (authTokens: object) => {
+it("links to the auth service to change the password", async () => {
   (axios.get as jest.Mock).mockResolvedValue({
     data: { balance: 0, transactions: [] },
   });
   render(
-    <AuthContext.Provider value={{ authTokens } as never}>
+    <AuthContext.Provider value={{ authTokens: { token: "jwt" } } as never}>
       <MemoryRouter>
         <Profile />
       </MemoryRouter>
     </AuthContext.Provider>
   );
-  return (await screen.findByText("Breyta lykilorði")).closest("a");
-};
-
-describe("Profile change password link", () => {
-  it("stays on the site after the old login", async () => {
-    expect(await passwordLink({ token: "jwt" })).toHaveAttribute(
-      "href",
-      "/profile/password"
-    );
-  });
-
-  it("goes to the auth service after a login there", async () => {
-    const link = await passwordLink({ token: "jwt", viaAuthService: true });
-    expect(link?.getAttribute("href")).toMatch(
-      /^https:\/\/auth\.test\/password\?client_id=hress-org&return_uri=/
-    );
-  });
+  const link = (await screen.findByText("Breyta lykilorði")).closest("a");
+  expect(link?.getAttribute("href")).toMatch(
+    /^https:\/\/auth\.test\/password\?client_id=hress-org&return_uri=/
+  );
 });

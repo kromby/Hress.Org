@@ -1,12 +1,12 @@
 import { useEffect, useState, useRef } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { isMobile } from 'react-device-detect';
 import config from 'react-global-configuration';
 import { useAuth } from '../../context/auth';
 import axios from "axios";
 import { disablePush } from '../notifications/push';
 import { logoutUrl } from '../../utils/authService';
-import { redirect } from '../../utils/redirect';
+import { holdLogins, redirect } from '../../utils/redirect';
 
 /**
  * Hook that alerts clicks outside of the passed ref
@@ -40,7 +40,6 @@ const Menu = ({ visible, onClick }) => {
     const [links, setLinks] = useState();
     const wrapperRef = useRef(null);
     const location = useLocation();
-    const navigate = useNavigate();
     const loggingOut = useRef(false);
 
     useOutsideAlerter(wrapperRef, visible, onClick);
@@ -93,19 +92,18 @@ const Menu = ({ visible, onClick }) => {
     const logout = async () => {
         if (loggingOut.current) return;
         loggingOut.current = true;
+        holdLogins();
         // Turn push off while the token is still valid, but never block sign-out on it.
         let timer = null;
         const timeout = new Promise((resolve) => { timer = setTimeout(resolve, 3000); });
         await Promise.race([disablePush(authTokens.token).catch(() => undefined), timeout]);
         clearTimeout(timer);
+        // Again: the wait takes longer than planned if the phone goes to sleep.
+        holdLogins();
         setAuthTokens();
         loggingOut.current = false;
-        if (authTokens.viaAuthService) {
-            // Otherwise the next login would go straight in without asking for a password.
-            redirect(logoutUrl());
-            return;
-        }
-        navigate("/");
+        // Also end the login on the auth service, or the next login would go straight in without asking for a password.
+        redirect(logoutUrl());
     }
 
     return (

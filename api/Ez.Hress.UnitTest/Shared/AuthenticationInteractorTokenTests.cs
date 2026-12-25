@@ -57,17 +57,6 @@ public class AuthenticationInteractorTokenTests
         AssertRefused(interactor, CreateToken(signingKey, expires: DateTime.UtcNow.AddHours(-1)));
     }
 
-    [Fact]
-    public async Task LoginAsync_StillSignsWithOwnKey()
-    {
-        var dataAccess = new Mock<IAuthenticationDataAccess>();
-        dataAccess.Setup(x => x.GetUserID("username", It.IsAny<string>())).ReturnsAsync(220);
-
-        var token = await CreateInteractor(AuthServiceKey, dataAccess).LoginAsync("username", "password", "127.0.0.1");
-
-        Assert.True(CreateInteractor(null).GetUserIdFromToken("token", token).Item1);
-    }
-
     private static string NewKey() => RandomNumberGenerator.GetHexString(64);
 
     private static void AssertRefused(AuthenticationInteractor interactor, string token)
@@ -78,9 +67,9 @@ public class AuthenticationInteractorTokenTests
         Assert.Equal(-1, result.Item2);
     }
 
-    private static AuthenticationInteractor CreateInteractor(string? authServiceKey, Mock<IAuthenticationDataAccess>? dataAccess = null) =>
+    private static AuthenticationInteractor CreateInteractor(string? authServiceKey) =>
         new(new AuthenticationInfo(OwnKey, "issuer", "audience", "salt", authServiceKey),
-            (dataAccess ?? new Mock<IAuthenticationDataAccess>()).Object,
+            new Mock<IAuthenticationDataAccess>().Object,
             new Mock<ILogger<AuthenticationInteractor>>().Object);
 
     private static string CreateToken(string key, string issuer = "issuer", string audience = "audience", DateTime? expires = null)

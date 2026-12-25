@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { Post } from "../../components";
 import { createLoginUrl } from "../../utils/authService";
-import { redirect } from "../../utils/redirect";
+import { redirectToLogin } from "../../utils/redirect";
 
 /** Sends the browser to the auth service's login page. */
 const StartLogin = () => {
@@ -14,7 +14,7 @@ const StartLogin = () => {
     if (started.current) return;
     started.current = true;
     createLoginUrl(location.state?.from)
-      .then(redirect)
+      .then(redirectToLogin)
       .catch((e) => {
         console.error("[StartLogin]", e);
         setIsError(true);

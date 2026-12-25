@@ -1,5 +1,4 @@
 ﻿using Ez.Hress.Shared.Entities;
-using Microsoft.AspNetCore.Cryptography.KeyDerivation;
 using Microsoft.Extensions.Logging;
 using Microsoft.IdentityModel.Tokens;
 using System.Globalization;
@@ -63,90 +62,6 @@ public class AuthenticationInteractor
         }
     }
 
-    public async Task<string> LoginAsync(string username, string password, string ipAddress)
-    {
-        if(string.IsNullOrWhiteSpace(username))
-        {
-            _log.LogInformation("[{Class}] Username is null or empty", _class);
-            throw new ArgumentNullException(nameof(username));
-        }
-
-        if(string.IsNullOrWhiteSpace(password))
-        {
-            _log.LogInformation("[{Class}] Password is null or empty", _class);
-            throw new ArgumentNullException(nameof(password));
-        }
-
-        string hashed = HashPassword(password, Encoding.UTF32.GetBytes(_authenticationInfo.Salt));
-
-        var userID = await _authenticationDataAccess.GetUserID(username, hashed);
-        
-        if(userID <= 0)
-        {
-            _log.LogWarning("[{Class}] User '{username}' not authenticated.", _class, username);
-            throw new UnauthorizedAccessException();
-        }
-
-        var loginTask = _authenticationDataAccess.SaveLoginInformation(userID, ipAddress);
-
-        var jwt = GetToken(userID.ToString());
-
-        loginTask.Wait();
-
-        return jwt;
-    }
-
-    public async Task<string> LoginAsync(string code, string ipAddress)
-    {
-        if (string.IsNullOrWhiteSpace(code))
-        {
-            _log.LogInformation("[{Class}] Code is null or empty", _class);
-            throw new ArgumentNullException(nameof(code));
-        }
-
-        var userID = await _authenticationDataAccess.GetUserID(code);
-
-        if (userID <= 0)
-        {
-            _log.LogWarning("[{Class}] Code is not valid.", _class);
-            throw new UnauthorizedAccessException();
-        }
-
-        var loginTask = _authenticationDataAccess.SaveLoginInformation(userID, ipAddress);
-
-        var jwt = GetToken(userID.ToString());
-
-        loginTask.Wait();
-
-        return jwt;
-    }
-
-    public async Task ChangePasswordAsync(int userID, string password, string newPassword)
-    {
-        if (string.IsNullOrWhiteSpace(password))
-        {
-            _log.LogInformation("[{Class}] Password is null or empty", _class);
-            throw new ArgumentNullException(nameof(password));
-        }
-
-        if (string.IsNullOrWhiteSpace(newPassword))
-        {
-            _log.LogInformation("[{Class}] New password is null or empty", _class);
-            throw new ArgumentNullException(nameof(newPassword));
-        }
-
-        string hashed = HashPassword(password, Encoding.UTF32.GetBytes(_authenticationInfo.Salt));
-
-        if (!await _authenticationDataAccess.VerifyPassword(userID, hashed))
-        {
-            _log.LogWarning("[{Class}] Invalid password for user '{UserID}'", _class, userID);
-            throw new UnauthorizedAccessException("Invalid password");
-        }
-
-        string hashedNew = HashPassword(newPassword, Encoding.UTF32.GetBytes(_authenticationInfo.Salt));
-        await _authenticationDataAccess.SavePassword(userID, hashedNew);
-    }
-
     public async Task<string> CreateMagicCodeAsync(int userID)
     {
         if(userID <= 0)
@@ -157,11 +72,6 @@ public class AuthenticationInteractor
         if (affected == 0)
             throw new SystemException("Creating magic code failed");
         return code;
-    }
-
-    private static string HashPassword(string password, byte[] salt)
-    {
-        return Convert.ToBase64String(KeyDerivation.Pbkdf2(password, salt, KeyDerivationPrf.HMACSHA512, 10000, 256/8));
     }
 
     private string DecryptToken(string token)
@@ -197,20 +107,4 @@ public class AuthenticationInteractor
             return string.Empty;
         }
     }
-
-    private string GetToken(string identifier)
-    {
-        _log.LogInformation($"[{nameof(AuthenticationInteractor)}] Starting GetToken(..)");
-        var claims = new[]
-        {
-            new Claim("sub", identifier)
-        };
-
-        var securityKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_authenticationInfo.Key));
-        var creds = new SigningCredentials(securityKey, SecurityAlgorithms.HmacSha256Signature);
-
-        var token = new JwtSecurityToken(_authenticationInfo.Issuer, _authenticationInfo.Audience, claims, expires: DateTime.UtcNow.AddDays(7), signingCredentials: creds);
-
-        return new JwtSecurityTokenHandler().WriteToken(token);
-    }        
 }
