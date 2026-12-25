@@ -7,4 +7,7 @@ public static class NotificationTypes
     public const string Beer = "beer";
     public const string BeerChat = "beer-chat";
     public const string BeerRated = "beer-rated";
+    public const string Event = "event";
+    public const string EventChanged = "event-changed";
+    public const string EventToday = "event-today";
 }

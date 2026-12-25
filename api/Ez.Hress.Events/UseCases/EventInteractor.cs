@@ -1,4 +1,5 @@
 using Ez.Hress.Events.Entities;
+using Ez.Hress.Notifications.UseCases;
 using Microsoft.Extensions.Logging;
 using System.Globalization;
 
@@ -23,11 +24,16 @@ public class EventInteractor
 
     private readonly IEventDataAccess _eventDataAccess;
     private readonly ILogger<EventInteractor> _log;
+    private readonly NotificationInteractor _notificationInteractor;
     private readonly TimeProvider _timeProvider;
+    private readonly TimeSpan _notifyTimeout;
 
-    public EventInteractor(IEventDataAccess eventDataAccess, ILogger<EventInteractor> log, TimeProvider? timeProvider = null)
+    public EventInteractor(IEventDataAccess eventDataAccess, NotificationInteractor notificationInteractor, ILogger<EventInteractor> log,
+        TimeProvider? timeProvider = null, TimeSpan? notifyTimeout = null)
     {
         _eventDataAccess = eventDataAccess;
+        _notificationInteractor = notificationInteractor;
+        _notifyTimeout = notifyTimeout ?? TimeSpan.FromSeconds(5);
         _log = log;
         _timeProvider = timeProvider ?? TimeProvider.System;
     }
@@ -65,7 +71,9 @@ public class EventInteractor
         entity.Inserted = _timeProvider.GetUtcNow().UtcDateTime;
         entity.InsertedBy = userId;
 
-        return await GetSavedEventAsync(await _eventDataAccess.CreateEvent(entity));
+        var saved = await GetSavedEventAsync(await _eventDataAccess.CreateEvent(entity));
+        await NotifySavedAsync(null, saved, userId);
+        return saved;
     }
 
     /// <summary>Changes an event. Any logged-in user may change any event, as on the old web.</summary>
@@ -80,8 +88,47 @@ public class EventInteractor
         entity.Updated = _timeProvider.GetUtcNow().UtcDateTime;
         entity.UpdatedBy = userId;
 
-        return await _eventDataAccess.UpdateEvent(entity) ? await GetSavedEventAsync(id) : null;
+        var before = await _eventDataAccess.GetEvent(id);
+        if (!await _eventDataAccess.UpdateEvent(entity))
+            return null;
+
+        var saved = await GetSavedEventAsync(id);
+        await NotifySavedAsync(before, saved, userId);
+        return saved;
     }
+
+    // Best effort: the event is already saved, so a failing or slow notification is only logged.
+    private async Task NotifySavedAsync(Event? before, Event saved, int userId)
+    {
+        try
+        {
+            await NotifyIfNeededAsync(before, saved, userId).WaitAsync(_notifyTimeout);
+        }
+        catch (Exception ex)
+        {
+            _log.LogError(ex, "[{Class}.{Method}] Failed to notify about event '{Id}'", nameof(EventInteractor), nameof(NotifySavedAsync), saved.ID);
+        }
+    }
+
+    private Task NotifyIfNeededAsync(Event? before, Event saved, int userId)
+    {
+        if (saved.Date.Date < Today)
+            return Task.CompletedTask;
+
+        // Members have heard about it, so they are told when what they heard no longer holds.
+        if (before != null && IsAnnounced(before))
+            return HasMoved(before, saved) ? _notificationInteractor.NotifyEventChangedAsync(saved.ToNotice(), userId) : Task.CompletedTask;
+
+        // Otherwise the daily job tells them, on the day the event is first shown.
+        return IsAnnounced(saved) ? _notificationInteractor.NotifyEventShownAsync(saved.ToNotice(), userId) : Task.CompletedTask;
+    }
+
+    /// <summary>Whether the time the daily job announces the event has passed. See <see cref="EventReminderInteractor"/>.</summary>
+    private bool IsAnnounced(Event entity) =>
+        entity.ShownFrom.HasValue && _timeProvider.GetUtcNow().UtcDateTime >= entity.ShownFrom.Value.Date + NotificationInteractor.EventJobTime;
+
+    private static bool HasMoved(Event before, Event saved) =>
+        before.Date != saved.Date || (before.Location?.Trim() ?? "") != (saved.Location?.Trim() ?? "");
 
     private async Task<Event> GetSavedEventAsync(int id) =>
         await _eventDataAccess.GetEvent(id) ?? throw new InvalidOperationException($"Event '{id}' was saved but can't be read");

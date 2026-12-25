@@ -16,6 +16,9 @@ const typeLabels: Record<string, string> = {
   beer: "Ölrýnir",
   "beer-chat": "Ölrýnir",
   "beer-rated": "Ölrýnir",
+  event: "Viðburður á næstunni",
+  "event-changed": "Breyttur viðburður",
+  "event-today": "Viðburður í dag",
 };
 
 const NotificationsPage = () => {

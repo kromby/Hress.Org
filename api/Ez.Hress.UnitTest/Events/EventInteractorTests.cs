@@ -18,7 +18,7 @@ public class EventInteractorTests
         timeProvider.Setup(t => t.GetUtcNow()).Returns(now ?? new DateTimeOffset(2026, 11, 20, 21, 30, 0, TimeSpan.Zero));
         // A machine that isn't on Icelandic time, so using its local day would fail the tests.
         timeProvider.Setup(t => t.LocalTimeZone).Returns(TimeZoneInfo.CreateCustomTimeZone("Test", TimeSpan.FromHours(_localOffsetHours), "Test", "Test"));
-        return new EventInteractor(_dataAccess.Object, Mock.Of<ILogger<EventInteractor>>(), timeProvider.Object);
+        return new EventInteractor(_dataAccess.Object, EventNotificationMocks.CreateInteractor(), Mock.Of<ILogger<EventInteractor>>(), timeProvider.Object);
     }
 
     [Theory]

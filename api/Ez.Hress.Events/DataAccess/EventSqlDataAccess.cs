@@ -124,6 +124,38 @@ public class EventSqlDataAccess : IEventDataAccess
         return list;
     }
 
+    public async Task<IList<Event>> GetEventsToNotify(DateTime day)
+    {
+        const string sql = "SELECT " + EventColumns + ", ev.Inserted, ev.InsertedBy, shownFrom.[Date] 'ShownFrom'" + EventTables + @"
+                            AND	eventDate.[Date] >= @day
+                            AND	(eventDate.[Date] < @nextDay OR (shownFrom.[Date] >= @day AND shownFrom.[Date] < @nextDay))
+                        ORDER BY eventDate.[Date], ev.Id";
+
+        _log.LogInformation("[{Class}.{Method}] day: {Day}", nameof(EventSqlDataAccess), nameof(GetEventsToNotify), day);
+
+        using var connection = new SqlConnection(_connectionString);
+        await connection.OpenAsync();
+        var typeIds = await GetTypeIds(connection);
+
+        using var command = new SqlCommand(sql, connection);
+        AddTypeParameters(command, typeIds);
+        command.Parameters.AddWithValue("@day", day);
+        command.Parameters.AddWithValue("@nextDay", day.AddDays(1));
+
+        var list = new List<Event>();
+        using var reader = await command.ExecuteReaderAsync();
+        while (await reader.ReadAsync())
+        {
+            var entity = ParseEvent(reader);
+            entity.Inserted = SqlHelper.GetDateTimeNullable(reader, "Inserted") ?? DateTime.MinValue;
+            entity.InsertedBy = SqlHelper.GetInt(reader, "InsertedBy");
+            entity.ShownFrom = SqlHelper.GetDateTimeNullable(reader, "ShownFrom");
+            list.Add(entity);
+        }
+
+        return list;
+    }
+
     public async Task<Event?> GetEvent(int id)
     {
         const string sql = "SELECT " + EventColumns + ", ev.InsertedBy, shownFrom.[Date] 'ShownFrom'" + EventTables + @"

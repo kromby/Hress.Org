@@ -25,7 +25,7 @@ public class EventInteractorSaveTests
         timeProvider.Setup(t => t.GetUtcNow()).Returns(Now);
         // A machine that isn't on Icelandic time, so saving its local time would fail the tests.
         timeProvider.Setup(t => t.LocalTimeZone).Returns(TimeZoneInfo.CreateCustomTimeZone("Test", TimeSpan.FromHours(5), "Test", "Test"));
-        _interactor = new EventInteractor(_dataAccess.Object, Mock.Of<ILogger<EventInteractor>>(), timeProvider.Object);
+        _interactor = new EventInteractor(_dataAccess.Object, EventNotificationMocks.CreateInteractor(), Mock.Of<ILogger<EventInteractor>>(), timeProvider.Object);
     }
 
     private static EventInput ValidInput() => new() { Name = "Jólahlaðborð", Date = "2026-11-20T20:00:00" };
@@ -316,8 +316,6 @@ public class EventInteractorSaveTests
         SetupUpdate(false);
 
         Assert.Null(await _interactor.UpdateEventAsync(EventId, ValidInput(), UserId));
-
-        _dataAccess.Verify(d => d.GetEvent(It.IsAny<int>()), Times.Never);
     }
 
     [Theory]

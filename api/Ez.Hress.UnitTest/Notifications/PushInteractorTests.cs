@@ -55,6 +55,20 @@ public class PushInteractorTests
         Assert.Equal(new PushRunResult(2, 0, 0), result);
     }
 
+    [Theory]
+    [InlineData(NotificationTypes.Event, "Viðburður á næstunni")]
+    [InlineData(NotificationTypes.EventChanged, "Breyttur viðburður")]
+    [InlineData(NotificationTypes.EventToday, "Viðburður í dag")]
+    public async Task Send_EventNotification_UsesTitleOfItsType(string type, string expectedTitle)
+    {
+        _notifications.Setup(n => n.GetAsync("e1")).ReturnsAsync(new Notification { ID = "e1", Type = type, Title = "Þorrablót", Link = "/events/7" });
+        SetSubs(Sub("a", 7));
+
+        await _sut.SendAsync("e1");
+
+        _sender.Verify(s => s.SendAsync(It.IsAny<PushSubscription>(), new PushPayload(expectedTitle, "Þorrablót", "/events/7")), Times.Once);
+    }
+
     [Fact]
     public async Task Send_GoneSubscriptionIsDeleted_OthersStillSent()
     {
