@@ -8,7 +8,7 @@ import {
 
 jest.mock("axios");
 jest.mock("react-global-configuration", () => ({
-  get: () => "https://auth.test",
+  get: (key: string) => (key === "authPath" ? "https://auth.test" : undefined),
 }));
 
 const post = axios.post as jest.Mock;
@@ -91,7 +91,15 @@ describe("authService", () => {
     await expect(completeLogin(`?code=a&state=${state}`)).rejects.toThrow();
   });
 
-  it.each([undefined, "https://evil.test", "//evil.test", "/\\evil.test"])(
+  it.each([
+    undefined,
+    "https://evil.test",
+    "//evil.test",
+    "/\\evil.test",
+    "/login",
+    "/login?new=1",
+    "/login/callback",
+  ])(
     "returns to the front page instead of '%s'",
     async (path) => {
       const state = (await start(path)).searchParams.get("state");

@@ -6,6 +6,10 @@ import { Post } from "../../components";
 import { useAuth } from "../../context/auth";
 import { completeLogin } from "../../utils/authService";
 
+// Only the message: an axios error also holds the request headers, with the token.
+const logError = (e: unknown) =>
+  console.error("[LoginCallback]", e instanceof Error ? e.message : e);
+
 /** Users who owe money land on their profile, as after the old login. */
 const owesMoney = async (token: string) => {
   try {
@@ -15,7 +19,7 @@ const owesMoney = async (token: string) => {
     );
     return response.data.balance > 0;
   } catch (e) {
-    console.error("[LoginCallback]", e);
+    logError(e);
     return false;
   }
 };
@@ -27,6 +31,14 @@ const LoginCallback = () => {
   const navigate = useNavigate();
   const [isError, setIsError] = useState(false);
   const started = useRef(false);
+  const mounted = useRef(false);
+
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
 
   useEffect(() => {
     // The code works once, so never send it twice.
@@ -39,10 +51,11 @@ const LoginCallback = () => {
         const target = (await owesMoney(token)) ? "/profile" : returnPath;
         // viaAuthService: log out and change password must also go through the auth service.
         setAuthTokens({ token, viaAuthService: true });
-        navigate(target, { replace: true });
+        // Leave users alone who went to another page while waiting.
+        if (mounted.current) navigate(target, { replace: true });
       } catch (e) {
-        console.error("[LoginCallback]", e instanceof Error ? e.message : e);
-        setIsError(true);
+        logError(e);
+        if (mounted.current) setIsError(true);
       }
     };
     finish();

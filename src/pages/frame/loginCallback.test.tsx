@@ -1,7 +1,7 @@
 import { StrictMode } from "react";
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import axios from "axios";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { Link, MemoryRouter, Route, Routes } from "react-router-dom";
 import { AuthContext } from "../../context/auth";
 import { completeLogin, createLoginUrl } from "../../utils/authService";
 import { redirect } from "../../utils/redirect";
@@ -25,7 +25,9 @@ const renderAt = (path: string, state?: object, authTokens?: object) => {
         <MemoryRouter
           initialEntries={[{ pathname, search: search && `?${search}`, state }]}
         >
+          <Link to="/other">Elsewhere</Link>
           <Routes>
+            <Route path="/other" element={<p>Other page</p>} />
             <Route path="/" element={<p>Front page</p>} />
             <Route path="/album" element={<p>Albums</p>} />
             <Route path="/profile" element={<p>Profile</p>} />
@@ -63,6 +65,15 @@ describe("new login", () => {
     expect(createLoginUrl).toHaveBeenCalledWith("/album");
   });
 
+  it("shows a message when the login can't be started", async () => {
+    (createLoginUrl as jest.Mock).mockRejectedValue(new Error("boom"));
+    renderAt("/login?new=1");
+    expect(
+      await screen.findByText(/Innskráning tókst ekki/)
+    ).toBeInTheDocument();
+    expect(redirect).not.toHaveBeenCalled();
+  });
+
   it("does not start a login when already logged in", async () => {
     renderAt("/login?new=1", undefined, { token: "jwt" });
     expect(await screen.findByText("Front page")).toBeInTheDocument();
@@ -87,9 +98,26 @@ describe("new login", () => {
   });
 
   it("logs in even if the balance can't be read", async () => {
-    get.mockRejectedValue(new Error("boom"));
+    const error = Object.assign(new Error("boom"), {
+      config: { headers: { "X-Custom-Authorization": "token jwt" } },
+    });
+    get.mockRejectedValue(error);
     renderAt("/login/callback?code=a&state=b");
     expect(await screen.findByText("Albums")).toBeInTheDocument();
+    // The error object holds the token, so it must not be logged.
+    expect(console.error).toHaveBeenCalledWith("[LoginCallback]", "boom");
+    expect(console.error).not.toHaveBeenCalledWith(expect.anything(), error);
+  });
+
+  it("logs in without moving a user who went to another page", async () => {
+    let answer: (value: unknown) => void = () => undefined;
+    get.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    renderAt("/login/callback?code=a&state=b");
+    await waitFor(() => expect(get).toHaveBeenCalled());
+    fireEvent.click(screen.getByText("Elsewhere"));
+    await act(async () => answer({ data: { balance: 0 } }));
+    expect(setAuthTokens).toHaveBeenCalledTimes(1);
+    expect(screen.getByText("Other page")).toBeInTheDocument();
   });
 
   it("shows a message and a retry link when login is refused", async () => {

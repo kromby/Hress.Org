@@ -9,7 +9,7 @@ const base64Url = (bytes: Uint8Array) =>
   btoa(String.fromCharCode(...Array.from(bytes)))
     .replace(/\+/g, "-")
     .replace(/\//g, "_")
-    .replace(/=+$/, "");
+    .replace(/[=]+$/, "");
 
 const randomValue = () =>
   base64Url(crypto.getRandomValues(new Uint8Array(32)));
@@ -19,9 +19,13 @@ const redirectUri = () => `${window.location.origin}/login/callback`;
 const authUrl = (path: string, query: Record<string, string>) =>
   `${config.get("authPath")}${path}?${new URLSearchParams(query)}`;
 
-// Only paths on this site. "//other.site" would leave it.
+// Only paths on this site ("//other.site" would leave it), and not the login pages themselves.
 const localPath = (path: unknown) =>
-  typeof path === "string" && /^\/(?![/\\])/.test(path) ? path : "/";
+  typeof path === "string" &&
+  /^\/(?![/\\])/.test(path) &&
+  !/^\/login(?![\w-])/i.test(path)
+    ? path
+    : "/";
 
 /** Prepares a login and returns the address to send the browser to. */
 export const createLoginUrl = async (returnPath: unknown) => {
