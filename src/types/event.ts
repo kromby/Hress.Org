@@ -1,3 +1,5 @@
+import { UserBasicEntity } from "./userBasicEntity";
+
 export interface EventItem {
   id: number;
   name: string;
@@ -11,6 +13,13 @@ export interface EventItem {
 export interface EventDetail extends EventItem {
   shownFrom?: string;
   insertedBy?: number;
+}
+
+export type RsvpAnswer = "yes" | "maybe" | "no";
+
+export interface EventRsvp {
+  user: UserBasicEntity;
+  answer: RsvpAnswer;
 }
 
 export interface SaveEventRequest {

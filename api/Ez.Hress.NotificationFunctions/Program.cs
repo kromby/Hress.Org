@@ -66,6 +66,7 @@ var host = new HostBuilder()
 
         // Event reminder
         services.AddSingleton<IEventDataAccess, EventSqlDataAccess>();
+        services.AddSingleton<IEventRsvpDataAccess, EventRsvpSqlDataAccess>();
         services.AddSingleton<EventReminderInteractor>();
     })
     .Build();

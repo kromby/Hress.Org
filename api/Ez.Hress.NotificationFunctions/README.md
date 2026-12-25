@@ -9,8 +9,8 @@ Azure Function app that sends web push notifications. It has three functions:
   dated today, everyone who hosted or attended a night in the previous 6 months gets a notification
   ("Harðhaus #N er í kvöld hjá …"). A night still on its placeholder date (last day of the month, never
   edited) is skipped. Running it again the same day sends nothing new.
-- `eventReminder` (timer, 09:00 UTC daily): reminds everyone about the events (`/events`) that are today, and tells
-  everyone except the creator about those shown on the front page for the first time today. An event saved after
+- `eventReminder` (timer, 09:00 UTC daily): reminds those who answered "Mæti" or "Kannski" about the events
+  (`/events`) that are today, and tells everyone except the creator about those shown on the front page for the first time today. An event saved after
   that time is announced by the API instead. Running it again the same day sends nothing new.
 
 ## Owner setup checklist

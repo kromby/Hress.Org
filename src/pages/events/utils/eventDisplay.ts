@@ -123,6 +123,14 @@ const getDaysUntil = (parts: WallClockDate, now: Date): number => {
   return (eventUtcMs - todayUtcMs) / MS_PER_DAY;
 };
 
+export const isEventOver = (
+  event: Pick<EventItem, "date">,
+  now: Date = new Date()
+): boolean => {
+  const parsed = parseWallClockDate(event.date);
+  return parsed !== null && getDaysUntil(parsed, now) < 0;
+};
+
 /** Such as "23. janúar". */
 export const formatEventDate = (parts: WallClockDate): string =>
   `${parts.day}. ${ICELANDIC_MONTHS[parts.month - 1]}`;

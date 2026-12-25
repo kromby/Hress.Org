@@ -1,0 +1,35 @@
+.event-rsvp-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75em;
+  margin-bottom: 2em;
+}
+
+/* The user's own answer. The theme's own button colour needs !important to override. */
+.event-rsvp-buttons button.button[aria-pressed="true"],
+.event-rsvp-buttons button.button[aria-pressed="true"]:hover:active {
+  background-color: #6a4033;
+  color: #ffffff !important;
+}
+
+.event-rsvp-buttons button:focus-visible {
+  outline: 2px solid #2ebaae;
+  outline-offset: 2px;
+}
+
+.event-rsvp-people {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.5em;
+  list-style: none;
+  padding: 0;
+}
+
+.event-rsvp-people li {
+  padding: 0;
+  text-align: center;
+}
+
+.event-rsvp-error {
+  color: #b71c1c;
+}
