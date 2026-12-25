@@ -38,7 +38,6 @@ describe("MainSidebar", () => {
           name: "Harðhaus #250",
           date: "2026-01-10T20:00:00",
           startTimeString: "20:00",
-          isPublic: true,
         },
       ],
       isError: false,

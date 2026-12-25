@@ -71,12 +71,6 @@
   margin-top: 0.35em;
 }
 
-.event-edit-success {
-  color: #1b5e20;
-  font-weight: 600;
-  margin-bottom: 0.75em;
-}
-
 .event-edit-actions {
   display: flex;
   flex-wrap: wrap;
@@ -108,20 +102,17 @@
   margin: 0;
 }
 
-.event-edit-new-link {
-  font-size: 0.8em;
-}
-
-.event-edit-list-message {
-  font-family: "Source Sans Pro", Helvetica, sans-serif;
-  font-size: 0.85em;
-  letter-spacing: normal;
+.event-edit-new-link,
+.mini-post.upcoming-events .event-edit-list-message {
+  font-family: "Raleway", Helvetica, sans-serif;
+  font-size: 0.6em;
+  font-weight: 400;
+  letter-spacing: 0.25em;
   margin: 0;
-  text-transform: none;
+  text-transform: uppercase;
 }
 
 .event-edit-list-link {
-  font-size: 0.9em;
   white-space: nowrap;
 }
 

@@ -34,13 +34,14 @@ public class EventSqlDataAccess : IEventDataAccess
                         OUTER APPLY (SELECT TOP 1 t.TextValue FROM sch_Text t WHERE t.EventId = ev.Id AND t.TypeId = @TXT_FILMURL AND t.Deleted IS NULL ORDER BY t.Id) link
                         WHERE	ev.TypeId = @SCH_COMING";
 
-    private const string EventColumns = @"ev.Id, ev.IsPublic, eventDate.[Date] 'EventDate', name.TextValue 'Name', descr.TextValue 'Description', loc.TextValue 'Location', link.TextValue 'Link'";
+    private const string EventColumns = @"ev.Id, eventDate.[Date] 'EventDate', name.TextValue 'Name', descr.TextValue 'Description', loc.TextValue 'Location', link.TextValue 'Link'";
 
+    // Events are only for logged-in users, so they are never saved as public, which is the column's default.
     // The old tables can have triggers, and then OUTPUT only works with INTO.
     private const string InsertEventSql = @"DECLARE @inserted TABLE (Id int);
                         INSERT INTO sch_Event (TypeId, IsPublic, Inserted, InsertedBy)
                         OUTPUT INSERTED.Id INTO @inserted
-                        VALUES (@TypeId, @IsPublic, @Saved, @SavedBy);
+                        VALUES (@TypeId, 0, @Saved, @SavedBy);
                         SELECT Id FROM @inserted;";
 
     private const string InsertTextSql = @"INSERT INTO sch_Text (EventId, TypeId, TextValue, Inserted, InsertedBy)
@@ -51,7 +52,7 @@ public class EventSqlDataAccess : IEventDataAccess
 
     // @@ROWCOUNT is read because the count ExecuteNonQuery returns includes rows changed by triggers.
     private const string UpdateEventSql = @"UPDATE sch_Event
-                        SET IsPublic = @IsPublic, Updated = @Saved, UpdatedBy = @SavedBy
+                        SET IsPublic = 0, Updated = @Saved, UpdatedBy = @SavedBy
                         WHERE Id = @EventId AND TypeId = @TypeId;
                         SELECT @@ROWCOUNT;";
 
@@ -92,16 +93,15 @@ public class EventSqlDataAccess : IEventDataAccess
         _log = log;
     }
 
-    public async Task<IList<Event>> GetUpcomingEvents(DateTime today, bool includeNotShown, bool includePrivate, int top)
+    public async Task<IList<Event>> GetUpcomingEvents(DateTime today, bool includeNotShown, int top)
     {
         const string sql = "SELECT TOP (@top) " + EventColumns + EventTables + @"
                             AND	eventDate.[Date] >= @today
                             AND	(@includeNotShown = 1 OR shownFrom.[Date] < @tomorrow)
-                            AND	(@includePrivate = 1 OR ev.IsPublic = 1)
                         ORDER BY eventDate.[Date], ev.Id";
 
-        _log.LogInformation("[{Class}.{Method}] today: {Today}, includeNotShown: {IncludeNotShown}, includePrivate: {IncludePrivate}, top: {Top}",
-            nameof(EventSqlDataAccess), nameof(GetUpcomingEvents), today, includeNotShown, includePrivate, top);
+        _log.LogInformation("[{Class}.{Method}] today: {Today}, includeNotShown: {IncludeNotShown}, top: {Top}",
+            nameof(EventSqlDataAccess), nameof(GetUpcomingEvents), today, includeNotShown, top);
 
         using var connection = new SqlConnection(_connectionString);
         await connection.OpenAsync();
@@ -113,7 +113,6 @@ public class EventSqlDataAccess : IEventDataAccess
         command.Parameters.AddWithValue("@today", today);
         command.Parameters.AddWithValue("@tomorrow", today.AddDays(1));
         command.Parameters.AddWithValue("@includeNotShown", includeNotShown);
-        command.Parameters.AddWithValue("@includePrivate", includePrivate);
 
         var list = new List<Event>();
         using var reader = await command.ExecuteReaderAsync();
@@ -182,7 +181,6 @@ public class EventSqlDataAccess : IEventDataAccess
     {
         using var command = new SqlCommand(InsertEventSql, connection, transaction);
         command.Parameters.AddWithValue("@TypeId", typeId);
-        command.Parameters.AddWithValue("@IsPublic", entity.IsPublic);
         command.Parameters.AddWithValue("@Saved", entity.Inserted);
         command.Parameters.AddWithValue("@SavedBy", entity.InsertedBy);
 
@@ -230,7 +228,6 @@ public class EventSqlDataAccess : IEventDataAccess
         using var command = new SqlCommand(UpdateEventSql, connection, transaction);
         command.Parameters.AddWithValue("@EventId", entity.ID);
         command.Parameters.AddWithValue("@TypeId", typeId);
-        command.Parameters.AddWithValue("@IsPublic", entity.IsPublic);
         command.Parameters.AddWithValue("@Saved", updated);
         command.Parameters.AddWithValue("@SavedBy", updatedBy);
         return await command.ExecuteScalarAsync() is 1;
@@ -321,7 +318,6 @@ public class EventSqlDataAccess : IEventDataAccess
         Location = GetText(reader, "Location"),
         Link = GetText(reader, "Link"),
         Date = SqlHelper.GetDateTime(reader, "EventDate"),
-        IsPublic = reader.GetBoolean(reader.GetOrdinal("IsPublic")),
     };
 
     private static string? GetText(SqlDataReader reader, string columnName)

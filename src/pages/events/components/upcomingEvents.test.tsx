@@ -32,7 +32,7 @@ const parseDate = (value: string): WallClockDate => {
 };
 
 const renderUpcoming = ({
-  token,
+  token = "jwt-member",
   now = new Date("2026-01-10T12:00:00Z"),
   queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
@@ -47,7 +47,7 @@ const renderUpcoming = ({
       <MemoryRouter>
         <AuthContext.Provider
           value={{
-            authTokens: token ? { token } : undefined,
+            authTokens: { token },
             setAuthTokens: jest.fn(),
           }}
         >
@@ -200,14 +200,12 @@ describe("UpcomingEvents", () => {
         location: "Smárabíó",
         date: "2026-01-14T21:00:00",
         startTimeString: "21:00",
-        isPublic: true,
       },
       {
         id: 2,
         name: "Ganga á Esju",
         location: "Esjustofa",
         date: "2026-01-11T00:00:00",
-        isPublic: true,
       },
       {
         id: 1,
@@ -216,14 +214,12 @@ describe("UpcomingEvents", () => {
         location: "Bláskógar 3",
         date: "2026-01-10T20:00:00",
         startTimeString: "20:00",
-        isPublic: true,
       },
       {
         id: 4,
         name: "Upphitun",
         date: "2026-01-10T18:30:00",
         startTimeString: "18:30",
-        isPublic: true,
       },
     ];
     mockedAxios.get.mockResolvedValue({ data: events });
@@ -360,83 +356,38 @@ describe("UpcomingEvents", () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it("shows private events only while logged in and drops them on logout", async () => {
-    const publicOnly: EventItem[] = [
-      {
-        id: 1,
-        name: "Opinn viðburður",
-        date: "2026-01-10T20:00:00",
-        startTimeString: "20:00",
-        isPublic: true,
-      },
-    ];
-    const withPrivate: EventItem[] = [
-      ...publicOnly,
-      {
-        id: 2,
-        name: "Lokaður hittingur",
-        date: "2026-01-11T19:00:00",
-        startTimeString: "19:00",
-      },
-    ];
-
-    mockedAxios.get
-      .mockResolvedValueOnce({ data: publicOnly })
-      .mockResolvedValueOnce({ data: withPrivate })
-      .mockResolvedValueOnce({ data: publicOnly });
-
+  it("shows events only while logged in", async () => {
+    mockedAxios.get.mockResolvedValue({
+      data: [{ id: 1, name: "Hittingur", date: "2026-01-10T20:00:00" }],
+    });
     const queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     });
-    const now = new Date("2026-01-10T12:00:00Z");
-
-    const { rerender } = render(
-      <QueryClientProvider client={queryClient}>
-        <MemoryRouter>
-          <AuthContext.Provider
-            value={{ authTokens: undefined, setAuthTokens: jest.fn() }}
-          >
-            <UpcomingEvents now={now} />
-          </AuthContext.Provider>
-        </MemoryRouter>
-      </QueryClientProvider>
-    );
-
-    expect(await screen.findByText("Opinn viðburður")).toBeInTheDocument();
-    expect(screen.queryByText("Lokaður hittingur")).not.toBeInTheDocument();
-
-    rerender(
+    const page = (token?: string) => (
       <QueryClientProvider client={queryClient}>
         <MemoryRouter>
           <AuthContext.Provider
             value={{
-              authTokens: { token: "jwt-member" },
+              authTokens: token ? { token } : undefined,
               setAuthTokens: jest.fn(),
             }}
           >
-            <UpcomingEvents now={now} />
+            <UpcomingEvents now={new Date("2026-01-10T12:00:00Z")} />
           </AuthContext.Provider>
         </MemoryRouter>
       </QueryClientProvider>
     );
 
-    expect(await screen.findByText("Lokaður hittingur")).toBeInTheDocument();
+    const { container, rerender } = render(page());
+    expect(container).toBeEmptyDOMElement();
+    expect(mockedAxios.get).not.toHaveBeenCalled();
 
-    rerender(
-      <QueryClientProvider client={queryClient}>
-        <MemoryRouter>
-          <AuthContext.Provider
-            value={{ authTokens: undefined, setAuthTokens: jest.fn() }}
-          >
-            <UpcomingEvents now={now} />
-          </AuthContext.Provider>
-        </MemoryRouter>
-      </QueryClientProvider>
-    );
+    rerender(page("jwt-member"));
+    expect(await screen.findByText("Hittingur")).toBeInTheDocument();
 
-    expect(await screen.findByText("Opinn viðburður")).toBeInTheDocument();
-    expect(screen.queryByText("Lokaður hittingur")).not.toBeInTheDocument();
-    expect(mockedAxios.get).toHaveBeenCalledTimes(3);
+    rerender(page());
+    expect(container).toBeEmptyDOMElement();
+    expect(mockedAxios.get).toHaveBeenCalledTimes(1);
   });
 
   it("supports an optional per-event action renderer on EventList for reuse", () => {

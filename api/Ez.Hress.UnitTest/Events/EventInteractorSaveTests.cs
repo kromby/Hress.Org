@@ -59,7 +59,6 @@ public class EventInteractorSaveTests
             Link = " https://Example.com/A ",
             Date = "2026-11-20T20:00:00",
             DaysShownBefore = 10,
-            IsPublic = false,
         }, UserId);
 
         Assert.Same(stored, result);
@@ -70,7 +69,6 @@ public class EventInteractorSaveTests
         Assert.Equal("https://Example.com/A", _saved.Link);
         Assert.Equal(new DateTime(2026, 11, 20, 20, 0, 0), _saved.Date);
         Assert.Equal(new DateTime(2026, 11, 10), _saved.ShownFrom);
-        Assert.False(_saved.IsPublic);
         Assert.Equal(UserId, _saved.InsertedBy);
         Assert.Equal(Now.UtcDateTime, _saved.Inserted);
     }
@@ -80,7 +78,6 @@ public class EventInteractorSaveTests
     {
         var saved = await Create(ValidInput());
 
-        Assert.True(saved.IsPublic);
         Assert.Equal(new DateTime(2026, 11, 14), saved.ShownFrom);
     }
 
@@ -283,7 +280,6 @@ public class EventInteractorSaveTests
             Link = "https://www.hress.org/Album/1",
             Date = "2026-12-20T19:30:00",
             DaysShownBefore = 10,
-            IsPublic = false,
         }, UserId);
 
         Assert.Same(stored, result);
@@ -295,7 +291,6 @@ public class EventInteractorSaveTests
         Assert.Equal("/Album/1", _saved.Link);
         Assert.Equal(new DateTime(2026, 12, 20, 19, 30, 0), _saved.Date);
         Assert.Equal(new DateTime(2026, 12, 10), _saved.ShownFrom);
-        Assert.False(_saved.IsPublic);
         Assert.Equal(UserId, _saved.UpdatedBy);
         Assert.Equal(Now.UtcDateTime, _saved.Updated);
     }

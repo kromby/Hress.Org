@@ -32,16 +32,14 @@ public class EventFunctions
     {
         _log.LogInformation("[{Class}.{Method}] C# HTTP trigger function processed a request.", nameof(EventFunctions), nameof(RunEventsAsync));
 
-        var isAuthenticated = AuthenticationUtil.GetAuthenticatedUserID(_authenticationInteractor, req.Headers, _log, out _);
+        if (!AuthenticationUtil.GetAuthenticatedUserID(_authenticationInteractor, req.Headers, _log, out _))
+            return new UnauthorizedResult();
+
         _ = bool.TryParse(req.Query["includeNotShown"], out var includeNotShown);
 
         try
         {
-            return new OkObjectResult(await _eventInteractor.GetUpcomingEventsAsync(includeNotShown, isAuthenticated));
-        }
-        catch (UnauthorizedAccessException)
-        {
-            return new UnauthorizedResult();
+            return new OkObjectResult(await _eventInteractor.GetUpcomingEventsAsync(includeNotShown));
         }
         catch (Exception ex)
         {
@@ -56,12 +54,12 @@ public class EventFunctions
     {
         _log.LogInformation("[{Class}.{Method}] C# HTTP trigger function processed a request.", nameof(EventFunctions), nameof(RunEventByIdAsync));
 
-        var isAuthenticated = AuthenticationUtil.GetAuthenticatedUserID(_authenticationInteractor, req.Headers, _log, out _);
+        if (!AuthenticationUtil.GetAuthenticatedUserID(_authenticationInteractor, req.Headers, _log, out _))
+            return new UnauthorizedResult();
 
         try
         {
-            // A private event is also a 404 when logged out, so the response doesn't reveal that it exists.
-            var entity = await _eventInteractor.GetEventAsync(id, isAuthenticated);
+            var entity = await _eventInteractor.GetEventAsync(id);
             return entity == null ? new NotFoundResult() : new OkObjectResult(entity);
         }
         catch (Exception ex)

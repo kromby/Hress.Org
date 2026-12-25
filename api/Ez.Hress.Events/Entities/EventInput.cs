@@ -16,7 +16,4 @@ public class EventInput
 
     /// <summary>How many days before the event it is first listed. Null means the default.</summary>
     public int? DaysShownBefore { get; set; }
-
-    /// <summary>Null means public.</summary>
-    public bool? IsPublic { get; set; }
 }

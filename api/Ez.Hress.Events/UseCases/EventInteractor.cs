@@ -35,29 +35,23 @@ public class EventInteractor
     // Iceland is on UTC all year, so the UTC day is the Icelandic calendar day.
     private DateTime Today => _timeProvider.GetUtcNow().UtcDateTime.Date;
 
-    /// <summary>Gets the events from today onwards. Logged-out callers only get public events.</summary>
-    /// <exception cref="UnauthorizedAccessException">A logged-out caller asked for events that aren't shown yet.</exception>
-    public async Task<IList<Event>> GetUpcomingEventsAsync(bool includeNotShown, bool isAuthenticated)
+    /// <summary>Gets the events from today onwards.</summary>
+    public async Task<IList<Event>> GetUpcomingEventsAsync(bool includeNotShown)
     {
-        if (includeNotShown && !isAuthenticated)
-            throw new UnauthorizedAccessException("Only logged-in users can list events that aren't shown yet.");
-
-        _log.LogInformation("[{Class}.{Method}] includeNotShown: {IncludeNotShown}, isAuthenticated: {IsAuthenticated}",
-            nameof(EventInteractor), nameof(GetUpcomingEventsAsync), includeNotShown, isAuthenticated);
+        _log.LogInformation("[{Class}.{Method}] includeNotShown: {IncludeNotShown}",
+            nameof(EventInteractor), nameof(GetUpcomingEventsAsync), includeNotShown);
 
         var top = includeNotShown ? MaxEventsWithNotShown : MaxShownEvents;
-        return await _eventDataAccess.GetUpcomingEvents(Today, includeNotShown, isAuthenticated, top);
+        return await _eventDataAccess.GetUpcomingEvents(Today, includeNotShown, top);
     }
 
     /// <summary>Gets a single event, whatever its date.</summary>
-    /// <returns>The event, or null when it doesn't exist or is private and the caller is logged out.</returns>
-    public async Task<Event?> GetEventAsync(int id, bool isAuthenticated)
+    /// <returns>The event, or null when it doesn't exist.</returns>
+    public async Task<Event?> GetEventAsync(int id)
     {
-        _log.LogInformation("[{Class}.{Method}] id: {Id}, isAuthenticated: {IsAuthenticated}",
-            nameof(EventInteractor), nameof(GetEventAsync), id, isAuthenticated);
+        _log.LogInformation("[{Class}.{Method}] id: {Id}", nameof(EventInteractor), nameof(GetEventAsync), id);
 
-        var entity = await _eventDataAccess.GetEvent(id);
-        return entity != null && (entity.IsPublic || isAuthenticated) ? entity : null;
+        return await _eventDataAccess.GetEvent(id);
     }
 
     /// <summary>Creates an event.</summary>
@@ -103,7 +97,6 @@ public class EventInteractor
             Link = GetText(EventLink.Normalize(input.Link), MaxLinkLength, "Hlekkur"),
             Date = date,
             ShownFrom = GetShownFrom(date, input.DaysShownBefore ?? DefaultDaysShownBefore),
-            IsPublic = input.IsPublic ?? true,
         };
     }
 

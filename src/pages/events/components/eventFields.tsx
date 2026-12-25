@@ -228,15 +228,6 @@ const EventFields = ({
       <DateField {...shared} />
       <TimeField {...shared} timeInput={timeInput} />
       <DaysField {...shared} />
-      <div className={FULL_WIDTH}>
-        <input
-          id="event-private"
-          type="checkbox"
-          checked={values.isPrivate}
-          onChange={(e) => updateField("isPrivate", e.target.checked)}
-        />
-        <label htmlFor="event-private">Aðeins fyrir innskráða</label>
-      </div>
     </>
   );
 };

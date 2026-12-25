@@ -6,7 +6,6 @@ import { EventItem } from "../types/event";
 
 export interface UseEventsOptions {
   includeNotShown?: boolean;
-  enabled?: boolean;
 }
 
 export const eventsQueryKey = (
@@ -17,24 +16,22 @@ export const eventsQueryKey = (
 export const clearEventsCache = (queryClient: QueryClient) =>
   queryClient.removeQueries({ queryKey: ["events"] });
 
+/** Events are only for logged-in users, so nothing is fetched when logged out. */
 export const useEvents = ({
   includeNotShown = false,
-  enabled = true,
 }: UseEventsOptions = {}) => {
   const { authTokens } = useAuth();
   const token: string | null = authTokens?.token || null;
 
   return useQuery<EventItem[]>({
     queryKey: eventsQueryKey(includeNotShown, token),
-    enabled,
+    enabled: Boolean(token),
     queryFn: async (): Promise<EventItem[]> => {
       const baseUrl = `${config.get("apiPath")}/api/events`;
       const url = includeNotShown ? `${baseUrl}?includeNotShown=true` : baseUrl;
-      const response = token
-        ? await axios.get<EventItem[]>(url, {
-            headers: { "X-Custom-Authorization": `token ${token}` },
-          })
-        : await axios.get<EventItem[]>(url);
+      const response = await axios.get<EventItem[]>(url, {
+        headers: { "X-Custom-Authorization": `token ${token}` },
+      });
       return Array.isArray(response.data) ? response.data : [];
     },
     gcTime: 0,
