@@ -139,15 +139,9 @@ const Profile = () => {
                   </select>
                 </div>
               )}              
-              {authTokens?.viaAuthService ? (
-                <a href={changePasswordUrl()}>
-                  <h3>Breyta lykilorði</h3>
-                </a>
-              ) : (
-                <Link to={"/profile/password"}>
-                  <h3>Breyta lykilorði</h3>
-                </Link>
-              )}
+              <a href={changePasswordUrl()}>
+                <h3>Breyta lykilorði</h3>
+              </a>
               <Link
                 to={"/Gang/Profile/MyProfile.aspx?legacy=true"}
                 target="_blank"

@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { isMobile } from 'react-device-detect';
 import config from 'react-global-configuration';
 import { useAuth } from '../../context/auth';
@@ -40,7 +40,6 @@ const Menu = ({ visible, onClick }) => {
     const [links, setLinks] = useState();
     const wrapperRef = useRef(null);
     const location = useLocation();
-    const navigate = useNavigate();
     const loggingOut = useRef(false);
 
     useOutsideAlerter(wrapperRef, visible, onClick);
@@ -100,12 +99,8 @@ const Menu = ({ visible, onClick }) => {
         clearTimeout(timer);
         setAuthTokens();
         loggingOut.current = false;
-        if (authTokens.viaAuthService) {
-            // Otherwise the next login would go straight in without asking for a password.
-            redirect(logoutUrl());
-            return;
-        }
-        navigate("/");
+        // Also end the login on the auth service, or the next login would go straight in without asking for a password.
+        redirect(logoutUrl());
     }
 
     return (

@@ -118,48 +118,6 @@ public class UsersFunction
         return new OkObjectResult(entity);
     }
 
-    [Function("userPassword")]
-    public async Task<IActionResult> RunPassword([HttpTrigger(AuthorizationLevel.Function, "put", Route = "users/{id:int}/password")] HttpRequest req, int id)
-    {
-        var methodName = nameof(RunPassword);
-        _log.LogInformation("[{Class}.{Method}] C# HTTP trigger function processed a request.", _function, methodName);
-
-        if (!AuthenticationUtil.GetAuthenticatedUserID(_authenticationInteractor, req.Headers, _log, out int userID))
-        {
-            _log.LogInformation("[{Class}.{Method}] JWT is not valid!", _function, methodName);
-            return new UnauthorizedResult();
-        }
-
-        id = id != 0 ? id : userID;
-        if (userID != id)
-        {
-            _log.LogWarning("[{Class}.{Method}] Don't have access to that user!", _function, methodName);
-            return new UnauthorizedObjectResult("Don't have access to that user!");
-        }
-
-        try
-        {
-            var body = await req.ReadFromJsonAsync<ChangePasswordBody>();
-            await _authenticationInteractor.ChangePasswordAsync(id, body.Password, body.NewPassword);
-            return new AcceptedResult();
-        }
-        catch (ArgumentException aex)
-        {
-            _log.LogError(aex, "[{Class}.{Method}] Invalid input", _function, methodName);
-            return new BadRequestObjectResult(aex.Message);
-        }
-        catch (UnauthorizedAccessException uaex)
-        {
-            _log.LogError(uaex, "[{Class}.{Method}] Unauthorized", _function, methodName);
-            return new UnauthorizedResult();
-        }
-        catch (Exception ex)
-        {
-            _log.LogError(ex, "[{Class}.{Method}] Unhandled error", _function, methodName);
-            throw;
-        }
-    }
-
     [Function("userLookup")]
     public async Task<IActionResult> RunLookup(
         [HttpTrigger(AuthorizationLevel.Function, "get", "post", "put", "delete", Route = "users/{userId:int}/lookups/{id:int?}")] HttpRequest req,

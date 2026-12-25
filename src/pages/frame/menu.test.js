@@ -54,12 +54,11 @@ describe("Menu logout", () => {
     expect(disablePush).toHaveBeenCalledWith("tok");
     expect(setAuthTokens).toHaveBeenCalledTimes(1);
     expect(setAuthTokens).toHaveBeenCalledWith();
-    expect(redirect).not.toHaveBeenCalled();
   });
 
-  it("also logs out of the auth service after a login there", async () => {
+  it("also logs out of the auth service", async () => {
     disablePush.mockResolvedValue();
-    await renderMenu({ token: "tok", viaAuthService: true });
+    await renderMenu();
     await clickLogout();
     expect(setAuthTokens).toHaveBeenCalledWith();
     expect(redirect).toHaveBeenCalledTimes(1);

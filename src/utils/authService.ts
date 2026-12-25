@@ -20,7 +20,7 @@ const authUrl = (path: string, query: Record<string, string>) =>
   `${config.get("authPath")}${path}?${new URLSearchParams(query)}`;
 
 // Only paths on this site ("//other.site" would leave it), and not the login pages themselves.
-const localPath = (path: unknown) =>
+export const localPath = (path: unknown) =>
   typeof path === "string" &&
   /^\/(?![/\\])/.test(path) &&
   !/^\/login(?![\w-])/i.test(path)
