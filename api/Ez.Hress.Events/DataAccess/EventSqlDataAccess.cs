@@ -48,6 +48,27 @@ public class EventSqlDataAccess : IEventDataAccess
     private const string InsertDateSql = @"INSERT INTO sch_Date (EventId, TypeId, [Date], Inserted, InsertedBy)
                         VALUES (@EventId, @TypeId, @Value, @Saved, @SavedBy);";
 
+    // @@ROWCOUNT is read because the count ExecuteNonQuery returns includes rows changed by triggers.
+    private const string UpdateEventSql = @"UPDATE sch_Event
+                        SET IsPublic = @IsPublic, Updated = @Saved, UpdatedBy = @SavedBy
+                        WHERE Id = @EventId AND TypeId = @TypeId;
+                        SELECT @@ROWCOUNT;";
+
+    // Reads use the oldest row of a type, so that one is updated and any duplicates are deleted.
+    private const string SaveTextSql = @"DECLARE @oldest int = (SELECT MIN(Id) FROM sch_Text WHERE EventId = @EventId AND TypeId = @TypeId);
+                        DELETE FROM sch_Text WHERE EventId = @EventId AND TypeId = @TypeId AND Id <> @oldest;
+                        UPDATE sch_Text SET TextValue = @Value, Updated = @Saved, UpdatedBy = @SavedBy WHERE Id = @oldest;
+                        IF @oldest IS NULL
+                        " + InsertTextSql;
+
+    private const string SaveDateSql = @"DECLARE @oldest int = (SELECT MIN(Id) FROM sch_Date WHERE EventId = @EventId AND TypeId = @TypeId);
+                        DELETE FROM sch_Date WHERE EventId = @EventId AND TypeId = @TypeId AND Id <> @oldest;
+                        UPDATE sch_Date SET [Date] = @Value, Updated = @Saved, UpdatedBy = @SavedBy WHERE Id = @oldest;
+                        IF @oldest IS NULL
+                        " + InsertDateSql;
+
+    private const string DeleteTextSql = "DELETE FROM sch_Text WHERE EventId = @EventId AND TypeId = @TypeId";
+
     private readonly string _connectionString;
     private readonly ILogger<EventSqlDataAccess> _log;
 
@@ -152,6 +173,61 @@ public class EventSqlDataAccess : IEventDataAccess
         command.Parameters.AddWithValue("@SavedBy", entity.InsertedBy);
 
         return await command.ExecuteScalarAsync() is int id ? id : throw new InvalidOperationException("Failed to get the inserted event ID");
+    }
+
+    public async Task<bool> UpdateEvent(Event entity)
+    {
+        var updated = entity.Updated ?? throw new ArgumentException("Updated is required", nameof(entity));
+        var updatedBy = entity.UpdatedBy ?? throw new ArgumentException("UpdatedBy is required", nameof(entity));
+
+        _log.LogInformation("[{Class}.{Method}] id: {Id}, userId: {UserId}", nameof(EventSqlDataAccess), nameof(UpdateEvent), entity.ID, updatedBy);
+
+        using var connection = new SqlConnection(_connectionString);
+        await connection.OpenAsync();
+        // Rolled back on dispose unless it was committed.
+        using var transaction = connection.BeginTransaction();
+        var typeIds = await GetTypeIds(connection, transaction);
+
+        // This must come first: it checks that the id is an upcoming event, so the statements below can't touch
+        // the texts of a quote or a poll. It also locks the row, so two updates of the same event can't mix.
+        if (!await UpdateEventRow(connection, transaction, typeIds[EventType], entity, updated, updatedBy))
+            return false;
+
+        foreach (var (type, text) in GetTexts(entity))
+        {
+            if (text == null)
+                await DeleteText(connection, transaction, entity.ID, typeIds[type]);
+            else
+                await ExecuteValueSql(SaveTextSql, connection, transaction, entity.ID, typeIds[type], text, updated, updatedBy);
+        }
+
+        foreach (var (type, date) in GetDates(entity))
+        {
+            await ExecuteValueSql(SaveDateSql, connection, transaction, entity.ID, typeIds[type], date, updated, updatedBy);
+        }
+
+        await transaction.CommitAsync();
+        _log.LogInformation("[{Class}.{Method}] Updated event '{Id}'", nameof(EventSqlDataAccess), nameof(UpdateEvent), entity.ID);
+        return true;
+    }
+
+    private static async Task<bool> UpdateEventRow(SqlConnection connection, SqlTransaction transaction, int typeId, Event entity, DateTime updated, int updatedBy)
+    {
+        using var command = new SqlCommand(UpdateEventSql, connection, transaction);
+        command.Parameters.AddWithValue("@EventId", entity.ID);
+        command.Parameters.AddWithValue("@TypeId", typeId);
+        command.Parameters.AddWithValue("@IsPublic", entity.IsPublic);
+        command.Parameters.AddWithValue("@Saved", updated);
+        command.Parameters.AddWithValue("@SavedBy", updatedBy);
+        return await command.ExecuteScalarAsync() is 1;
+    }
+
+    private static async Task DeleteText(SqlConnection connection, SqlTransaction transaction, int eventId, int typeId)
+    {
+        using var command = new SqlCommand(DeleteTextSql, connection, transaction);
+        command.Parameters.AddWithValue("@EventId", eventId);
+        command.Parameters.AddWithValue("@TypeId", typeId);
+        await command.ExecuteNonQueryAsync();
     }
 
     private static (string Type, string? Text)[] GetTexts(Event entity) =>

@@ -72,6 +72,21 @@ public class EventInteractor
         return await GetSavedEvent(await _eventDataAccess.CreateEvent(entity));
     }
 
+    /// <summary>Changes an event. Any logged-in user may change any event, as on the old web.</summary>
+    /// <returns>The event as it was saved, or null when it doesn't exist.</returns>
+    /// <exception cref="ArgumentException">The input is invalid. The message can be shown to the user.</exception>
+    public async Task<Event?> UpdateEventAsync(int id, EventInput input, int userId)
+    {
+        _log.LogInformation("[{Class}.{Method}] id: {Id}, userId: {UserId}", nameof(EventInteractor), nameof(UpdateEventAsync), id, userId);
+
+        var entity = ToEvent(input);
+        entity.ID = id;
+        entity.Updated = _timeProvider.GetUtcNow().UtcDateTime;
+        entity.UpdatedBy = userId;
+
+        return await _eventDataAccess.UpdateEvent(entity) ? await GetSavedEvent(id) : null;
+    }
+
     private async Task<Event> GetSavedEvent(int id) =>
         await _eventDataAccess.GetEvent(id) ?? throw new InvalidOperationException($"Event '{id}' was saved but can't be read");
 

@@ -262,4 +262,78 @@ public class EventInteractorSaveTests
 
         await AssertInvalid(input);
     }
+
+    private void SetupUpdate(bool exists) =>
+        _dataAccess.Setup(d => d.UpdateEvent(It.IsAny<Event>())).Callback<Event>(e => _saved = e).ReturnsAsync(exists);
+
+    [Fact]
+    public async Task Update_SavesEveryField_AndReturnsTheSavedEvent()
+    {
+        var stored = new Event { ID = EventId, InsertedBy = 1 };
+        SetupUpdate(true);
+        _dataAccess.Setup(d => d.GetEvent(EventId)).ReturnsAsync(stored);
+
+        var result = await _interactor.UpdateEventAsync(EventId, new EventInput
+        {
+            Name = "Árshátíð",
+            Description = "Matur",
+            Location = "Perlan",
+            Link = "https://www.hress.org/Album/1",
+            Date = "2026-12-20T19:30:00",
+            DaysShownBefore = 10,
+            IsPublic = false,
+        }, UserId);
+
+        Assert.Same(stored, result);
+        Assert.NotNull(_saved);
+        Assert.Equal(EventId, _saved.ID);
+        Assert.Equal("Árshátíð", _saved.Name);
+        Assert.Equal("Matur", _saved.Description);
+        Assert.Equal("Perlan", _saved.Location);
+        Assert.Equal("/Album/1", _saved.Link);
+        Assert.Equal(new DateTime(2026, 12, 20, 19, 30, 0), _saved.Date);
+        Assert.Equal(new DateTime(2026, 12, 10), _saved.ShownFrom);
+        Assert.False(_saved.IsPublic);
+        Assert.Equal(UserId, _saved.UpdatedBy);
+        Assert.Equal(Now.UtcDateTime, _saved.Updated);
+    }
+
+    [Fact]
+    public async Task Update_EmptiedTexts_AreNullSoTheyGetRemoved()
+    {
+        SetupUpdate(true);
+        var input = ValidInput();
+        input.Description = input.Location = input.Link = "";
+
+        await _interactor.UpdateEventAsync(EventId, input, UserId);
+
+        Assert.NotNull(_saved);
+        Assert.Null(_saved.Description);
+        Assert.Null(_saved.Location);
+        Assert.Null(_saved.Link);
+    }
+
+    [Fact]
+    public async Task Update_Unknown_ReturnsNull()
+    {
+        SetupUpdate(false);
+
+        Assert.Null(await _interactor.UpdateEventAsync(EventId, ValidInput(), UserId));
+
+        _dataAccess.Verify(d => d.GetEvent(It.IsAny<int>()), Times.Never);
+    }
+
+    [Theory]
+    [InlineData(null, "2026-11-20T20:00:00", 6, null)]
+    [InlineData("Nafn", "2026-11-20T20:00:00Z", 6, null)]
+    [InlineData("Nafn", "2026-11-20T20:00:00", 91, null)]
+    [InlineData("Nafn", "2026-11-20T20:00:00", 6, "javascript:alert(1)")]
+    public async Task Update_InvalidInput_ThrowsWithoutSaving(string? name, string date, int days, string? link)
+    {
+        var input = new EventInput { Name = name, Date = date, DaysShownBefore = days, Link = link };
+
+        await Assert.ThrowsAsync<ArgumentException>(() => _interactor.UpdateEventAsync(EventId, input, UserId));
+
+        _dataAccess.VerifyNoOtherCalls();
+    }
 }

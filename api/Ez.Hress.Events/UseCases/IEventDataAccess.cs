@@ -18,4 +18,11 @@ public interface IEventDataAccess
     /// <summary>Saves a new event with its texts and dates. Either everything is saved or nothing.</summary>
     /// <returns>The id of the new event.</returns>
     Task<int> CreateEvent(Event entity);
+
+    /// <summary>
+    /// Saves the visibility, texts and dates of an existing event, and removes the texts that are null.
+    /// Either everything is saved or nothing.
+    /// </summary>
+    /// <returns>False when no upcoming-event row has this id.</returns>
+    Task<bool> UpdateEvent(Event entity);
 }

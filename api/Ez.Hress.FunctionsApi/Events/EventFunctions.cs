@@ -97,6 +97,32 @@ public class EventFunctions
         }
     }
 
+    [Function("eventsPut")]
+    public async Task<IActionResult> RunEventUpdateAsync(
+        [HttpTrigger(AuthorizationLevel.Function, "put", Route = "events/{id:int}")] HttpRequest req, int id)
+    {
+        _log.LogInformation("[{Class}.{Method}] C# HTTP trigger function processed a request.", nameof(EventFunctions), nameof(RunEventUpdateAsync));
+
+        if (!AuthenticationUtil.GetAuthenticatedUserID(_authenticationInteractor, req.Headers, _log, out var userId))
+            return new UnauthorizedResult();
+
+        try
+        {
+            var updated = await _eventInteractor.UpdateEventAsync(id, await ReadInputAsync(req), userId);
+            return updated == null ? new NotFoundResult() : new OkObjectResult(updated);
+        }
+        catch (ArgumentException aex)
+        {
+            _log.LogWarning("[{Class}.{Method}] Validation failed: {Message}", nameof(EventFunctions), nameof(RunEventUpdateAsync), aex.Message);
+            return new BadRequestObjectResult(aex.Message);
+        }
+        catch (Exception ex)
+        {
+            _log.LogError(ex, "[{Class}.{Method}] Unhandled error", nameof(EventFunctions), nameof(RunEventUpdateAsync));
+            throw;
+        }
+    }
+
     /// <exception cref="ArgumentException">The body is empty or isn't valid JSON.</exception>
     private static async Task<EventInput> ReadInputAsync(HttpRequest req)
     {

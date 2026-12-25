@@ -23,3 +23,18 @@ Content-Type: application/json
   "daysShownBefore": 6,
   "isPublic": true
 }
+
+### Update an event. The empty description, location and link are removed
+PUT {{host}}/api/events/1
+X-Custom-Authorization: token {{apiToken}}
+Content-Type: application/json
+
+{
+  "name": "Jólahlaðborð",
+  "description": "",
+  "location": "",
+  "link": "",
+  "date": "2026-12-29T19:30:00",
+  "daysShownBefore": 10,
+  "isPublic": false
+}
