@@ -98,6 +98,8 @@ const Menu = ({ visible, onClick }) => {
         const timeout = new Promise((resolve) => { timer = setTimeout(resolve, 3000); });
         await Promise.race([disablePush(authTokens.token).catch(() => undefined), timeout]);
         clearTimeout(timer);
+        // Again: the wait takes longer than planned if the phone goes to sleep.
+        holdLogins();
         setAuthTokens();
         loggingOut.current = false;
         // Also end the login on the auth service, or the next login would go straight in without asking for a password.
