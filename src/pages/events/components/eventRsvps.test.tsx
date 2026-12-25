@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import axios from "axios";
 import { MemoryRouter } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -25,8 +31,9 @@ const httpError = (status: number, data?: string) =>
 
 const renderRsvps = (now = "2027-01-10T12:00:00Z") => {
   const setAuthTokens = jest.fn();
+  const queryClient = new QueryClient();
   render(
-    <QueryClientProvider client={new QueryClient()}>
+    <QueryClientProvider client={queryClient}>
       <MemoryRouter>
         <AuthContext.Provider
           value={{ authTokens: { token: "jwt" }, setAuthTokens }}
@@ -39,7 +46,7 @@ const renderRsvps = (now = "2027-01-10T12:00:00Z") => {
       </MemoryRouter>
     </QueryClientProvider>
   );
-  return setAuthTokens;
+  return { setAuthTokens, queryClient };
 };
 
 const pressed = () =>
@@ -150,8 +157,38 @@ describe("EventRsvps", () => {
   it("drops a token rejected while saving", async () => {
     mockedAxios.get.mockResolvedValue({ data: [] });
     mockedAxios.put.mockRejectedValue(httpError(401));
-    const setAuthTokens = renderRsvps();
+    const { setAuthTokens } = renderRsvps();
     fireEvent.click(await screen.findByRole("button", { name: "Mæti" }));
     await waitFor(() => expect(setAuthTokens).toHaveBeenCalledWith());
+  });
+
+  it("drops a token rejected while saving, also after a failed refetch", async () => {
+    mockedAxios.get.mockResolvedValueOnce({ data: [] });
+    mockedAxios.get.mockRejectedValue(httpError(500));
+    mockedAxios.put.mockRejectedValue(httpError(401));
+    const { setAuthTokens, queryClient } = renderRsvps();
+    await screen.findByRole("button", { name: "Mæti" });
+    await act(() => queryClient.refetchQueries());
+    expect(setAuthTokens).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Mæti" }));
+    await waitFor(() => expect(setAuthTokens).toHaveBeenCalledWith());
+  });
+
+  it("drops a token rejected while fetching the answers", async () => {
+    mockedAxios.get.mockRejectedValue(httpError(401));
+    const { setAuthTokens } = renderRsvps();
+    await waitFor(() => expect(setAuthTokens).toHaveBeenCalledWith());
+  });
+
+  it("changes an earlier answer", async () => {
+    mockedAxios.get.mockResolvedValue({ data: [rsvp(ME, "Kromby", "yes")] });
+    mockedAxios.put.mockResolvedValue({ data: [rsvp(ME, "Kromby", "no")] });
+    renderRsvps();
+    fireEvent.click(await screen.findByRole("button", { name: "Kemst ekki" }));
+    expect(
+      await screen.findByRole("heading", { name: "Komast ekki (1)" })
+    ).toBeInTheDocument();
+    expect(pressed()).toEqual(["Kemst ekki"]);
   });
 });

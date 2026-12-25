@@ -33,11 +33,13 @@ public class EventReminderInteractorTests
         });
         _sut = new EventReminderInteractor(_events.Object, _rsvps.Object, EventNotificationMocks.CreateInteractor(notifications.Object, _queue.Object),
             Mock.Of<ILogger<EventReminderInteractor>>());
-        SetAnswers((8, RsvpAnswers.Yes));
+        _rsvps.Setup(r => r.GetRsvps(It.IsAny<int>())).ReturnsAsync([]);
+        SetAnswers(1, (8, RsvpAnswers.Yes));
+        SetAnswers(3, (9, RsvpAnswers.Yes));
     }
 
-    private void SetAnswers(params (int UserId, string Answer)[] answers) =>
-        _rsvps.Setup(r => r.GetRsvps(It.IsAny<int>())).ReturnsAsync(
+    private void SetAnswers(int eventId, params (int UserId, string Answer)[] answers) =>
+        _rsvps.Setup(r => r.GetRsvps(eventId)).ReturnsAsync(
             answers.Select(a => new EventRsvp { User = new UserBasicEntity { ID = a.UserId }, Answer = a.Answer }).ToList());
 
     private void SetEvents(params Event[] events) => _events.Setup(e => e.GetEventsToNotify(Now.Date)).ReturnsAsync(events);
@@ -72,7 +74,7 @@ public class EventReminderInteractorTests
     [Fact]
     public async Task EventToday_RemindsYesAndMaybe_ButNotNo()
     {
-        SetAnswers((8, RsvpAnswers.Yes), (9, RsvpAnswers.No), (10, RsvpAnswers.Maybe));
+        SetAnswers(1, (8, RsvpAnswers.Yes), (9, RsvpAnswers.No), (10, RsvpAnswers.Maybe));
         SetEvents(Today());
 
         Assert.Equal(2, await _sut.NotifyAsync(Now));
@@ -83,7 +85,7 @@ public class EventReminderInteractorTests
     [Fact]
     public async Task EventToday_NobodyAnswered_RemindsNobody()
     {
-        SetAnswers();
+        SetAnswers(1);
         SetEvents(Today());
 
         Assert.Equal(0, await _sut.NotifyAsync(Now));

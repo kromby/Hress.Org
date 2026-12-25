@@ -44,9 +44,9 @@ export const useSaveRsvp = (eventId: number) => {
       );
       return response.data;
     },
-    // A list still being fetched could be from before the save.
-    onMutate: () => queryClient.cancelQueries({ queryKey }),
-    onSuccess: (rsvps) => {
+    onSuccess: async (rsvps) => {
+      // A list still being fetched could be from before the save.
+      await queryClient.cancelQueries({ queryKey });
       queryClient.setQueryData(queryKey, rsvps);
     },
   });

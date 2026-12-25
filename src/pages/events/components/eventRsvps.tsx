@@ -103,7 +103,8 @@ const EventRsvps = ({ event, now }: { event: EventItem; now?: Date }) => {
   const { userID } = useHressAuth();
   const { data: rsvps, isLoading, error } = useEventRsvps(event.id);
   const save = useSaveRsvp(event.id);
-  useSignOutOnUnauthorized(error ?? save.error);
+  useSignOutOnUnauthorized(error);
+  useSignOutOnUnauthorized(save.error);
 
   const isOver = isEventOver(event, now);
 

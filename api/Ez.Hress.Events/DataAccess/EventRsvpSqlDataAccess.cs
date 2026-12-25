@@ -37,6 +37,9 @@ public class EventRsvpSqlDataAccess : IEventRsvpDataAccess
                         END
 
                         DECLARE @lockedId int = (SELECT Id FROM sch_Event WITH (UPDLOCK, HOLDLOCK) WHERE Id = @eventId);
+                        IF @lockedId IS NULL
+                            RETURN;
+
                         DECLARE @answerId int = (SELECT MIN(Id) FROM sch_User WHERE EventId = @eventId AND UserId = @userId AND TypeId IN (" + RsvpTypes + @"));
                         IF @answerId IS NULL
                             INSERT INTO sch_User (EventId, TypeId, UserId, Inserted, InsertedBy)
@@ -105,7 +108,7 @@ public class EventRsvpSqlDataAccess : IEventRsvpDataAccess
                 Username = reader.GetString(reader.GetOrdinal("Username")),
                 ProfilePhotoId = SqlHelper.GetInt(reader, "PhotoId"),
             },
-            Answer = ShortcodeByAnswer.First(pair => pair.Value == shortcode).Key,
+            Answer = ShortcodeByAnswer.First(pair => pair.Value.Equals(shortcode, StringComparison.OrdinalIgnoreCase)).Key,
             Answered = SqlHelper.GetDateTime(reader, "Answered"),
         };
     }

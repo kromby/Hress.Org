@@ -110,7 +110,8 @@ const SingleEvent = ({ now }: { now?: Date }) => {
         body={<EventBody event={event} />}
         actions={<EventActions event={event} />}
       />
-      <EventRsvps event={event} now={now} />
+      {/* The key keeps a save for one event from ending up on another. */}
+      <EventRsvps key={event.id} event={event} now={now} />
     </div>
   );
 };

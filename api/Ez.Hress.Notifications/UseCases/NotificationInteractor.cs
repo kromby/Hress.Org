@@ -209,7 +209,7 @@ public class NotificationInteractor(
     /// </summary>
     public async Task NotifyEventShownAsync(EventNotice notice, int excludedUserID)
     {
-        LogEvent(nameof(NotifyEventShownAsync), notice);
+        LogAndCheckEvent(nameof(NotifyEventShownAsync), notice);
         var saved = await notifications.SaveAsync(CreateEventNotification(notice, NotificationTypes.Event, ShownTitle(notice), DateTime.UtcNow, excludedUserID));
         await queue.EnqueueAsync(saved.ID);
     }
@@ -218,10 +218,10 @@ public class NotificationInteractor(
     /// The same as <see cref="NotifyEventShownAsync"/>, for the daily job on the day the event is first shown.
     /// Running it again for the same day sends nothing new. Returns whether a notification was queued.
     /// </summary>
-    public Task<bool> NotifyEventFirstShownAsync(EventNotice notice, DateTime day, int excludedUserID)
+    public async Task<bool> NotifyEventFirstShownAsync(EventNotice notice, DateTime day, int excludedUserID)
     {
-        LogEvent(nameof(NotifyEventFirstShownAsync), notice);
-        return SaveDailyEventAsync(CreateEventNotification(notice, NotificationTypes.Event, ShownTitle(notice), JobTime(day), excludedUserID));
+        LogAndCheckEvent(nameof(NotifyEventFirstShownAsync), notice);
+        return await SaveDailyEventAsync(CreateEventNotification(notice, NotificationTypes.Event, ShownTitle(notice), JobTime(day), excludedUserID));
     }
 
     /// <summary>
@@ -230,7 +230,7 @@ public class NotificationInteractor(
     /// </summary>
     public async Task NotifyEventChangedAsync(EventNotice notice, int changedByUserID)
     {
-        LogEvent(nameof(NotifyEventChangedAsync), notice);
+        LogAndCheckEvent(nameof(NotifyEventChangedAsync), notice);
         var title = WithLocation(ShownTitle(notice), notice);
         var saved = await notifications.SaveAsync(CreateEventNotification(notice, NotificationTypes.EventChanged, title, DateTime.UtcNow, changedByUserID));
         await queue.EnqueueAsync(saved.ID);
@@ -242,7 +242,7 @@ public class NotificationInteractor(
     /// </summary>
     public async Task<int> NotifyEventTodayAsync(EventNotice notice, DateTime day, IEnumerable<int> recipientUserIDs)
     {
-        LogEvent(nameof(NotifyEventTodayAsync), notice);
+        LogAndCheckEvent(nameof(NotifyEventTodayAsync), notice);
         var title = WithLocation($"{CollapseWhitespace(notice.Name)} er í dag{TimeSuffix(notice.Date)}", notice);
         var queued = 0;
         foreach (var userID in recipientUserIDs.Where(id => id > 0).Distinct())
@@ -254,26 +254,24 @@ public class NotificationInteractor(
         return queued;
     }
 
-    private void LogEvent(string method, EventNotice notice) =>
-        log.LogInformation("[{Class}.{Method}] Notifying about event {EventID}", nameof(NotificationInteractor), method, notice.EventID);
-
-    private static Notification CreateEventNotification(EventNotice notice, string type, string title, DateTime created, int? excludedUserID)
+    private void LogAndCheckEvent(string method, EventNotice notice)
     {
+        log.LogInformation("[{Class}.{Method}] Notifying about event {EventID}", nameof(NotificationInteractor), method, notice.EventID);
         if (notice.EventID <= 0)
         {
             throw new ArgumentException("Event ID must be positive", nameof(notice));
         }
-
-        return new Notification
-        {
-            Type = type,
-            Title = Truncate(title),
-            Link = $"/events/{notice.EventID}",
-            RecipientUserID = null,
-            ExcludedUserID = excludedUserID > 0 ? excludedUserID : null,
-            Created = created
-        };
     }
+
+    private static Notification CreateEventNotification(EventNotice notice, string type, string title, DateTime created, int? excludedUserID) => new()
+    {
+        Type = type,
+        Title = Truncate(title),
+        Link = $"/events/{notice.EventID}",
+        RecipientUserID = null,
+        ExcludedUserID = excludedUserID > 0 ? excludedUserID : null,
+        Created = created
+    };
 
     // Saved under a fixed key and time, so the same notification can't be saved twice.
     private async Task<bool> SaveDailyEventAsync(Notification notification)

@@ -435,7 +435,7 @@ public class NotificationInteractorTests
         await Assert.ThrowsAsync<ArgumentException>(() => _sut.NotifyEventShownAsync(notice, 1));
         await Assert.ThrowsAsync<ArgumentException>(() => _sut.NotifyEventFirstShownAsync(notice, notice.Date, 1));
         await Assert.ThrowsAsync<ArgumentException>(() => _sut.NotifyEventChangedAsync(notice, 1));
-        await Assert.ThrowsAsync<ArgumentException>(() => _sut.NotifyEventTodayAsync(notice, notice.Date, [1]));
+        await Assert.ThrowsAsync<ArgumentException>(() => _sut.NotifyEventTodayAsync(notice, notice.Date, []));
     }
 
     [Fact]

@@ -1,6 +1,12 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import axios from "axios";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { Link, MemoryRouter, Route, Routes } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AuthContext } from "../../context/auth";
 import Events from ".";
@@ -32,6 +38,7 @@ const renderPage = (path: string) => {
         <AuthContext.Provider
           value={{ authTokens: { token: "jwt" }, setAuthTokens }}
         >
+          <Link to="/events/8">Next event</Link>
           <Routes>
             <Route path="/events" element={<Events now={NOW} />} />
             <Route path="/events/:id" element={<SingleEvent now={NOW} />} />
@@ -42,6 +49,12 @@ const renderPage = (path: string) => {
   );
   return setAuthTokens;
 };
+
+// The event's page also asks who is coming, which has its own tests.
+const mockEvent = (event: unknown) =>
+  mockedAxios.get.mockImplementation((url: string) =>
+    Promise.resolve({ data: url.endsWith("/rsvps") ? [] : event })
+  );
 
 const rejectWith = (status: number) =>
   mockedAxios.get.mockRejectedValue(
@@ -104,7 +117,7 @@ describe("Events (/events)", () => {
 
 describe("SingleEvent (/events/:id)", () => {
   it("shows every detail with the link and the edit page", async () => {
-    mockedAxios.get.mockResolvedValue({ data: dinner });
+    mockEvent(dinner);
     renderPage("/events/7");
 
     expect(
@@ -127,19 +140,49 @@ describe("SingleEvent (/events/:id)", () => {
   });
 
   it("opens links within the site in the same tab", async () => {
-    mockedAxios.get.mockResolvedValueOnce({
-      data: { ...dinner, link: "/hardhead/250" },
-    });
+    mockEvent({ ...dinner, link: "/hardhead/250" });
     renderPage("/events/7");
     const link = await screen.findByRole("link", { name: "Opna hlekk" });
     expect(link).toHaveAttribute("href", "/hardhead/250");
     expect(link).not.toHaveAttribute("target");
   });
 
-  it("leaves out an unsafe link", async () => {
-    mockedAxios.get.mockResolvedValue({
-      data: { ...dinner, link: "//evil.example/x" },
+  it("keeps a slow answer to one event away from the next one", async () => {
+    mockedAxios.get.mockImplementation((url: string) => {
+      const id = Number(url.split("/")[5]);
+      return Promise.resolve({
+        data: url.endsWith("/rsvps")
+          ? []
+          : { ...dinner, id, name: `Nr. ${id}` },
+      });
     });
+    let finishSave: (value: unknown) => void = () => undefined;
+    mockedAxios.put.mockReturnValue(
+      new Promise((resolve) => {
+        finishSave = resolve;
+      })
+    );
+    renderPage("/events/7");
+    fireEvent.click(await screen.findByRole("button", { name: "Mæti" }));
+    await waitFor(() => expect(mockedAxios.put).toHaveBeenCalledTimes(1));
+
+    fireEvent.click(screen.getByRole("link", { name: "Next event" }));
+    await screen.findByRole("heading", { level: 2, name: "Nr. 8" });
+    await screen.findByText("Enginn hefur svarað ennþá.");
+    await act(async () => {
+      finishSave({
+        data: [{ user: { id: 1, username: "Anna" }, answer: "yes" }],
+      });
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+
+    expect(screen.getByText("Enginn hefur svarað ennþá.")).toBeInTheDocument();
+    expect(screen.queryByText("Anna")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Mæti" })).toBeEnabled();
+  });
+
+  it("leaves out an unsafe link", async () => {
+    mockEvent({ ...dinner, link: "//evil.example/x" });
     renderPage("/events/7");
     await screen.findByRole("link", { name: "Breyta" });
     expect(
