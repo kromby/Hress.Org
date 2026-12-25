@@ -1,0 +1,18 @@
+<Project>
+  <!--
+    SkiaSharp brings its native library for 16 platforms, and debug symbols of 100 MB for each Windows one.
+    Published, that is almost 500 MB, more than Azure Static Web Apps accepts. Keep only what the apps run on:
+    Static Web Apps runs the API on Windows, and the notification functions run on Linux.
+    Local builds keep all platforms. This runs before the .deps.json file is written, so that it lists only
+    files that exist.
+  -->
+  <Target Name="TrimSkiaSharpNativeAssets" AfterTargets="ResolvePackageAssets" Condition="'$(_IsPublishing)' == 'true'">
+    <ItemGroup>
+      <_SkiaSharpNativeAsset Include="@(RuntimeTargetsCopyLocalItems)" Condition="'%(Filename)' == 'libSkiaSharp'" />
+      <_SkiaSharpNativeAsset Remove="@(_SkiaSharpNativeAsset)" Condition="'%(Extension)' != '.pdb' And ('%(RuntimeIdentifier)' == 'linux-x64' Or '%(RuntimeIdentifier)' == 'win-x64' Or '%(RuntimeIdentifier)' == 'win-x86')" />
+      <RuntimeTargetsCopyLocalItems Remove="@(_SkiaSharpNativeAsset)" />
+      <!-- Where the symbols are when publishing for one platform. -->
+      <NativeCopyLocalItems Remove="@(NativeCopyLocalItems)" Condition="'%(Filename)%(Extension)' == 'libSkiaSharp.pdb'" />
+    </ItemGroup>
+  </Target>
+</Project>
