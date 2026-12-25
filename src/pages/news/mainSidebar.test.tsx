@@ -2,14 +2,15 @@ import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import MainSidebar from "./mainSidebar";
 
-jest.mock("./onthisday", () => {
-  const React = require("react");
-  return () => React.createElement("div", { "data-testid": "on-this-day" });
-});
-jest.mock("../hardhead/components/nexthardhead", () => {
-  const React = require("react");
-  return () => React.createElement("div", { "data-testid": "next-hardhead" });
-});
+// Named mock..., as jest only lets mock factories use such names.
+const mockOnThisDay = () => <div data-testid="on-this-day" />;
+const mockNextHardhead = () => <div data-testid="next-hardhead" />;
+
+jest.mock("./onthisday", () => () => mockOnThisDay());
+jest.mock(
+  "../hardhead/components/nexthardhead",
+  () => () => mockNextHardhead()
+);
 
 const mockUseEvents = jest.fn();
 jest.mock("../../hooks/useEvents", () => ({
