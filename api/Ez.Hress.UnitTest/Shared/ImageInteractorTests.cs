@@ -195,6 +195,24 @@ public class ImageInteractorTests
         AssertFourColors(result, 40, 20);
     }
 
+    [Fact]
+    public async Task GetContent_BigEndianExif_IsUpright()
+    {
+        using var result = await GetResizedAsync(TestImages.CreatePhoto(6, bigEndian: true), 40, 0);
+
+        AssertFourColors(result, 40, 20);
+    }
+
+    [Fact]
+    public async Task GetContent_MarkerWithoutLengthBeforeExif_IsUpright()
+    {
+        var photo = TestImages.CreatePhoto(6);
+
+        using var result = await GetResizedAsync([.. photo[..2], 0xFF, 0x01, .. photo[2..]], 40, 0);
+
+        AssertFourColors(result, 40, 20);
+    }
+
     [Theory]
     [InlineData(100, 0, 100, 67)] // The height follows from the width, rounded
     [InlineData(100, 100, 100, 100)]
@@ -286,6 +304,19 @@ public class ImageInteractorTests
 
         // ASSERT
         Assert.Equal(TestImages.QuantizationTable(jpeg), TestImages.QuantizationTable(result));
+        AssertSize(result, 40, 40);
+    }
+
+    [Theory]
+    [InlineData(SKJpegEncoderDownsample.Downsample444, 0x11)]
+    [InlineData(SKJpegEncoderDownsample.Downsample422, 0x21)]
+    [InlineData(SKJpegEncoderDownsample.Downsample420, 0x22)]
+    public async Task GetContent_Jpeg_KeepsTheColorDetail(SKJpegEncoderDownsample downsample, byte sampling)
+    {
+        var result = await GetContentAsync(TestImages.CreateJpeg(downsample), 40, 0);
+
+        Assert.Equal(sampling, TestImages.Sampling(result));
+        AssertSize(result, 40, 40);
     }
 
     [Fact]
@@ -300,6 +331,7 @@ public class ImageInteractorTests
 
         // ASSERT
         Assert.Equal(TestImages.QuantizationTable(jpeg75), TestImages.QuantizationTable(result));
+        AssertSize(result, 40, 40);
     }
 
     [Fact]
@@ -317,6 +349,7 @@ public class ImageInteractorTests
         // ASSERT
         using var codec = SKCodec.Create(new MemoryStream(result));
         Assert.False(codec.Info.ColorSpace.IsSrgb);
+        AssertSize(result, 20, 20);
     }
 
     [Fact]
@@ -344,6 +377,26 @@ public class ImageInteractorTests
         Assert.Same(png, await GetContentAsync(png, 10, 66000));
     }
 
+    [Fact]
+    public async Task GetContent_TooManyPixelsRequested_ReturnsTheStoredFile()
+    {
+        var png = TestImages.Create(4000, 10, SKEncodedImageFormat.Png, canvas => canvas.Clear(SKColors.Teal));
+
+        Assert.Same(png, await GetContentAsync(png, 4000, 20000));
+    }
+
+    [Fact]
+    public async Task GetContent_ExtremeProportions_StillShowsTheImage()
+    {
+        // Scaled to cover the height, the image is wider than an int can hold.
+        var png = TestImages.Create(40000, 1, SKEncodedImageFormat.Png, canvas => canvas.Clear(SKColors.Teal));
+
+        using var result = await GetResizedAsync(png, 10, 60000);
+
+        Assert.Equal((10, 60000), (result.Width, result.Height));
+        AssertColor(SKColors.Teal, result.GetPixel(5, 30000));
+    }
+
     [Theory]
     [InlineData(1, 80, 40)]
     [InlineData(3, 80, 40)]
@@ -363,12 +416,13 @@ public class ImageInteractorTests
     }
 
     [Theory]
-    [InlineData(SKEncodedImageFormat.Jpeg)]
-    [InlineData(SKEncodedImageFormat.Png)]
-    [InlineData(SKEncodedImageFormat.Webp)]
-    public async Task Save_WithExifDate_UsesTheDateTaken(SKEncodedImageFormat format)
+    [InlineData(SKEncodedImageFormat.Jpeg, false)]
+    [InlineData(SKEncodedImageFormat.Jpeg, true)]
+    [InlineData(SKEncodedImageFormat.Png, false)]
+    [InlineData(SKEncodedImageFormat.Webp, false)]
+    public async Task Save_WithExifDate_UsesTheDateTaken(SKEncodedImageFormat format, bool bigEndian)
     {
-        await SaveAsync(TestImages.CreatePhoto(1, format, "2019:07:20 14:30:15"));
+        await SaveAsync(TestImages.CreatePhoto(1, format, "2019:07:20 14:30:15", bigEndian));
 
         _infoMock.Verify(i => i.Save(It.Is<ImageEntity>(e => e.Inserted == new DateTime(2019, 7, 20, 14, 30, 15)), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<int>()));
     }
@@ -397,6 +451,14 @@ public class ImageInteractorTests
 
         await Assert.ThrowsAnyAsync<ArgumentException>(() => SaveAsync([]));
         _infoMock.Verify(i => i.Save(It.IsAny<ImageEntity>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<int>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task Save_SmallFileWithHugeImage_IsRejectedBeforeDecoding()
+    {
+        var exception = await Assert.ThrowsAsync<InvalidDataException>(() => SaveAsync(TestImages.CreatePngClaiming(20000, 20000)));
+
+        Assert.Contains("too large", exception.Message);
     }
 
     [Theory]
@@ -429,6 +491,12 @@ public class ImageInteractorTests
         Assert.NotSame(stored, content);
         Assert.Equal([0xFF, 0xD8], content[..2]); // JPEG
         return SKBitmap.Decode(content);
+    }
+
+    private static void AssertSize(byte[] content, int width, int height)
+    {
+        using var bitmap = SKBitmap.Decode(content);
+        Assert.Equal((width, height), (bitmap.Width, bitmap.Height));
     }
 
     private async Task<Mock<IImageContentDataAccess>> SaveAsync(byte[] content)

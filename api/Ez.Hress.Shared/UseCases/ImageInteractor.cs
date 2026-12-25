@@ -134,7 +134,8 @@ public class ImageInteractor
         try
         {
             // Decodes the whole image, so that one that can't be shown isn't saved.
-            int height, width;
+            int height = 0;
+            int width = 0;
             using (var decodedImage = DecodedImage.Load(entity.Content!)) // Not null, see entity.Validate()
             {
                 entity.Inserted = decodedImage.DateTaken ?? DateTime.UtcNow;

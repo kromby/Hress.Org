@@ -7,6 +7,11 @@ internal sealed class DecodedImage : IDisposable
 {
     private const int DefaultJpegQuality = 75;
 
+    // Each pixel takes 4 bytes of memory, also when the file itself is tiny. The API has about
+    // 1.5 GB, and running out of native memory stops the whole process.
+    private const long MaxPixels = 100_000_000;
+    private const long MaxResizedPixels = 50_000_000;
+
     private readonly SKBitmap _pixels;
     private readonly ImageMetadata _metadata;
 
@@ -40,8 +45,13 @@ internal sealed class DecodedImage : IDisposable
         if (codec.EncodedFormat is not (SKEncodedImageFormat.Jpeg or SKEncodedImageFormat.Png or SKEncodedImageFormat.Gif or SKEncodedImageFormat.Webp or SKEncodedImageFormat.Bmp))
             throw new InvalidDataException($"The image format {codec.EncodedFormat} is not supported.");
 
+        var stored = codec.Info;
+        using var storedColorSpace = stored.ColorSpace;
+        if ((long)stored.Width * stored.Height > MaxPixels)
+            throw new InvalidDataException($"The image is too large: {stored.Width}x{stored.Height}.");
+
         using var sRgb = SKColorSpace.CreateSrgb();
-        var info = new SKImageInfo(codec.Info.Width, codec.Info.Height, SKColorType.Rgba8888, SKAlphaType.Premul, codec.Info.ColorSpace ?? sRgb);
+        var info = new SKImageInfo(stored.Width, stored.Height, SKColorType.Rgba8888, SKAlphaType.Premul, storedColorSpace ?? sRgb);
 
         var pixels = new SKBitmap();
         try
@@ -70,8 +80,10 @@ internal sealed class DecodedImage : IDisposable
     public byte[] ResizeToJpeg(int width, int height)
     {
         if (height == 0)
-            height = (int)MathF.Max(1, MathF.Round(Height * width / (float)Width));
+            height = (int)MathF.Max(1, MathF.Round((float)Height * width / Width));
         height = Math.Max(1, height);
+        if ((long)width * height > MaxResizedPixels)
+            throw new InvalidOperationException($"The requested size is too large: {width}x{height}.");
 
         using var colorSpace = _pixels.ColorSpace;
         var info = new SKImageInfo(width, height, SKColorType.Rgba8888, SKAlphaType.Premul, colorSpace);
@@ -80,7 +92,8 @@ internal sealed class DecodedImage : IDisposable
 
         Draw(surface.Canvas, width, height);
 
-        using var pixmap = surface.PeekPixels();
+        using var pixmap = surface.PeekPixels()
+            ?? throw new InvalidOperationException($"Could not read the pixels of a {width}x{height} image.");
         // A color profile is only needed in the file when the colors aren't sRGB.
         using var output = colorSpace.IsSrgb ? pixmap.WithColorSpace(null!) : pixmap.WithColorSpace(colorSpace);
         using var jpeg = output.Encode(new SKJpegEncoderOptions(_metadata.JpegQuality ?? DefaultJpegQuality, Downsampling, SKJpegEncoderAlphaOption.Ignore))
@@ -102,14 +115,14 @@ internal sealed class DecodedImage : IDisposable
         // The scaled image covers the target exactly in one direction and is centered in the other.
         float widthScale = width / (float)Width;
         float heightScale = height / (float)Height;
-        int scaledWidth = widthScale >= heightScale ? width : (int)MathF.Ceiling(Width * heightScale);
-        int scaledHeight = heightScale >= widthScale ? height : (int)MathF.Ceiling(Height * widthScale);
+        float scaledWidth = widthScale >= heightScale ? width : MathF.Ceiling(Width * heightScale);
+        float scaledHeight = heightScale >= widthScale ? height : MathF.Ceiling(Height * widthScale);
 
         // JPEG has no transparency: without a background, transparent
         // areas (e.g. a PNG cut-out of a beer can) come out black.
         canvas.Clear(SKColors.White);
-        canvas.Translate((width - scaledWidth) / 2, (height - scaledHeight) / 2);
-        canvas.Scale(scaledWidth / (float)Width, scaledHeight / (float)Height);
+        canvas.Translate(MathF.Truncate((width - scaledWidth) / 2), MathF.Truncate((height - scaledHeight) / 2));
+        canvas.Scale(scaledWidth / Width, scaledHeight / Height);
         canvas.Concat(UprightMatrix());
 
         // Mipmaps average all the pixels when scaling down; cubic is sharper when scaling up.

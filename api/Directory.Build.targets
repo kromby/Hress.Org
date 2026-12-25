@@ -11,6 +11,8 @@
       <_SkiaSharpNativeAsset Include="@(RuntimeTargetsCopyLocalItems)" Condition="'%(Filename)' == 'libSkiaSharp'" />
       <_SkiaSharpNativeAsset Remove="@(_SkiaSharpNativeAsset)" Condition="'%(Extension)' != '.pdb' And ('%(RuntimeIdentifier)' == 'linux-x64' Or '%(RuntimeIdentifier)' == 'win-x64' Or '%(RuntimeIdentifier)' == 'win-x86')" />
       <RuntimeTargetsCopyLocalItems Remove="@(_SkiaSharpNativeAsset)" />
+      <!-- Where the symbols are when publishing for one platform. -->
+      <NativeCopyLocalItems Remove="@(NativeCopyLocalItems)" Condition="'%(Filename)%(Extension)' == 'libSkiaSharp.pdb'" />
     </ItemGroup>
   </Target>
 </Project>

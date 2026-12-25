@@ -68,12 +68,18 @@ internal static class ImageMetadataReader
                 continue;
             }
 
+            if (marker is 0x01 or (>= 0xD0 and <= 0xD8)) // Markers without a length
+            {
+                position += 2;
+                continue;
+            }
+
             // The image data starts after SOS; everything needed comes before it.
             if (marker is 0xDA or 0xD9)
                 return;
 
             int length = BinaryPrimitives.ReadUInt16BigEndian(file[(position + 2)..]);
-            if (length < 2 || position + 2 + length > file.Length)
+            if (length < 2 || length > file.Length - position - 2)
                 return;
 
             var segment = file.Slice(position + 4, length - 2);
