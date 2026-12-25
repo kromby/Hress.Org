@@ -60,7 +60,9 @@ describe("Events (/events)", () => {
     });
     renderPage("/events");
 
-    expect(await screen.findByText(/Fyrsta lína/)).toBeInTheDocument();
+    expect(await screen.findByText(/Fyrsta lína/)).toHaveClass(
+      "event-description--short"
+    );
     expect(
       screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)
     ).toEqual(["Matar- og rauðvínskvöld", "Harðhausabústaðurinn"]);
@@ -108,7 +110,9 @@ describe("SingleEvent (/events/:id)", () => {
     expect(
       await screen.findByRole("heading", { level: 2, name: dinner.name })
     ).toBeInTheDocument();
-    expect(screen.getByText(/önnur lína/)).toBeInTheDocument();
+    expect(screen.getByText(/önnur lína/)).not.toHaveClass(
+      "event-description--short"
+    );
     expect(
       screen.getByText("Laugardagur 23. janúar 2027 kl. 18:00")
     ).toBeInTheDocument();

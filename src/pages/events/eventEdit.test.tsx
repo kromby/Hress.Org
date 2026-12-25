@@ -549,7 +549,7 @@ describe("EventEdit (/events/:id/edit)", () => {
     ).toBeInTheDocument();
   });
 
-  it("doesn't go to the front page when the user has left before the save finishes", async () => {
+  it("doesn't open the event page when the user has left before the save finishes", async () => {
     let resolvePut: ((value: unknown) => void) | undefined;
     mockedAxios.put.mockReturnValue(
       new Promise((resolve) => {

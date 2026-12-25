@@ -149,6 +149,17 @@ describe("eventForm utilities", () => {
     expect(errors.daysShownBefore).toBeDefined();
   });
 
+  it("accepts texts at their max lengths", () => {
+    const errors = validateEventForm({
+      ...createEmptyEventFormValues(),
+      name: "a".repeat(42),
+      description: "b".repeat(1000),
+      location: "c".repeat(50),
+      date: new Date(2026, 10, 20),
+    });
+    expect(hasEventFormErrors(errors)).toBe(false);
+  });
+
   it("builds a SaveEventRequest with trimmed strings", () => {
     const req = buildSaveEventRequest({
       name: "  Harðhaus #250  ",
