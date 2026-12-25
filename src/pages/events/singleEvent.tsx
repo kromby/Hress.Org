@@ -61,11 +61,6 @@ const EventActions = ({ event }: { event: EventDetail }) => (
         Breyta
       </Link>
     </li>
-    <li>
-      <Link to="/events" className="button">
-        Allir viðburðir
-      </Link>
-    </li>
   </ul>
 );
 
