@@ -19,8 +19,9 @@ export const useUpdateEvent = (id: number | undefined) => {
     },
     onSuccess: (saved) => {
       // Opening the event again right away must not show it as it was before.
+      // saved.id, because id is another event's if the page has moved on during the save.
       queryClient.setQueryData(
-        eventDetailQueryKey(id, authTokens?.token || null),
+        eventDetailQueryKey(saved.id, authTokens?.token || null),
         saved
       );
       queryClient.invalidateQueries({ queryKey: ["events"] });

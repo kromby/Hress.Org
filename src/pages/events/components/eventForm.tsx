@@ -25,7 +25,8 @@ export interface EventFormProps {
   isPending: boolean;
   onSave: (request: SaveEventRequest) => Promise<unknown>;
   onSavedNavigate: () => void;
-  onUnauthorized: () => void;
+  /** Signs the user out, and sends them to login if they are still on this page. */
+  onUnauthorized: (isStillHere: boolean) => void;
 }
 
 // Dates are shown in the first format.
@@ -140,7 +141,7 @@ const EventForm = ({
       }
     } catch (error) {
       if (isUnauthorizedError(error)) {
-        onUnauthorized();
+        onUnauthorized(mounted.current);
         return;
       }
       setSaveError(getEventErrorMessage(error));

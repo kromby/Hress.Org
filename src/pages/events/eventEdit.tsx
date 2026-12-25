@@ -56,17 +56,23 @@ const EventEdit = () => {
     document.title = `${isEdit ? "Breyta viðburði" : "Skrá viðburð"} | Hress.Org`;
   }, [isEdit]);
 
-  const handleUnauthorized = useCallback(() => {
-    if (signedOut.current) {
-      return;
-    }
-    signedOut.current = true;
-    setAuthTokens?.();
-    navigate("/login", {
-      state: { from: location.pathname },
-      replace: true,
-    });
-  }, [location.pathname, navigate, setAuthTokens]);
+  const handleUnauthorized = useCallback(
+    (goToLogin = true) => {
+      if (signedOut.current) {
+        return;
+      }
+      signedOut.current = true;
+      setAuthTokens?.();
+      if (!goToLogin) {
+        return;
+      }
+      navigate("/login", {
+        state: { from: location.pathname },
+        replace: true,
+      });
+    },
+    [location.pathname, navigate, setAuthTokens]
+  );
 
   useEffect(() => {
     if (isLoggedIn && queryUnauthorized) {

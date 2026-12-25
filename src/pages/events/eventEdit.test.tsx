@@ -624,6 +624,27 @@ describe("EventEdit (/events/:id/edit)", () => {
     expect(screen.getByText("Other page")).toBeInTheDocument();
   });
 
+  it("signs out but stays put when the user has left before the save gives 401", async () => {
+    let rejectPut: ((reason: unknown) => void) | undefined;
+    mockedAxios.put.mockReturnValue(
+      new Promise((_, reject) => {
+        rejectPut = reject;
+      })
+    );
+    const { setAuthTokens } = renderEventsRoute({
+      initialPath: "/events/10/edit",
+    });
+    await screen.findByLabelText("Nafn");
+    fireEvent.click(screen.getByRole("button", { name: "Vista breytingar" }));
+    await waitFor(() => expect(mockedAxios.put).toHaveBeenCalledTimes(1));
+
+    fireEvent.click(screen.getByRole("link", { name: "Leave" }));
+    await act(async () => rejectPut?.({ response: { status: 401 } }));
+
+    expect(setAuthTokens).toHaveBeenCalledTimes(1);
+    expect(screen.getByText("Other page")).toBeInTheDocument();
+  });
+
   it("loads the new event cleanly when switching from one event to another in the list", async () => {
     renderEventsRoute({ initialPath: "/events/10/edit" });
 
