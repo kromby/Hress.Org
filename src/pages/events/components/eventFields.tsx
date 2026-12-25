@@ -79,7 +79,7 @@ const TextFields = ({
     <Field id="event-description" label="Lýsing" error={errors.description}>
       <textarea
         id="event-description"
-        rows={3}
+        rows={6}
         maxLength={EVENT_DESCRIPTION_MAX_LENGTH}
         value={values.description}
         onChange={(e) => updateField("description", e.target.value)}

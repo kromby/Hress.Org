@@ -133,7 +133,7 @@ describe("eventForm utilities", () => {
 
     const invalidValues = {
       name: "a".repeat(43),
-      description: "b".repeat(101),
+      description: "b".repeat(1001),
       location: "c".repeat(51),
       link: "",
       date: new Date(1999, 11, 31),
@@ -142,7 +142,7 @@ describe("eventForm utilities", () => {
     };
     const errors = validateEventForm(invalidValues);
     expect(errors.name).toContain("42");
-    expect(errors.description).toContain("100");
+    expect(errors.description).toContain("1000");
     expect(errors.location).toContain("50");
     expect(errors.date).toContain("2000");
     expect(errors.time).toBeDefined();

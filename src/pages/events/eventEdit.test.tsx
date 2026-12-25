@@ -13,6 +13,7 @@ import {
   Route,
   Routes,
   useLocation,
+  useParams,
 } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AuthContext } from "../../context/auth";
@@ -41,6 +42,8 @@ const LoginProbe = () => {
   const from = (location.state as { from?: string } | null)?.from ?? "";
   return <p data-testid="login-page">Login from: {from}</p>;
 };
+
+const EventProbe = () => <p>Event page {useParams().id}</p>;
 
 const renderEventsRoute = ({
   initialPath = "/events/new",
@@ -72,7 +75,7 @@ const renderEventsRoute = ({
           <Link to="/other">Leave</Link>
           <Routes>
             <Route path="/other" element={<p>Other page</p>} />
-            <Route path="/" element={<p>Front page</p>} />
+            <Route path="/events/:id" element={<EventProbe />} />
             <Route path="/events/new" element={<EventEdit />} />
             <Route path="/events/:id/edit" element={<EventEdit />} />
             <Route path="/login" element={<LoginProbe />} />
@@ -179,7 +182,7 @@ describe("EventEdit (/events/new)", () => {
       )
     );
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ["events"] });
-    expect(await screen.findByText("Front page")).toBeInTheDocument();
+    expect(await screen.findByText("Event page 10")).toBeInTheDocument();
   });
 
   it("saves all fields including wall-clock time", async () => {
@@ -231,7 +234,7 @@ describe("EventEdit (/events/new)", () => {
         { headers: { "X-Custom-Authorization": "token jwt-token" } }
       )
     );
-    expect(await screen.findByText("Front page")).toBeInTheDocument();
+    expect(await screen.findByText("Event page 11")).toBeInTheDocument();
   });
 
   it("keeps typed values and shows the server error when saving fails", async () => {
@@ -252,7 +255,7 @@ describe("EventEdit (/events/new)", () => {
     expect(
       await screen.findByText("Ekki tókst að vista viðburð: Ógildur hlekkur.")
     ).toBeInTheDocument();
-    expect(screen.queryByText("Front page")).not.toBeInTheDocument();
+    expect(screen.queryByText(/^Event page/)).not.toBeInTheDocument();
     expect(screen.getByLabelText("Nafn")).toHaveValue("Hittingur");
     expect(screen.getByLabelText("Hlekkur")).toHaveValue("ftp://bad");
     expect(screen.getByLabelText("Dagsetning")).toHaveValue("20.11.2026");
@@ -275,7 +278,7 @@ describe("EventEdit (/events/new)", () => {
     );
     expect(setAuthTokens).toHaveBeenCalledTimes(1);
     expect(setAuthTokens).toHaveBeenCalledWith();
-    expect(screen.queryByText("Front page")).not.toBeInTheDocument();
+    expect(screen.queryByText(/^Event page/)).not.toBeInTheDocument();
   });
 
   it("guards against fast double submission", async () => {
@@ -303,7 +306,7 @@ describe("EventEdit (/events/new)", () => {
 
     await waitFor(() => expect(mockedAxios.post).toHaveBeenCalledTimes(1));
     resolvePost?.({ data: { id: 99, name: "Tvísmellur" } });
-    expect(await screen.findByText("Front page")).toBeInTheDocument();
+    expect(await screen.findByText("Event page 99")).toBeInTheDocument();
     expect(mockedAxios.post).toHaveBeenCalledTimes(1);
   });
 
@@ -459,7 +462,7 @@ describe("EventEdit (/events/:id/edit)", () => {
       )
     );
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ["events"] });
-    expect(await screen.findByText("Front page")).toBeInTheDocument();
+    expect(await screen.findByText("Event page 10")).toBeInTheDocument();
   });
 
   it("clamps old events whose shownFrom is outside 1-90 days and leaves midnight time empty", async () => {
@@ -490,7 +493,7 @@ describe("EventEdit (/events/:id/edit)", () => {
     fireEvent.change(dateInput, { target: { value: "5.12.2026" } });
     fireEvent.click(screen.getByRole("button", { name: "Vista breytingar" }));
 
-    expect(await screen.findByText("Front page")).toBeInTheDocument();
+    expect(await screen.findByText("Event page 10")).toBeInTheDocument();
     expect(mockedAxios.put.mock.calls[0][1]).toMatchObject({
       date: "2026-12-05T20:00:00",
     });
