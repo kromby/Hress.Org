@@ -23,14 +23,15 @@ public class EventSqlDataAccess : IEventDataAccess
 
     // TOP 1 because an event can have more than one row of a type, and must still only appear once.
     // The oldest row wins, as on the old web.
+    // Rows in sch_Text can be marked as deleted. Those are neither shown nor changed.
     private const string EventTables = @"
                         FROM	sch_Event ev
                         CROSS APPLY (SELECT TOP 1 d.[Date] FROM sch_Date d WHERE d.EventId = ev.Id AND d.TypeId = @SCH_DATE AND d.[Date] IS NOT NULL ORDER BY d.Id) eventDate
                         OUTER APPLY (SELECT TOP 1 d.[Date] FROM sch_Date d WHERE d.EventId = ev.Id AND d.TypeId = @SCH_DISPL ORDER BY d.Id) shownFrom
-                        OUTER APPLY (SELECT TOP 1 t.TextValue FROM sch_Text t WHERE t.EventId = ev.Id AND t.TypeId = @TXT_BODY ORDER BY t.Id) name
-                        OUTER APPLY (SELECT TOP 1 t.TextValue FROM sch_Text t WHERE t.EventId = ev.Id AND t.TypeId = @TXT_DSCPRT ORDER BY t.Id) descr
-                        OUTER APPLY (SELECT TOP 1 t.TextValue FROM sch_Text t WHERE t.EventId = ev.Id AND t.TypeId = @TXT_LOCATION ORDER BY t.Id) loc
-                        OUTER APPLY (SELECT TOP 1 t.TextValue FROM sch_Text t WHERE t.EventId = ev.Id AND t.TypeId = @TXT_FILMURL ORDER BY t.Id) link
+                        OUTER APPLY (SELECT TOP 1 t.TextValue FROM sch_Text t WHERE t.EventId = ev.Id AND t.TypeId = @TXT_BODY AND t.Deleted IS NULL ORDER BY t.Id) name
+                        OUTER APPLY (SELECT TOP 1 t.TextValue FROM sch_Text t WHERE t.EventId = ev.Id AND t.TypeId = @TXT_DSCPRT AND t.Deleted IS NULL ORDER BY t.Id) descr
+                        OUTER APPLY (SELECT TOP 1 t.TextValue FROM sch_Text t WHERE t.EventId = ev.Id AND t.TypeId = @TXT_LOCATION AND t.Deleted IS NULL ORDER BY t.Id) loc
+                        OUTER APPLY (SELECT TOP 1 t.TextValue FROM sch_Text t WHERE t.EventId = ev.Id AND t.TypeId = @TXT_FILMURL AND t.Deleted IS NULL ORDER BY t.Id) link
                         WHERE	ev.TypeId = @SCH_COMING";
 
     private const string EventColumns = @"ev.Id, ev.IsPublic, eventDate.[Date] 'EventDate', name.TextValue 'Name', descr.TextValue 'Description', loc.TextValue 'Location', link.TextValue 'Link'";
@@ -56,15 +57,15 @@ public class EventSqlDataAccess : IEventDataAccess
 
     // Reads use the oldest row of a type, so that one is updated and any duplicates are deleted.
     // Statements that would change nothing are skipped, as triggers fire on them too.
-    private const string SaveTextSql = @"DECLARE @oldest int = (SELECT MIN(Id) FROM sch_Text WHERE EventId = @EventId AND TypeId = @TypeId);
+    private const string SaveTextSql = @"DECLARE @oldest int = (SELECT MIN(Id) FROM sch_Text WHERE EventId = @EventId AND TypeId = @TypeId AND Deleted IS NULL);
                         IF @oldest IS NULL
                         BEGIN
                         " + InsertTextSql + @"
                         END
                         ELSE
                         BEGIN
-                            IF EXISTS (SELECT 1 FROM sch_Text WHERE EventId = @EventId AND TypeId = @TypeId AND Id <> @oldest)
-                                DELETE FROM sch_Text WHERE EventId = @EventId AND TypeId = @TypeId AND Id <> @oldest;
+                            IF EXISTS (SELECT 1 FROM sch_Text WHERE EventId = @EventId AND TypeId = @TypeId AND Deleted IS NULL AND Id <> @oldest)
+                                DELETE FROM sch_Text WHERE EventId = @EventId AND TypeId = @TypeId AND Deleted IS NULL AND Id <> @oldest;
                             UPDATE sch_Text SET TextValue = @Value, Updated = @Saved, UpdatedBy = @SavedBy WHERE Id = @oldest;
                         END";
 
@@ -80,7 +81,7 @@ public class EventSqlDataAccess : IEventDataAccess
                             UPDATE sch_Date SET [Date] = @Value, Updated = @Saved, UpdatedBy = @SavedBy WHERE Id = @oldest;
                         END";
 
-    private const string DeleteTextSql = "DELETE FROM sch_Text WHERE EventId = @EventId AND TypeId = @TypeId";
+    private const string DeleteTextSql = "DELETE FROM sch_Text WHERE EventId = @EventId AND TypeId = @TypeId AND Deleted IS NULL";
 
     private readonly string _connectionString;
     private readonly ILogger<EventSqlDataAccess> _log;

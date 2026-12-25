@@ -11,6 +11,8 @@ public class EventInteractor
     private const int MaxNameLength = 42;
     private const int MaxDescriptionLength = 100;
     private const int MaxLocationLength = 50;
+    // The size of sch_Text.TextValue.
+    private const int MaxLinkLength = 1000;
     private const int MinDaysShownBefore = 1;
     private const int MaxDaysShownBefore = 90;
     private const int DefaultDaysShownBefore = 6;
@@ -98,7 +100,7 @@ public class EventInteractor
             Name = GetText(input.Name, MaxNameLength, "Nafn") ?? throw new ArgumentException("Nafn vantar."),
             Description = GetText(input.Description, MaxDescriptionLength, "Lýsing"),
             Location = GetText(input.Location, MaxLocationLength, "Staðsetning"),
-            Link = EventLink.Normalize(input.Link),
+            Link = GetText(EventLink.Normalize(input.Link), MaxLinkLength, "Hlekkur"),
             Date = date,
             ShownFrom = GetShownFrom(date, input.DaysShownBefore ?? DefaultDaysShownBefore),
             IsPublic = input.IsPublic ?? true,

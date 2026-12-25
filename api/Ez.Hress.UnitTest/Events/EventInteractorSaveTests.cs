@@ -338,4 +338,26 @@ public class EventInteractorSaveTests
 
         _dataAccess.VerifyNoOtherCalls();
     }
+
+    // The column holds 1000 characters, counted after https:// is added.
+    [Theory]
+    [InlineData(1000, true)]
+    [InlineData(1001, false)]
+    public async Task Create_LinkMustFitTheColumn(int storedLength, bool isValid)
+    {
+        const string start = "example.com/";
+        var input = ValidInput();
+        input.Link = start + new string('a', storedLength - "https://".Length - start.Length);
+
+        if (isValid)
+        {
+            var created = await _interactor.CreateEventAsync(input, 1);
+            Assert.Equal(storedLength, created.Link!.Length);
+        }
+        else
+        {
+            var exception = await Assert.ThrowsAsync<ArgumentException>(() => _interactor.CreateEventAsync(input, 1));
+            Assert.Equal("Hlekkur má að hámarki vera 1000 stafir.", exception.Message);
+        }
+    }
 }
