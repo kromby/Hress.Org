@@ -6,7 +6,7 @@ import { useAuth } from '../../context/auth';
 import axios from "axios";
 import { disablePush } from '../notifications/push';
 import { logoutUrl } from '../../utils/authService';
-import { redirect } from '../../utils/redirect';
+import { holdLogins, redirect } from '../../utils/redirect';
 
 /**
  * Hook that alerts clicks outside of the passed ref
@@ -92,6 +92,7 @@ const Menu = ({ visible, onClick }) => {
     const logout = async () => {
         if (loggingOut.current) return;
         loggingOut.current = true;
+        holdLogins();
         // Turn push off while the token is still valid, but never block sign-out on it.
         let timer = null;
         const timeout = new Promise((resolve) => { timer = setTimeout(resolve, 3000); });

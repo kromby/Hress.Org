@@ -139,7 +139,7 @@ const Profile = () => {
                   </select>
                 </div>
               )}              
-              <a href={changePasswordUrl()}>
+              <a href={changePasswordUrl()} target="_top">
                 <h3>Breyta lykilorði</h3>
               </a>
               <Link

@@ -3,8 +3,12 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import axios from "axios";
 import { Link, MemoryRouter, Route, Routes } from "react-router-dom";
 import { AuthContext } from "../../context/auth";
-import { completeLogin, createLoginUrl } from "../../utils/authService";
-import { redirect } from "../../utils/redirect";
+import {
+  completeLogin,
+  createLoginUrl,
+  localPath,
+} from "../../utils/authService";
+import { redirectToLogin } from "../../utils/redirect";
 import LoginPage from "./login";
 import LoginCallback from "./loginCallback";
 
@@ -46,6 +50,7 @@ describe("login", () => {
     jest.spyOn(console, "error").mockImplementation(() => undefined);
     get.mockResolvedValue({ data: { balance: 0 } });
     complete.mockResolvedValue({ token: "jwt", returnPath: "/album" });
+    (localPath as jest.Mock).mockReturnValue("/");
     (createLoginUrl as jest.Mock).mockResolvedValue("https://auth.test/start");
   });
   afterEach(() => jest.restoreAllMocks());
@@ -53,7 +58,7 @@ describe("login", () => {
   it("goes to the auth service from /login, once", async () => {
     renderAt("/login", { from: "/album" });
     await waitFor(() =>
-      expect(redirect).toHaveBeenCalledWith("https://auth.test/start")
+      expect(redirectToLogin).toHaveBeenCalledWith("https://auth.test/start")
     );
     expect(createLoginUrl).toHaveBeenCalledTimes(1);
     expect(createLoginUrl).toHaveBeenCalledWith("/album");
@@ -65,7 +70,7 @@ describe("login", () => {
     expect(
       await screen.findByText(/Innskráning tókst ekki/)
     ).toBeInTheDocument();
-    expect(redirect).not.toHaveBeenCalled();
+    expect(redirectToLogin).not.toHaveBeenCalled();
   });
 
   it("does not start a login when already logged in", async () => {

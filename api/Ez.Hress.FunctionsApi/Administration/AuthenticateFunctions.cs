@@ -13,7 +13,6 @@ public class AuthenticateFunctions
 {
     private readonly AuthenticationInteractor _authenticationInteractor;
     private readonly ILogger<AuthenticateFunctions> _log;
-    private readonly string _class = nameof(AuthenticateFunctions);
 
     public AuthenticateFunctions(AuthenticationInteractor authenticationInteractor, ILogger<AuthenticateFunctions> log)
     {
@@ -22,7 +21,7 @@ public class AuthenticateFunctions
     }
 
     [Function("authenticateMagic")]
-    public async Task<IActionResult> RunMagic([HttpTrigger(AuthorizationLevel.Function, "post", Route = "authenticate/magic")] HttpRequest req)
+    public async Task<IActionResult> RunMagicAsync([HttpTrigger(AuthorizationLevel.Function, "post", Route = "authenticate/magic")] HttpRequest req)
     {
         var stopwatch = new Stopwatch();
         stopwatch.Start();
