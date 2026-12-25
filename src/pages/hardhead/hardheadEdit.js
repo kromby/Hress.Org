@@ -9,7 +9,7 @@ import MovieEdit from './components/movieEdit';
 import GuestsEdit from './components/guestsEdit';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useUsers, UserRole } from '../../hooks/useUsers';
-import { toWallClockString } from './utils/wallClock';
+import { toWallClockString } from '../../utils/wallClock';
 import { toValidDate } from '../../utils/validDate';
 
 const HardheadEdit = () => {
@@ -34,7 +34,7 @@ const HardheadEdit = () => {
 
 		const getHardhead = async () => {
 			try {
-				const url = config.get('apiPath') + '/api/hardhead/' + params.hardheadID;
+				const url = `${config.get('apiPath')}/api/hardhead/${params.hardheadID}`;
 				const response = await axios.get(url)
 				const date = toValidDate(response.data?.date);
 				setHardhead(response.data);
@@ -64,7 +64,7 @@ const HardheadEdit = () => {
 		}
 		setButtonEnabled(false);
 		try {
-			const url = config.get('apiPath') + '/api/hardhead/' + params.hardheadID;
+			const url = `${config.get('apiPath')}/api/hardhead/${params.hardheadID}`;
 			await axios.put(url, {
 				ID: params.hardheadID,
 				Number: hardhead.number,
@@ -74,7 +74,7 @@ const HardheadEdit = () => {
 				Location: nightLocation,
 				NextHostID: nextHostID
 			}, {
-				headers: { 'X-Custom-Authorization': 'token ' + authTokens.token },
+				headers: { 'X-Custom-Authorization': `token ${authTokens.token}` },
 			});
 			setData({ saved: true, error: data.error, isLoaded: data.isLoaded, visible: data.visible, minDate: data.minDate, maxDate: data.maxDate });
 			
@@ -97,7 +97,7 @@ const HardheadEdit = () => {
 					key={hardhead.id}
 					id={hardhead.id}
 					title={hardhead.name}
-					description={hardhead.guestCount + " gestir"}
+					description={`${hardhead.guestCount} gestir`}
 					date={hardhead.date}
 					dateFormatted={hardhead.dateString}
 					author={hardhead.host}

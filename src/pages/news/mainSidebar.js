@@ -1,5 +1,6 @@
 import { Intro } from '../../components';
 import NextHardhead from '../hardhead/components/nexthardhead';
+import UpcomingEvents from '../events/components/upcomingEvents';
 import './mainSidebar.css';
 import OnThisDay from './onthisday';
 
@@ -12,6 +13,7 @@ const MainSidebar = () => {
 			<section>
 				<div className="mini-posts">
 					{/* <!-- Mini Post --> */}
+					<UpcomingEvents />
 					<OnThisDay />
                     <NextHardhead />	
 				</div>
