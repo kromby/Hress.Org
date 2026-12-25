@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import axios from "axios";
 import { MemoryRouter } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -26,12 +26,10 @@ const renderUpcoming = ({
   queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   }),
-  renderEventAction,
 }: {
   token?: string;
   now?: Date;
   queryClient?: QueryClient;
-  renderEventAction?: (event: EventItem) => React.ReactNode;
 } = {}) =>
   render(
     <QueryClientProvider client={queryClient}>
@@ -42,11 +40,26 @@ const renderUpcoming = ({
             setAuthTokens: jest.fn(),
           }}
         >
-          <UpcomingEvents now={now} renderEventAction={renderEventAction} />
+          <UpcomingEvents now={now} />
         </AuthContext.Provider>
       </MemoryRouter>
     </QueryClientProvider>
   );
+
+// Renders and waits until the request has finished and its outcome is on the page.
+const renderSettled = async (status: "success" | "error") => {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  const { container } = renderUpcoming({ queryClient });
+  await waitFor(() =>
+    expect(queryClient.getQueryCache().getAll()[0].state.status).toBe(status)
+  );
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+  return container;
+};
 
 describe("eventDisplay utilities", () => {
   it("parses wall-clock strings without timezone shifting", () => {
@@ -149,6 +162,8 @@ describe("eventDisplay utilities", () => {
 
     expect(classifyEventLink("//evil.com/path")).toBeNull();
     expect(classifyEventLink("/\\evil.com/path")).toBeNull();
+    expect(classifyEventLink("/\t/evil.com/path")).toBeNull();
+    expect(classifyEventLink("/\n/evil.com/path")).toBeNull();
     expect(classifyEventLink("javascript:alert(1)")).toBeNull();
     expect(classifyEventLink("data:text/html,<b>x</b>")).toBeNull();
     expect(classifyEventLink("mailto:test@example.com")).toBeNull();
@@ -321,18 +336,16 @@ describe("UpcomingEvents", () => {
   it("shows nothing when there are no events", async () => {
     mockedAxios.get.mockResolvedValue({ data: [] });
 
-    const { container } = renderUpcoming();
+    const container = await renderSettled("success");
 
-    await waitFor(() => expect(mockedAxios.get).toHaveBeenCalledTimes(1));
     expect(container).toBeEmptyDOMElement();
   });
 
   it("shows nothing when the request fails", async () => {
     mockedAxios.get.mockRejectedValue(new Error("Network error"));
 
-    const { container } = renderUpcoming();
+    const container = await renderSettled("error");
 
-    await waitFor(() => expect(mockedAxios.get).toHaveBeenCalledTimes(1));
     expect(container).toBeEmptyDOMElement();
   });
 

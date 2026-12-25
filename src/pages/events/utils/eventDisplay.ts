@@ -136,11 +136,15 @@ export const formatEventTime = (
   return `${pad(parsed.hour)}:${pad(parsed.minute)}`;
 };
 
+// Browsers drop tabs and line breaks from links, so "/<tab>/host" would lead to another site.
+const hasControlCharacter = (value: string) =>
+  Array.from(value).some((character) => character < " ");
+
 export const classifyEventLink = (
   rawLink?: string | null
 ): EventLink | null => {
   const link = rawLink?.trim();
-  if (!link) {
+  if (!link || hasControlCharacter(link)) {
     return null;
   }
   if (/^\/(?![/\\])/.test(link)) {
