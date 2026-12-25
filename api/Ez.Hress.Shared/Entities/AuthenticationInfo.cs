@@ -2,18 +2,25 @@
 
 public class AuthenticationInfo
 {
-    public AuthenticationInfo(string key, string issuer, string audience, string salt)
+    public AuthenticationInfo(string key, string issuer, string audience, string salt, string? authServiceKey = null)
     {
         Key = key;
         Issuer = issuer;
         Audience = audience;
         Salt = salt;
+        AuthServiceKey = authServiceKey;
     }
 
     public string Key { get; set; }
     public string Issuer { get; set; }
     public string Audience { get; set; }
     public string Salt { get; set; }
+
+    /// <summary>
+    /// Signing key of the auth service (Hress.Auth). Its tokens are accepted alongside our own while both logins are in use.
+    /// When missing, only our own tokens are accepted.
+    /// </summary>
+    public string? AuthServiceKey { get; set; }
 
     public void Validate()
     {

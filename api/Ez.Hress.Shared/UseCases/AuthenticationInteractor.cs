@@ -167,7 +167,10 @@ public class AuthenticationInteractor
     private string DecryptToken(string token)
     {
         _log.LogInformation($"[{nameof(AuthenticationInteractor)}] Starting DecryptToken(..)");
-        var securityKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_authenticationInfo.Key));
+        var securityKeys = new List<SecurityKey> { new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_authenticationInfo.Key)) };
+        if (!string.IsNullOrWhiteSpace(_authenticationInfo.AuthServiceKey))
+            securityKeys.Add(new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_authenticationInfo.AuthServiceKey)));
+
         var handler = new JwtSecurityTokenHandler();
 
         try
@@ -175,7 +178,7 @@ public class AuthenticationInteractor
             var validations = new TokenValidationParameters
             {
                 ValidateIssuerSigningKey = true,
-                IssuerSigningKey = securityKey,
+                IssuerSigningKeys = securityKeys,
                 ValidateIssuer = true,
                 ValidIssuer = _authenticationInfo.Issuer,
                 ValidateAudience = true,

@@ -45,6 +45,7 @@ string key = config["Ez.Hress.Shared.Authentication.Key"];
 string issuer = config["Ez.Hress.Shared.Authentication.Issuer"];
 string audience = config["Ez.Hress.Shared.Authentication.Audience"];
 string salt = config["Ez.Hress.Shared.Authentication.Salt"];
+string? authServiceKey = config["Ez.Hress.Shared.Authentication.AuthServiceKey"];
 
 IConfigurationDataAccess configurationDataAccess = new ConfigurationSqlAccess(dbConnectionInfo);
 config = new ConfigurationBuilder()
@@ -106,7 +107,7 @@ void ConfigureServices(IServiceCollection services, IConfigurationRoot config)
         sp.GetServices<TableClient>().ToList());
 
     // Authentication
-    services.AddSingleton(new AuthenticationInfo(key, issuer, audience, salt));
+    services.AddSingleton(new AuthenticationInfo(key, issuer, audience, salt, authServiceKey));
     services.AddSingleton<IAuthenticationDataAccess, AuthenticationSqlAccess>();
     services.AddSingleton<AuthenticationInteractor>();
 
