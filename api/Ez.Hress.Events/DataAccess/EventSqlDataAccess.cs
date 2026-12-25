@@ -25,7 +25,7 @@ public class EventSqlDataAccess : IEventDataAccess
     // The oldest row wins, as on the old web.
     private const string EventTables = @"
                         FROM	sch_Event ev
-                        CROSS APPLY (SELECT TOP 1 d.[Date] FROM sch_Date d WHERE d.EventId = ev.Id AND d.TypeId = @SCH_DATE ORDER BY d.Id) eventDate
+                        CROSS APPLY (SELECT TOP 1 d.[Date] FROM sch_Date d WHERE d.EventId = ev.Id AND d.TypeId = @SCH_DATE AND d.[Date] IS NOT NULL ORDER BY d.Id) eventDate
                         OUTER APPLY (SELECT TOP 1 d.[Date] FROM sch_Date d WHERE d.EventId = ev.Id AND d.TypeId = @SCH_DISPL ORDER BY d.Id) shownFrom
                         OUTER APPLY (SELECT TOP 1 t.TextValue FROM sch_Text t WHERE t.EventId = ev.Id AND t.TypeId = @TXT_BODY ORDER BY t.Id) name
                         OUTER APPLY (SELECT TOP 1 t.TextValue FROM sch_Text t WHERE t.EventId = ev.Id AND t.TypeId = @TXT_DSCPRT ORDER BY t.Id) descr
@@ -269,7 +269,7 @@ public class EventSqlDataAccess : IEventDataAccess
     private static async Task<Dictionary<string, int>> GetTypeIds(SqlConnection connection, SqlTransaction? transaction = null)
     {
         var parameterNames = Shortcodes.Select((_, index) => $"@code{index}");
-        var sql = $"SELECT Id, Shortcode FROM gen_Type WHERE Shortcode IN ({string.Join(", ", parameterNames)})";
+        var sql = $"SELECT Id, Shortcode FROM gen_Type WHERE Shortcode IN ({string.Join(", ", parameterNames)}) AND Deleted IS NULL";
 
         using var command = new SqlCommand(sql, connection, transaction);
         for (var index = 0; index < Shortcodes.Length; index++)

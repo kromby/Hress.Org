@@ -20,14 +20,15 @@ internal class AuthenticationUtil
 
         var authorizationHeader = headers[AUTHORIZATION_HEADER_NAME].ToString().Split(" ");
         
-        log.LogInformation($"[GetAuthenticatedUserID] authorizationHeader[0]: '{authorizationHeader[0]}'");
-
         if (authorizationHeader.Length < 2)
         {
             log.LogInformation("[GetAuthenticatedUserID] Token value is missing.");
             userID = -1;
             return false;
         }
+
+        // Logged after the check above: without a scheme, the first part would be the token itself.
+        log.LogInformation($"[GetAuthenticatedUserID] authorizationHeader[0]: '{authorizationHeader[0]}'");
 
         var authInfo = authenticationInteractor.GetUserIdFromToken(authorizationHeader[0], authorizationHeader[1]);
         userID = authInfo.Item2;
