@@ -4,16 +4,18 @@ using Microsoft.Extensions.Logging;
 
 namespace Ez.Hress.Events.UseCases;
 
-/// <summary>The daily notifications about events: reminders of today's, and news of those first shown today.</summary>
+/// <summary>The daily notifications about events: reminders of today's to those who are coming, and news of those first shown today.</summary>
 public class EventReminderInteractor
 {
     private readonly IEventDataAccess _eventDataAccess;
+    private readonly IEventRsvpDataAccess _rsvpDataAccess;
     private readonly NotificationInteractor _notificationInteractor;
     private readonly ILogger<EventReminderInteractor> _log;
 
-    public EventReminderInteractor(IEventDataAccess eventDataAccess, NotificationInteractor notificationInteractor, ILogger<EventReminderInteractor> log)
+    public EventReminderInteractor(IEventDataAccess eventDataAccess, IEventRsvpDataAccess rsvpDataAccess, NotificationInteractor notificationInteractor, ILogger<EventReminderInteractor> log)
     {
         _eventDataAccess = eventDataAccess;
+        _rsvpDataAccess = rsvpDataAccess;
         _notificationInteractor = notificationInteractor;
         _log = log;
     }
@@ -32,7 +34,7 @@ public class EventReminderInteractor
             // What was saved after the job's time was announced by the API then. This matters when the job runs late.
             if (IsToday(entity, day) && entity.Inserted < jobTime)
             {
-                queued += await _notificationInteractor.NotifyEventTodayAsync(entity.ToNotice(), day) ? 1 : 0;
+                queued += await _notificationInteractor.NotifyEventTodayAsync(entity.ToNotice(), day, await GetComingUserIds(entity.ID));
             }
             else if (IsFirstShown(entity, day) && (entity.ShownFromSaved ?? entity.Inserted) < jobTime)
             {
@@ -41,6 +43,10 @@ public class EventReminderInteractor
         }
         return queued;
     }
+
+    // Those who can't come, or haven't answered, aren't reminded.
+    private async Task<IEnumerable<int>> GetComingUserIds(int eventId) =>
+        (await _rsvpDataAccess.GetRsvps(eventId)).Where(r => r.Answer is RsvpAnswers.Yes or RsvpAnswers.Maybe).Select(r => r.User.ID);
 
     private static bool IsToday(Event entity, DateTime day) => entity.Date.Date == day;
 

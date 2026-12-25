@@ -5,6 +5,7 @@ import { useEvent } from "../../hooks/useEvent";
 import { useSignOutOnUnauthorized } from "../../hooks/useSignOutOnUnauthorized";
 import { EventDetail } from "../../types/event";
 import EventMeta from "./components/eventMeta";
+import EventRsvps from "./components/eventRsvps";
 import { classifyEventLink, formatEventFullDate } from "./utils/eventDisplay";
 import { getEventErrorMessage, parseEventId } from "./utils/eventForm";
 import "./events.css";
@@ -109,6 +110,7 @@ const SingleEvent = ({ now }: { now?: Date }) => {
         body={<EventBody event={event} />}
         actions={<EventActions event={event} />}
       />
+      <EventRsvps event={event} now={now} />
     </div>
   );
 };

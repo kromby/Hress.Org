@@ -237,14 +237,21 @@ public class NotificationInteractor(
     }
 
     /// <summary>
-    /// Reminds everyone that an event is today, e.g. "Þorrablót er í dag kl. 19:00 · Bláskógar 3".
-    /// Running it again for the same day sends nothing new. Returns whether a notification was queued.
+    /// Reminds each recipient that an event is today, e.g. "Þorrablót er í dag kl. 19:00 · Bláskógar 3".
+    /// Running it again for the same day sends nothing new. Returns how many notifications were queued.
     /// </summary>
-    public Task<bool> NotifyEventTodayAsync(EventNotice notice, DateTime day)
+    public async Task<int> NotifyEventTodayAsync(EventNotice notice, DateTime day, IEnumerable<int> recipientUserIDs)
     {
         LogEvent(nameof(NotifyEventTodayAsync), notice);
         var title = WithLocation($"{CollapseWhitespace(notice.Name)} er í dag{TimeSuffix(notice.Date)}", notice);
-        return SaveDailyEventAsync(CreateEventNotification(notice, NotificationTypes.EventToday, title, JobTime(day), null));
+        var queued = 0;
+        foreach (var userID in recipientUserIDs.Where(id => id > 0).Distinct())
+        {
+            var notification = CreateEventNotification(notice, NotificationTypes.EventToday, title, JobTime(day), null);
+            notification.RecipientUserID = userID;
+            queued += await SaveDailyEventAsync(notification) ? 1 : 0;
+        }
+        return queued;
     }
 
     private void LogEvent(string method, EventNotice notice) =>

@@ -2,6 +2,7 @@ using Ez.Hress.Events.Entities;
 using Ez.Hress.Events.UseCases;
 using Ez.Hress.Notifications.Entities;
 using Ez.Hress.Notifications.UseCases;
+using Ez.Hress.Shared.Entities;
 using Microsoft.Extensions.Logging;
 using Moq;
 
@@ -13,6 +14,7 @@ public class EventReminderInteractorTests
     private static readonly DateTime JobTime = new(2026, 11, 20, 9, 0, 0, DateTimeKind.Utc);
 
     private readonly Mock<IEventDataAccess> _events = new();
+    private readonly Mock<IEventRsvpDataAccess> _rsvps = new();
     private readonly Mock<IPushQueue> _queue = new();
     private readonly List<Notification> _sent = [];
     private readonly EventReminderInteractor _sut;
@@ -29,9 +31,14 @@ public class EventReminderInteractorTests
             n.ID = $"id-{n.Key}";
             return n;
         });
-        _sut = new EventReminderInteractor(_events.Object, EventNotificationMocks.CreateInteractor(notifications.Object, _queue.Object),
+        _sut = new EventReminderInteractor(_events.Object, _rsvps.Object, EventNotificationMocks.CreateInteractor(notifications.Object, _queue.Object),
             Mock.Of<ILogger<EventReminderInteractor>>());
+        SetAnswers((8, RsvpAnswers.Yes));
     }
+
+    private void SetAnswers(params (int UserId, string Answer)[] answers) =>
+        _rsvps.Setup(r => r.GetRsvps(It.IsAny<int>())).ReturnsAsync(
+            answers.Select(a => new EventRsvp { User = new UserBasicEntity { ID = a.UserId }, Answer = a.Answer }).ToList());
 
     private void SetEvents(params Event[] events) => _events.Setup(e => e.GetEventsToNotify(Now.Date)).ReturnsAsync(events);
 
@@ -44,7 +51,7 @@ public class EventReminderInteractorTests
     [Theory]
     [InlineData("Bláskógar 3", 19, "Þorrablót er í dag kl. 19:00 · Bláskógar 3")]
     [InlineData(null, 0, "Þorrablót er í dag")]
-    public async Task EventToday_RemindsEveryone(string? location, int hour, string expectedTitle)
+    public async Task EventToday_RemindsThoseComing(string? location, int hour, string expectedTitle)
     {
         SetEvents(Today(location: location, hour: hour));
 
@@ -54,13 +61,32 @@ public class EventReminderInteractorTests
         Assert.Equal(NotificationTypes.EventToday, sent.Type);
         Assert.Equal(expectedTitle, sent.Title);
         Assert.Equal("/events/1", sent.Link);
-        Assert.Null(sent.RecipientUserID);
-        Assert.Null(sent.ExcludedUserID);
+        Assert.Equal(8, sent.RecipientUserID);
         Assert.Equal(JobTime, sent.Created);
         Assert.Equal(DateTimeKind.Utc, sent.Created.Kind);
         // Part of the table's row key, where / isn't allowed.
         Assert.Equal("event-today-1", sent.Key);
         _queue.Verify(q => q.EnqueueAsync("id-event-today-1"), Times.Once);
+    }
+
+    [Fact]
+    public async Task EventToday_RemindsYesAndMaybe_ButNotNo()
+    {
+        SetAnswers((8, RsvpAnswers.Yes), (9, RsvpAnswers.No), (10, RsvpAnswers.Maybe));
+        SetEvents(Today());
+
+        Assert.Equal(2, await _sut.NotifyAsync(Now));
+
+        Assert.Equal(new int?[] { 8, 10 }, _sent.Select(n => n.RecipientUserID));
+    }
+
+    [Fact]
+    public async Task EventToday_NobodyAnswered_RemindsNobody()
+    {
+        SetAnswers();
+        SetEvents(Today());
+
+        Assert.Equal(0, await _sut.NotifyAsync(Now));
     }
 
     [Fact]

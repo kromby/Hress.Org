@@ -37,3 +37,16 @@ Content-Type: application/json
   "date": "2026-12-29T19:30:00",
   "daysShownBefore": 10
 }
+
+### Who is coming to an event
+GET {{host}}/api/events/1/rsvps
+X-Custom-Authorization: token {{apiToken}}
+
+### Answer an event: yes, maybe or no
+PUT {{host}}/api/events/1/rsvp
+X-Custom-Authorization: token {{apiToken}}
+Content-Type: application/json
+
+{
+  "answer": "yes"
+}
