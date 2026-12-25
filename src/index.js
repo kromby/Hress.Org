@@ -35,6 +35,7 @@ function setConfig() {
   config.set(
     {
       apiPath: process.env.REACT_APP_API_PATH ?? window.location.hostname,
+      authPath: process.env.REACT_APP_AUTH_PATH ?? "https://auth.hress.org",
       imagePath: process.env.REACT_APP_IMAGE_PATH,
       omdb: process.env.REACT_APP_OMDB,
     },

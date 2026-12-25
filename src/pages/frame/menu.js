@@ -5,6 +5,8 @@ import config from 'react-global-configuration';
 import { useAuth } from '../../context/auth';
 import axios from "axios";
 import { disablePush } from '../notifications/push';
+import { logoutUrl } from '../../utils/authService';
+import { redirect } from '../../utils/redirect';
 
 /**
  * Hook that alerts clicks outside of the passed ref
@@ -98,6 +100,11 @@ const Menu = ({ visible, onClick }) => {
         clearTimeout(timer);
         setAuthTokens();
         loggingOut.current = false;
+        if (authTokens.viaAuthService) {
+            // Otherwise the next login would go straight in without asking for a password.
+            redirect(logoutUrl());
+            return;
+        }
         navigate("/");
     }
 

@@ -13,6 +13,7 @@ import Rules from "./hardhead/rules";
 import Statistics from "./hardhead/statistics";
 import Login from "./frame/login";
 import Magic from "./frame/magic";
+import LoginCallback from "./frame/loginCallback";
 import Menu from "./frame/menu";
 import HardheadEdit from "./hardhead/hardheadEdit";
 import Election from "./hardhead/awards/election";
@@ -238,6 +239,7 @@ function App() {
               <Route path="login">
                 <Route path="" element={<Login />} />
                 <Route path="magic" element={<Magic />} />
+                <Route path="callback" element={<LoginCallback />} />
               </Route>
               <Route path="chat" element={<LegacyFrame />} />
               <Route path="comic" element={<LegacyFrame />} />

@@ -3,8 +3,9 @@ import axios from "axios";
 import config from "react-global-configuration";
 
 import { useAuth } from "../../context/auth";
-import { Navigate, useLocation } from "react-router-dom";
+import { Navigate, useLocation, useSearchParams } from "react-router-dom";
 import { Post } from "../../components";
+import StartLogin from "./startLogin";
 
 function Login() {
   const [isError, setIsError] = useState(false);
@@ -100,4 +101,16 @@ function Login() {
   );
 }
 
-export default Login;
+// While the new login is being tested, only /login?new=1 uses it.
+function LoginPage() {
+  const { authTokens } = useAuth();
+  const [query] = useSearchParams();
+
+  return authTokens === undefined && query.get("new") === "1" ? (
+    <StartLogin />
+  ) : (
+    <Login />
+  );
+}
+
+export default LoginPage;
