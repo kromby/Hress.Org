@@ -14,4 +14,8 @@ public interface IEventDataAccess
     /// <summary>Gets a single event, whatever its date, including who created it and its shown-from date.</summary>
     /// <returns>The event, or null when no upcoming-event row has this id.</returns>
     Task<Event?> GetEvent(int id);
+
+    /// <summary>Saves a new event with its texts and dates. Either everything is saved or nothing.</summary>
+    /// <returns>The id of the new event.</returns>
+    Task<int> CreateEvent(Event entity);
 }

@@ -35,6 +35,19 @@ public class EventSqlDataAccess : IEventDataAccess
 
     private const string EventColumns = @"ev.Id, ev.IsPublic, eventDate.[Date] 'EventDate', name.TextValue 'Name', descr.TextValue 'Description', loc.TextValue 'Location', link.TextValue 'Link'";
 
+    // The old tables can have triggers, and then OUTPUT only works with INTO.
+    private const string InsertEventSql = @"DECLARE @inserted TABLE (Id int);
+                        INSERT INTO sch_Event (TypeId, IsPublic, Inserted, InsertedBy)
+                        OUTPUT INSERTED.Id INTO @inserted
+                        VALUES (@TypeId, @IsPublic, @Saved, @SavedBy);
+                        SELECT Id FROM @inserted;";
+
+    private const string InsertTextSql = @"INSERT INTO sch_Text (EventId, TypeId, TextValue, Inserted, InsertedBy)
+                        VALUES (@EventId, @TypeId, @Value, @Saved, @SavedBy);";
+
+    private const string InsertDateSql = @"INSERT INTO sch_Date (EventId, TypeId, [Date], Inserted, InsertedBy)
+                        VALUES (@EventId, @TypeId, @Value, @Saved, @SavedBy);";
+
     private readonly string _connectionString;
     private readonly ILogger<EventSqlDataAccess> _log;
 
@@ -100,6 +113,71 @@ public class EventSqlDataAccess : IEventDataAccess
         entity.InsertedBy = SqlHelper.GetInt(reader, "InsertedBy");
         entity.ShownFrom = SqlHelper.GetDateTimeNullable(reader, "ShownFrom");
         return entity;
+    }
+
+    public async Task<int> CreateEvent(Event entity)
+    {
+        _log.LogInformation("[{Class}.{Method}] userId: {UserId}", nameof(EventSqlDataAccess), nameof(CreateEvent), entity.InsertedBy);
+
+        using var connection = new SqlConnection(_connectionString);
+        await connection.OpenAsync();
+        // Rolled back on dispose unless it was committed.
+        using var transaction = connection.BeginTransaction();
+        var typeIds = await GetTypeIds(connection, transaction);
+
+        entity.ID = await InsertEvent(connection, transaction, typeIds[EventType], entity);
+
+        foreach (var (type, text) in GetTexts(entity))
+        {
+            if (text != null)
+                await ExecuteValueSql(InsertTextSql, connection, transaction, entity.ID, typeIds[type], text, entity.Inserted, entity.InsertedBy);
+        }
+
+        foreach (var (type, date) in GetDates(entity))
+        {
+            await ExecuteValueSql(InsertDateSql, connection, transaction, entity.ID, typeIds[type], date, entity.Inserted, entity.InsertedBy);
+        }
+
+        await transaction.CommitAsync();
+        _log.LogInformation("[{Class}.{Method}] Created event '{Id}'", nameof(EventSqlDataAccess), nameof(CreateEvent), entity.ID);
+        return entity.ID;
+    }
+
+    private static async Task<int> InsertEvent(SqlConnection connection, SqlTransaction transaction, int typeId, Event entity)
+    {
+        using var command = new SqlCommand(InsertEventSql, connection, transaction);
+        command.Parameters.AddWithValue("@TypeId", typeId);
+        command.Parameters.AddWithValue("@IsPublic", entity.IsPublic);
+        command.Parameters.AddWithValue("@Saved", entity.Inserted);
+        command.Parameters.AddWithValue("@SavedBy", entity.InsertedBy);
+
+        return await command.ExecuteScalarAsync() is int id ? id : throw new InvalidOperationException("Failed to get the inserted event ID");
+    }
+
+    private static (string Type, string? Text)[] GetTexts(Event entity) =>
+    [
+        (NameType, entity.Name),
+        (DescriptionType, entity.Description),
+        (LocationType, entity.Location),
+        (LinkType, entity.Link),
+    ];
+
+    private static (string Type, DateTime Date)[] GetDates(Event entity) =>
+    [
+        (DateType, entity.Date),
+        (ShownFromType, entity.ShownFrom ?? throw new ArgumentException("ShownFrom is required", nameof(entity))),
+    ];
+
+    // Runs a statement for one text or date row of an event.
+    private static async Task ExecuteValueSql(string sql, SqlConnection connection, SqlTransaction transaction, int eventId, int typeId, object value, DateTime saved, int savedBy)
+    {
+        using var command = new SqlCommand(sql, connection, transaction);
+        command.Parameters.AddWithValue("@EventId", eventId);
+        command.Parameters.AddWithValue("@TypeId", typeId);
+        command.Parameters.AddWithValue("@Value", value);
+        command.Parameters.AddWithValue("@Saved", saved);
+        command.Parameters.AddWithValue("@SavedBy", savedBy);
+        await command.ExecuteNonQueryAsync();
     }
 
     // Each type id is passed as a parameter named after its shortcode.

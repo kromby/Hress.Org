@@ -8,3 +8,18 @@ X-Custom-Authorization: token {{apiToken}}
 ### Get event by id
 GET {{host}}/api/events/1
 X-Custom-Authorization: token {{apiToken}}
+
+### Create an event
+POST {{host}}/api/events
+X-Custom-Authorization: token {{apiToken}}
+Content-Type: application/json
+
+{
+  "name": "Jólahlaðborð",
+  "description": "Matur og drykkur",
+  "location": "Perlan",
+  "link": "https://www.perlan.is/",
+  "date": "2026-12-28T20:00:00",
+  "daysShownBefore": 6,
+  "isPublic": true
+}

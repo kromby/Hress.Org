@@ -1,14 +1,20 @@
+using Ez.Hress.Events.Entities;
 using Ez.Hress.Events.UseCases;
 using Ez.Hress.Shared.UseCases;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Azure.Functions.Worker;
 using Microsoft.Extensions.Logging;
+using System.Text.Json;
 
 namespace Ez.Hress.FunctionsApi.Events;
 
 public class EventFunctions
 {
+    private const string InvalidBody = "Beiðnin er ekki gild.";
+
+    private static readonly JsonSerializerOptions RequestJsonOptions = new() { PropertyNameCaseInsensitive = true };
+
     private readonly AuthenticationInteractor _authenticationInteractor;
     private readonly EventInteractor _eventInteractor;
     private readonly ILogger<EventFunctions> _log;
@@ -62,6 +68,48 @@ public class EventFunctions
         {
             _log.LogError(ex, "[{Class}.{Method}] Unhandled error", nameof(EventFunctions), nameof(RunEventByIdAsync));
             throw;
+        }
+    }
+
+    [Function("eventsPost")]
+    public async Task<IActionResult> RunEventCreateAsync(
+        [HttpTrigger(AuthorizationLevel.Function, "post", Route = "events")] HttpRequest req)
+    {
+        _log.LogInformation("[{Class}.{Method}] C# HTTP trigger function processed a request.", nameof(EventFunctions), nameof(RunEventCreateAsync));
+
+        if (!AuthenticationUtil.GetAuthenticatedUserID(_authenticationInteractor, req.Headers, _log, out var userId))
+            return new UnauthorizedResult();
+
+        try
+        {
+            var created = await _eventInteractor.CreateEventAsync(await ReadInputAsync(req), userId);
+            return new CreatedResult($"/api/events/{created.ID}", created);
+        }
+        catch (ArgumentException aex)
+        {
+            _log.LogWarning("[{Class}.{Method}] Validation failed: {Message}", nameof(EventFunctions), nameof(RunEventCreateAsync), aex.Message);
+            return new BadRequestObjectResult(aex.Message);
+        }
+        catch (Exception ex)
+        {
+            _log.LogError(ex, "[{Class}.{Method}] Unhandled error", nameof(EventFunctions), nameof(RunEventCreateAsync));
+            throw;
+        }
+    }
+
+    /// <exception cref="ArgumentException">The body is empty or isn't valid JSON.</exception>
+    private static async Task<EventInput> ReadInputAsync(HttpRequest req)
+    {
+        using var reader = new StreamReader(req.Body);
+        var body = await reader.ReadToEndAsync();
+
+        try
+        {
+            return JsonSerializer.Deserialize<EventInput>(body, RequestJsonOptions) ?? throw new ArgumentException(InvalidBody);
+        }
+        catch (JsonException ex)
+        {
+            throw new ArgumentException(InvalidBody, ex);
         }
     }
 }

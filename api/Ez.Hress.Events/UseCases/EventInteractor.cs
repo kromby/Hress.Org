@@ -1,5 +1,6 @@
 using Ez.Hress.Events.Entities;
 using Microsoft.Extensions.Logging;
+using System.Globalization;
 
 namespace Ez.Hress.Events.UseCases;
 
@@ -7,6 +8,16 @@ public class EventInteractor
 {
     private const int MaxShownEvents = 20;
     private const int MaxEventsWithNotShown = 50;
+    private const int MaxNameLength = 42;
+    private const int MaxDescriptionLength = 100;
+    private const int MaxLocationLength = 50;
+    private const int MinDaysShownBefore = 1;
+    private const int MaxDaysShownBefore = 90;
+    private const int DefaultDaysShownBefore = 6;
+    private const int MinYear = 2000;
+
+    // None of these accept a zone or an offset.
+    private static readonly string[] DateFormats = ["yyyy-MM-dd'T'HH:mm:ss", "yyyy-MM-dd'T'HH:mm", "yyyy-MM-dd"];
 
     private readonly IEventDataAccess _eventDataAccess;
     private readonly ILogger<EventInteractor> _log;
@@ -45,5 +56,69 @@ public class EventInteractor
 
         var entity = await _eventDataAccess.GetEvent(id);
         return entity != null && (entity.IsPublic || isAuthenticated) ? entity : null;
+    }
+
+    /// <summary>Creates an event.</summary>
+    /// <returns>The event as it was saved.</returns>
+    /// <exception cref="ArgumentException">The input is invalid. The message can be shown to the user.</exception>
+    public async Task<Event> CreateEventAsync(EventInput input, int userId)
+    {
+        _log.LogInformation("[{Class}.{Method}] userId: {UserId}", nameof(EventInteractor), nameof(CreateEventAsync), userId);
+
+        var entity = ToEvent(input);
+        entity.Inserted = _timeProvider.GetUtcNow().UtcDateTime;
+        entity.InsertedBy = userId;
+
+        return await GetSavedEvent(await _eventDataAccess.CreateEvent(entity));
+    }
+
+    private async Task<Event> GetSavedEvent(int id) =>
+        await _eventDataAccess.GetEvent(id) ?? throw new InvalidOperationException($"Event '{id}' was saved but can't be read");
+
+    private static Event ToEvent(EventInput input)
+    {
+        var date = ParseDate(input.Date);
+        return new Event
+        {
+            Name = GetText(input.Name, MaxNameLength, "Nafn") ?? throw new ArgumentException("Nafn vantar."),
+            Description = GetText(input.Description, MaxDescriptionLength, "Lýsing"),
+            Location = GetText(input.Location, MaxLocationLength, "Staðsetning"),
+            Link = EventLink.Normalize(input.Link),
+            Date = date,
+            ShownFrom = GetShownFrom(date, input.DaysShownBefore ?? DefaultDaysShownBefore),
+            IsPublic = input.IsPublic ?? true,
+        };
+    }
+
+    private static string? GetText(string? input, int maxLength, string label)
+    {
+        var text = input?.Trim();
+        if (string.IsNullOrEmpty(text))
+            return null;
+
+        return text.Length <= maxLength ? text : throw new ArgumentException($"{label} má ekki vera lengri en {maxLength} stafir.");
+    }
+
+    private static DateTime ParseDate(string? input)
+    {
+        if (string.IsNullOrWhiteSpace(input))
+            throw new ArgumentException("Dagsetningu vantar.");
+
+        if (!DateTime.TryParseExact(input.Trim(), DateFormats, CultureInfo.InvariantCulture, DateTimeStyles.None, out var date))
+            throw new ArgumentException("Dagsetning er ekki gild.");
+
+        // The last day there is has no next day, so date arithmetic on it fails.
+        if (date.Year < MinYear || date.Date == DateTime.MaxValue.Date)
+            throw new ArgumentException("Dagsetning er utan leyfilegra marka.");
+
+        return date;
+    }
+
+    private static DateTime GetShownFrom(DateTime date, int daysShownBefore)
+    {
+        if (daysShownBefore is < MinDaysShownBefore or > MaxDaysShownBefore)
+            throw new ArgumentException($"Fjöldi daga sem viðburður birtist fyrirfram þarf að vera á bilinu {MinDaysShownBefore} til {MaxDaysShownBefore}.");
+
+        return date.Date.AddDays(-daysShownBefore);
     }
 }
