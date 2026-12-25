@@ -23,6 +23,8 @@ public class EventInteractorSaveTests
 
         var timeProvider = new Mock<TimeProvider>();
         timeProvider.Setup(t => t.GetUtcNow()).Returns(Now);
+        // A machine that isn't on Icelandic time, so saving its local time would fail the tests.
+        timeProvider.Setup(t => t.LocalTimeZone).Returns(TimeZoneInfo.CreateCustomTimeZone("Test", TimeSpan.FromHours(5), "Test", "Test"));
         _interactor = new EventInteractor(_dataAccess.Object, Mock.Of<ILogger<EventInteractor>>(), timeProvider.Object);
     }
 

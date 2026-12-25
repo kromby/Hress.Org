@@ -111,7 +111,7 @@ public class EventInteractor
         if (string.IsNullOrEmpty(text))
             return null;
 
-        return text.Length <= maxLength ? text : throw new ArgumentException($"{label} má ekki vera lengri en {maxLength} stafir.");
+        return text.Length <= maxLength ? text : throw new ArgumentException($"{label} má að hámarki vera {maxLength} stafir.");
     }
 
     private static DateTime ParseDate(string? input)

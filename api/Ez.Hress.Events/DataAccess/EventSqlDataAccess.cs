@@ -55,17 +55,30 @@ public class EventSqlDataAccess : IEventDataAccess
                         SELECT @@ROWCOUNT;";
 
     // Reads use the oldest row of a type, so that one is updated and any duplicates are deleted.
+    // Statements that would change nothing are skipped, as triggers fire on them too.
     private const string SaveTextSql = @"DECLARE @oldest int = (SELECT MIN(Id) FROM sch_Text WHERE EventId = @EventId AND TypeId = @TypeId);
-                        DELETE FROM sch_Text WHERE EventId = @EventId AND TypeId = @TypeId AND Id <> @oldest;
-                        UPDATE sch_Text SET TextValue = @Value, Updated = @Saved, UpdatedBy = @SavedBy WHERE Id = @oldest;
                         IF @oldest IS NULL
-                        " + InsertTextSql;
+                        BEGIN
+                        " + InsertTextSql + @"
+                        END
+                        ELSE
+                        BEGIN
+                            IF EXISTS (SELECT 1 FROM sch_Text WHERE EventId = @EventId AND TypeId = @TypeId AND Id <> @oldest)
+                                DELETE FROM sch_Text WHERE EventId = @EventId AND TypeId = @TypeId AND Id <> @oldest;
+                            UPDATE sch_Text SET TextValue = @Value, Updated = @Saved, UpdatedBy = @SavedBy WHERE Id = @oldest;
+                        END";
 
     private const string SaveDateSql = @"DECLARE @oldest int = (SELECT MIN(Id) FROM sch_Date WHERE EventId = @EventId AND TypeId = @TypeId);
-                        DELETE FROM sch_Date WHERE EventId = @EventId AND TypeId = @TypeId AND Id <> @oldest;
-                        UPDATE sch_Date SET [Date] = @Value, Updated = @Saved, UpdatedBy = @SavedBy WHERE Id = @oldest;
                         IF @oldest IS NULL
-                        " + InsertDateSql;
+                        BEGIN
+                        " + InsertDateSql + @"
+                        END
+                        ELSE
+                        BEGIN
+                            IF EXISTS (SELECT 1 FROM sch_Date WHERE EventId = @EventId AND TypeId = @TypeId AND Id <> @oldest)
+                                DELETE FROM sch_Date WHERE EventId = @EventId AND TypeId = @TypeId AND Id <> @oldest;
+                            UPDATE sch_Date SET [Date] = @Value, Updated = @Saved, UpdatedBy = @SavedBy WHERE Id = @oldest;
+                        END";
 
     private const string DeleteTextSql = "DELETE FROM sch_Text WHERE EventId = @EventId AND TypeId = @TypeId";
 
@@ -177,8 +190,8 @@ public class EventSqlDataAccess : IEventDataAccess
 
     public async Task<bool> UpdateEvent(Event entity)
     {
-        var updated = entity.Updated ?? throw new ArgumentException("Updated is required", nameof(entity));
-        var updatedBy = entity.UpdatedBy ?? throw new ArgumentException("UpdatedBy is required", nameof(entity));
+        var updated = entity.Updated ?? throw new InvalidOperationException("Updated is required");
+        var updatedBy = entity.UpdatedBy ?? throw new InvalidOperationException("UpdatedBy is required");
 
         _log.LogInformation("[{Class}.{Method}] id: {Id}, userId: {UserId}", nameof(EventSqlDataAccess), nameof(UpdateEvent), entity.ID, updatedBy);
 
@@ -241,7 +254,7 @@ public class EventSqlDataAccess : IEventDataAccess
     private static (string Type, DateTime Date)[] GetDates(Event entity) =>
     [
         (DateType, entity.Date),
-        (ShownFromType, entity.ShownFrom ?? throw new ArgumentException("ShownFrom is required", nameof(entity))),
+        (ShownFromType, entity.ShownFrom ?? throw new InvalidOperationException("ShownFrom is required")),
     ];
 
     // Runs a statement for one text or date row of an event.
