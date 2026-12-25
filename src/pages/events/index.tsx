@@ -44,7 +44,9 @@ const Events = ({ now }: { now?: Date }) => {
           meta={<EventMeta event={event} now={now} />}
           body={
             event.description ? (
-              <p className="event-description">{event.description}</p>
+              <p className="event-description event-description--short">
+                {event.description}
+              </p>
             ) : null
           }
         />

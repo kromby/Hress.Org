@@ -4,7 +4,7 @@ import { toWallClockString } from "../../../utils/wallClock";
 import { parseWallClockDate } from "./eventDisplay";
 
 export const EVENT_NAME_MAX_LENGTH = 42;
-export const EVENT_DESCRIPTION_MAX_LENGTH = 100;
+export const EVENT_DESCRIPTION_MAX_LENGTH = 1000;
 export const EVENT_LOCATION_MAX_LENGTH = 50;
 export const MIN_DAYS_SHOWN_BEFORE = 1;
 export const MAX_DAYS_SHOWN_BEFORE = 90;

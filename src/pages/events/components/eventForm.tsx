@@ -1,5 +1,5 @@
 import { FormEvent, useEffect, useRef, useState } from "react";
-import { SaveEventRequest } from "../../../types/event";
+import { EventDetail, SaveEventRequest } from "../../../types/event";
 import {
   buildSaveEventRequest,
   createEmptyEventFormValues,
@@ -16,8 +16,8 @@ export interface EventFormProps {
   mode: "create" | "edit";
   initialValues?: EventFormValues;
   isPending: boolean;
-  onSave: (request: SaveEventRequest) => Promise<unknown>;
-  onSavedNavigate: () => void;
+  onSave: (request: SaveEventRequest) => Promise<EventDetail>;
+  onSavedNavigate: (saved: EventDetail) => void;
   /** Signs the user out, and sends them to login if they are still on this page. */
   onUnauthorized: (isStillHere: boolean) => void;
 }
@@ -118,9 +118,9 @@ const EventForm = ({
 
     submitting.current = true;
     try {
-      await onSave(buildSaveEventRequest(values));
+      const saved = await onSave(buildSaveEventRequest(values));
       if (mounted.current) {
-        onSavedNavigate();
+        onSavedNavigate(saved);
       }
     } catch (error) {
       if (isUnauthorizedError(error)) {
