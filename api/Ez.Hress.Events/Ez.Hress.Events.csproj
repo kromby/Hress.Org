@@ -8,6 +8,7 @@
     <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.15" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="..\Ez.Hress.Chat\Ez.Hress.Chat.csproj" />
     <ProjectReference Include="..\Ez.Hress.Notifications\Ez.Hress.Notifications.csproj" />
     <ProjectReference Include="..\Ez.Hress.Shared\Ez.Hress.Shared.csproj" />
   </ItemGroup>

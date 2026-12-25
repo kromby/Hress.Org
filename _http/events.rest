@@ -50,3 +50,29 @@ Content-Type: application/json
 {
   "answer": "yes"
 }
+
+### The chat about an event
+GET {{host}}/api/events/1/messages
+X-Custom-Authorization: token {{apiToken}}
+
+### Write in the chat. imageID is optional, and with it the text can be empty
+POST {{host}}/api/events/1/messages
+X-Custom-Authorization: token {{apiToken}}
+Content-Type: application/json
+
+{
+  "text": "Hver kemur með snakkið?"
+}
+
+### Change your own message
+PUT {{host}}/api/events/1/messages/2
+X-Custom-Authorization: token {{apiToken}}
+Content-Type: application/json
+
+{
+  "text": "Hver kemur með snakk og gos?"
+}
+
+### Delete your own message
+DELETE {{host}}/api/events/1/messages/2
+X-Custom-Authorization: token {{apiToken}}
