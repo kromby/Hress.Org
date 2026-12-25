@@ -148,7 +148,7 @@ describe("EventChat", () => {
     // Only the first list arrives, so what is shown next comes from the changes.
     mockedAxios.get
       .mockResolvedValueOnce({ data: [theirs, mine] })
-      .mockReturnValue(new Promise(() => {}));
+      .mockReturnValue(new Promise(() => undefined));
     renderChat();
 
     fireEvent.click(await screen.findByRole("button", { name: "Breyta" }));
@@ -184,21 +184,21 @@ describe("EventChat", () => {
   });
 
   it("doesn't let a list from before the message hide it", async () => {
-    let answer: (response: unknown) => void = () => {};
+    let answer: (response: unknown) => void = () => undefined;
     mockedAxios.get
       .mockReturnValueOnce(
         new Promise((resolve) => {
           answer = resolve;
         })
       )
-      .mockReturnValue(new Promise(() => {}));
+      .mockReturnValue(new Promise(() => undefined));
     mockedAxios.post.mockResolvedValue({ data: mine });
     renderChat();
 
     fireEvent.change(textbox(), { target: { value: "Ég" } });
     fireEvent.click(screen.getByRole("button", { name: "Senda" }));
     expect(await screen.findByText("Ég")).toBeInTheDocument();
-    await act(async () => answer({ data: [] }));
+    await act(() => Promise.resolve(answer({ data: [] })));
 
     expect(screen.getByText("Ég")).toBeInTheDocument();
   });

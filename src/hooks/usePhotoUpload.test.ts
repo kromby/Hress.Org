@@ -22,7 +22,7 @@ describe("usePhotoUpload", () => {
   });
 
   it("forgets a photo that is removed while it's uploading", async () => {
-    let finish: (imageID: number) => void = () => {};
+    let finish: (imageID: number) => void = () => undefined;
     const upload = jest
       .fn()
       .mockReturnValueOnce(

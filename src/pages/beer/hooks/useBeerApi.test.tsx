@@ -291,7 +291,7 @@ describe("beer catalog hooks", () => {
   describe("useBeerChat", () => {
     // The chat is refetched after each change. An answer would clear isInvalidated.
     beforeEach(() => {
-      (axios.get as jest.Mock).mockReturnValue(new Promise(() => {}));
+      (axios.get as jest.Mock).mockReturnValue(new Promise(() => undefined));
     });
 
     it("postMessage posts the message and invalidates messages, latestMessage and seasonBeers", async () => {
