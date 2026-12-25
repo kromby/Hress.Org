@@ -4,3 +4,7 @@ GET {{host}}/api/events
 ### Get upcoming events, also those not shown yet
 GET {{host}}/api/events?includeNotShown=true
 X-Custom-Authorization: token {{apiToken}}
+
+### Get event by id
+GET {{host}}/api/events/1
+X-Custom-Authorization: token {{apiToken}}

@@ -10,4 +10,8 @@ public interface IEventDataAccess
     /// <param name="includePrivate">Also return events that aren't public.</param>
     /// <param name="top">The most events to return.</param>
     Task<IList<Event>> GetUpcomingEvents(DateTime today, bool includeNotShown, bool includePrivate, int top);
+
+    /// <summary>Gets a single event, whatever its date, including who created it and its shown-from date.</summary>
+    /// <returns>The event, or null when no upcoming-event row has this id.</returns>
+    Task<Event?> GetEvent(int id);
 }

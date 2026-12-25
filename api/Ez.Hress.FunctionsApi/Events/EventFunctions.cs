@@ -43,4 +43,25 @@ public class EventFunctions
             throw;
         }
     }
+
+    [Function("eventsById")]
+    public async Task<IActionResult> RunEventByIdAsync(
+        [HttpTrigger(AuthorizationLevel.Function, "get", Route = "events/{id:int}")] HttpRequest req, int id)
+    {
+        _log.LogInformation("[{Class}.{Method}] C# HTTP trigger function processed a request.", nameof(EventFunctions), nameof(RunEventByIdAsync));
+
+        var isAuthenticated = AuthenticationUtil.GetAuthenticatedUserID(_authenticationInteractor, req.Headers, _log, out _);
+
+        try
+        {
+            // A private event is also a 404 when logged out, so the response doesn't reveal that it exists.
+            var entity = await _eventInteractor.GetEventAsync(id, isAuthenticated);
+            return entity == null ? new NotFoundResult() : new OkObjectResult(entity);
+        }
+        catch (Exception ex)
+        {
+            _log.LogError(ex, "[{Class}.{Method}] Unhandled error", nameof(EventFunctions), nameof(RunEventByIdAsync));
+            throw;
+        }
+    }
 }

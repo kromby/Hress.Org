@@ -51,4 +51,34 @@ public class EventInteractorTests
 
         _dataAccess.VerifyNoOtherCalls();
     }
+
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    [InlineData(false, true)]
+    public async Task GetEvent_VisibleToCaller_ReturnsEvent(bool isPublic, bool isAuthenticated)
+    {
+        var entity = new Event { ID = 7, IsPublic = isPublic };
+        _dataAccess.Setup(d => d.GetEvent(7)).ReturnsAsync(entity);
+
+        Assert.Same(entity, await CreateInteractor().GetEventAsync(7, isAuthenticated));
+    }
+
+    [Fact]
+    public async Task GetEvent_PrivateWhenLoggedOut_ReturnsNull()
+    {
+        _dataAccess.Setup(d => d.GetEvent(7)).ReturnsAsync(new Event { ID = 7, IsPublic = false });
+
+        Assert.Null(await CreateInteractor().GetEventAsync(7, false));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task GetEvent_Unknown_ReturnsNull(bool isAuthenticated)
+    {
+        _dataAccess.Setup(d => d.GetEvent(7)).ReturnsAsync((Event?)null);
+
+        Assert.Null(await CreateInteractor().GetEventAsync(7, isAuthenticated));
+    }
 }

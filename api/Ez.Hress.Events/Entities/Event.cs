@@ -18,6 +18,9 @@ public class Event : EntityBase<int>
     /// <summary>Start time as "20:00". Null when no time is set.</summary>
     public string? StartTimeString => Date is { Hour: 0, Minute: 0 } ? null : Date.ToString("HH:mm", CultureInfo.InvariantCulture);
 
+    /// <summary>The day the event is first listed. Only set when a single event is read.</summary>
+    public DateTime? ShownFrom { get; set; }
+
     /// <summary>Whether logged-out visitors can see the event.</summary>
     public bool IsPublic { get; set; }
 }

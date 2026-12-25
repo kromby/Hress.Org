@@ -35,4 +35,15 @@ public class EventInteractor
         var top = includeNotShown ? MaxEventsWithNotShown : MaxShownEvents;
         return await _eventDataAccess.GetUpcomingEvents(Today, includeNotShown, isAuthenticated, top);
     }
+
+    /// <summary>Gets a single event, whatever its date.</summary>
+    /// <returns>The event, or null when it doesn't exist or is private and the caller is logged out.</returns>
+    public async Task<Event?> GetEventAsync(int id, bool isAuthenticated)
+    {
+        _log.LogInformation("[{Class}.{Method}] id: {Id}, isAuthenticated: {IsAuthenticated}",
+            nameof(EventInteractor), nameof(GetEventAsync), id, isAuthenticated);
+
+        var entity = await _eventDataAccess.GetEvent(id);
+        return entity != null && (entity.IsPublic || isAuthenticated) ? entity : null;
+    }
 }

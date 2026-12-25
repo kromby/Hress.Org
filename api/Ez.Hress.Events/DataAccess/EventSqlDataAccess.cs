@@ -77,6 +77,31 @@ public class EventSqlDataAccess : IEventDataAccess
         return list;
     }
 
+    public async Task<Event?> GetEvent(int id)
+    {
+        const string sql = "SELECT " + EventColumns + ", ev.InsertedBy, shownFrom.[Date] 'ShownFrom'" + EventTables + @"
+                            AND	ev.Id = @id";
+
+        _log.LogInformation("[{Class}.{Method}] id: {Id}", nameof(EventSqlDataAccess), nameof(GetEvent), id);
+
+        using var connection = new SqlConnection(_connectionString);
+        await connection.OpenAsync();
+        var typeIds = await GetTypeIds(connection);
+
+        using var command = new SqlCommand(sql, connection);
+        AddTypeParameters(command, typeIds);
+        command.Parameters.AddWithValue("@id", id);
+
+        using var reader = await command.ExecuteReaderAsync();
+        if (!await reader.ReadAsync())
+            return null;
+
+        var entity = ParseEvent(reader);
+        entity.InsertedBy = SqlHelper.GetInt(reader, "InsertedBy");
+        entity.ShownFrom = SqlHelper.GetDateTimeNullable(reader, "ShownFrom");
+        return entity;
+    }
+
     // Each type id is passed as a parameter named after its shortcode.
     private static void AddTypeParameters(SqlCommand command, Dictionary<string, int> typeIds)
     {
