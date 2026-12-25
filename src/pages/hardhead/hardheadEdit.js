@@ -9,7 +9,7 @@ import MovieEdit from './components/movieEdit';
 import GuestsEdit from './components/guestsEdit';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useUsers, UserRole } from '../../hooks/useUsers';
-import { toWallClockString } from './utils/wallClock';
+import { toWallClockString } from '../../utils/wallClock';
 import { toValidDate } from '../../utils/validDate';
 
 const HardheadEdit = () => {

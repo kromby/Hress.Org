@@ -13,3 +13,13 @@ export interface EventDetail extends EventItem {
   shownFrom?: string;
   insertedBy?: number;
 }
+
+export interface SaveEventRequest {
+  name: string;
+  description: string;
+  location: string;
+  link: string;
+  date: string;
+  daysShownBefore: number;
+  isPublic: boolean;
+}

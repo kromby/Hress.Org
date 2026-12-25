@@ -31,6 +31,7 @@ import SingleNews from "./news/singleNews";
 import HistoryNews from "./news/history";
 import MyNews from "./news/myNews";
 import NewsEdit from "./news/newsEdit";
+import EventEdit from "./events/eventEdit";
 import HistorySidebar from "./news/historySidebar";
 import DinnerParties from "./dinnerparties";
 import DinnerParty from "./dinnerparties/dinnerparty";
@@ -251,6 +252,9 @@ function App() {
               <Route path="gang" element={<LegacyFrame />} />
               <Route path="hressgames" element={<LegacyFrame />} />
               <Route path="mission" element={<LegacyFrame />} />
+              <Route path="events">
+                <Route path="new" element={<EventEdit />} />
+              </Route>
               <Route path="news">
                 <Route path="mine" element={<MyNews />} />
                 <Route path="new" element={<NewsEdit />} />
