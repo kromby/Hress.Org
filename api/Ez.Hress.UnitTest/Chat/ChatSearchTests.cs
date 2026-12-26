@@ -27,9 +27,11 @@ public class ChatSearchTests
     }
 
     [Theory]
-    [InlineData("bjór", new[] { "bjór", "bj&#243;r", "bj&oacute;r" })]
-    [InlineData("Þ", new[] { "Þ", "&#222;", "&THORN;" })]
-    [InlineData("a&b", new[] { "a&amp;b" })]
+    [InlineData("bjór", new[] { "bjór", "bj&#243;r", "BJ&#211;R", "bj&oacute;r" })]
+    [InlineData("Þ", new[] { "Þ", "&#222;", "&#254;", "&THORN;" })]
+    [InlineData("a&b", new[] { "a&amp;b", "a&b" })]
+    [InlineData("rock'n'roll", new[] { "rock&#39;n&#39;roll", "rock'n'roll" })]
+    [InlineData("ísland", new[] { "ísland", "&#237;sland", "&#205;SLAND", "&iacute;sland" })]
     [InlineData("rokk", new[] { "rokk" })]
     public void GetStoredForms_CoversTheWaysLettersAreStored(string word, string[] expected) =>
         Assert.Equal(expected, ChatSearch.GetStoredForms(word));

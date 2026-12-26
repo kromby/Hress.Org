@@ -85,7 +85,7 @@ describe("Recent chats (/chat)", () => {
       "src",
       expect.stringContaining("/api/images/77/content")
     );
-    expect(post.querySelector("time")).toHaveTextContent(/8.*2020/);
+    expect(post.querySelector("time")).toHaveTextContent(/^8\. jan\. 2020$/);
     expect(screen.getByText("Ölrýnir · 1 svar")).toBeInTheDocument();
   });
 
@@ -244,8 +244,8 @@ describe("Sidebar", () => {
     expect(screen.getByRole("link", { name: "Dægurmál" })).not.toHaveAttribute(
       "aria-current"
     );
-    expect(screen.getByText(/^29 spjöll · 8.*2020$/)).toBeInTheDocument();
-    expect(screen.getByText(/^1 spjall · /)).toBeInTheDocument();
+    expect(screen.getByText("29 spjöll · 8. jan. 2020")).toBeInTheDocument();
+    expect(screen.getByText("1 spjall · 3. maí 2017")).toBeInTheDocument();
     expect(screen.getByText("0 spjöll")).toBeInTheDocument();
   });
 });

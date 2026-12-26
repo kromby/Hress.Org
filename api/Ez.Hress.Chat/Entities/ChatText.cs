@@ -13,21 +13,35 @@ public static partial class ChatText
     [GeneratedRegex(@"<!--.*?-->|<(style|script)\b[^>]*>.*?</\1\s*>", RegexOptions.IgnoreCase | RegexOptions.Singleline)]
     private static partial Regex Hidden();
 
-    // Line breaks in the source next to a tag, which a browser doesn't show.
-    [GeneratedRegex(@"(?<=>)[ \t]*[\r\n]\s*|\s*[\r\n][ \t]*(?=<)")]
-    private static partial Regex SourceBreakAtTag();
+    // Stand-ins while the markup is removed: a line break in the source, which a browser shows
+    // as a space, and the start or end of a block, such as a paragraph.
+    private const char SourceBreakMark = '\u0001';
+    private const char BlockMark = '\u0002';
 
-    [GeneratedRegex(@"[ \t]*[\r\n]\s*")]
+    [GeneratedRegex(@"[\r\n]\s*")]
     private static partial Regex SourceBreak();
 
-    [GeneratedRegex(@"<br\b[^>]*>|</(p|div|li|tr)\s*>", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"\u0001?<br\b[^>]*>\u0001?", RegexOptions.IgnoreCase)]
     private static partial Regex LineBreak();
+
+    [GeneratedRegex(@"</?(p|div|li|ul|ol|table|tr|blockquote|h[1-6])\b[^>]*>", RegexOptions.IgnoreCase)]
+    private static partial Regex Block();
+
+    // One line break however many blocks start or end. A <br> just before the end of a block doesn't show.
+    [GeneratedRegex(@"\n?\u0001?\u0002[\u0001\u0002]*")]
+    private static partial Regex BlockEdge();
 
     [GeneratedRegex(@"<a\b[^>]*?\bhref\s*=\s*(?:""(?<url>[^""]*)""|'(?<url>[^']*)')[^>]*>(?<text>.*?)</a\s*>", RegexOptions.IgnoreCase | RegexOptions.Singleline)]
     private static partial Regex Link();
 
-    [GeneratedRegex(@"<img\b[^>]*?\balt\s*=\s*(?:""(?<alt>[^""]*)""|'(?<alt>[^']*)')[^>]*>", RegexOptions.IgnoreCase)]
-    private static partial Regex ImageWithText();
+    [GeneratedRegex(@"<img\b[^>]*>", RegexOptions.IgnoreCase)]
+    private static partial Regex Image();
+
+    [GeneratedRegex(@"\balt\s*=\s*(?:""(?<value>[^""]*)""|'(?<value>[^']*)')", RegexOptions.IgnoreCase)]
+    private static partial Regex AltAttribute();
+
+    [GeneratedRegex(@"\bsrc\s*=\s*(?:""(?<value>[^""]*)""|'(?<value>[^']*)')", RegexOptions.IgnoreCase)]
+    private static partial Regex SourceAttribute();
 
     // A tag starts with a letter, so "3 < 4" is left alone.
     [GeneratedRegex(@"</?[a-z][^>]*>", RegexOptions.IgnoreCase)]
@@ -60,22 +74,36 @@ public static partial class ChatText
             .Replace("\n", "<br />");
 
     // Turns a stored message back into the plain text it was written as. Markup in legacy
-    // messages is removed, but the address of a link and the text of a picture are kept.
+    // messages is removed, but the addresses of links and pictures are kept, so that
+    // nothing but the looks is lost if the message is edited.
     public static string ToPlainText(string? html)
     {
         if (string.IsNullOrEmpty(html))
             return string.Empty;
 
         var text = Hidden().Replace(html, string.Empty);
-        text = SourceBreakAtTag().Replace(text, string.Empty);
-        text = SourceBreak().Replace(text, " ");
-        text = ImageWithText().Replace(text, "${alt}");
+        text = SourceBreak().Replace(text, SourceBreakMark.ToString());
+        text = Image().Replace(text, DescribeImage);
         text = Link().Replace(text, DescribeLink);
         text = LineBreak().Replace(text, "\n");
+        text = Block().Replace(text, BlockMark.ToString());
         text = Tag().Replace(text, string.Empty);
+        text = BlockEdge().Replace(text, "\n");
+        text = text.Replace(SourceBreakMark, ' ');
 
         // Last, so that text that was written as "<b>" isn't mistaken for markup.
         return WebUtility.HtmlDecode(text).Trim();
+    }
+
+    // The text of a picture, e.g. ":)" for a smiley, or else its address.
+    private static string DescribeImage(Match image)
+    {
+        var alt = AltAttribute().Match(image.Value).Groups["value"].Value.Trim();
+        if (alt.Length > 0)
+            return alt;
+
+        var source = SourceAttribute().Match(image.Value).Groups["value"].Value.Trim();
+        return source.Length > 0 ? $"({source})" : string.Empty;
     }
 
     private static string DescribeLink(Match link)

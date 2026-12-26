@@ -6,12 +6,14 @@ export const describeAnswers = (count = 0) => describe(count, "svar", "svör");
 
 export const describeChats = (count = 0) => describe(count, "spjall", "spjöll");
 
-export const formatDate = (iso: string) =>
-  new Date(iso).toLocaleDateString("is-IS", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  });
+const MONTHS =
+  "jan. feb. mars apríl maí júní júlí ágúst sep. okt. nóv. des.".split(" ");
+
+// Written out here because Chrome doesn't know Icelandic. Iceland is on UTC all year.
+export const formatDate = (iso: string) => {
+  const date = new Date(iso);
+  return `${date.getUTCDate()}. ${MONTHS[date.getUTCMonth()]} ${date.getUTCFullYear()}`;
+};
 
 // The page number in the address, or the first page if it isn't a valid one.
 export const readPage = (value: string | null) =>

@@ -30,16 +30,23 @@ public static class ChatSearch
             .ToList();
     }
 
-    // The ways a word can be stored: as it is, or with numeric or named entities for the Icelandic letters.
+    // The ways a word can be stored: with HTML's special characters encoded or not, and with numeric or
+    // named entities for the Icelandic letters. The database ignores case, but the numbers of a small and
+    // a capital letter differ.
     public static IReadOnlyList<string> GetStoredForms(string word)
     {
         var stored = ChatText.ToStoredHtml(word);
         return new[]
         {
             stored,
-            Encode(stored, (letter, _) => $"&#{(int)letter};"),
-            Encode(stored, (_, name) => $"&{name};"),
-        }.Distinct(StringComparer.Ordinal).ToList();
+            word,
+            EncodeNumeric(word),
+            EncodeNumeric(word.ToLowerInvariant()),
+            EncodeNumeric(word.ToUpperInvariant()),
+            // Only the first letter is a capital one.
+            EncodeNumeric(char.ToUpperInvariant(word[0]) + word[1..].ToLowerInvariant()),
+            Encode(word, (_, name) => $"&{name};"),
+        }.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
     }
 
     // For LIKE ... ESCAPE '\'.
@@ -48,6 +55,8 @@ public static class ChatSearch
 
     public static bool ContainsAll(string plainText, IReadOnlyList<string> words) =>
         words.All(word => plainText.Contains(word, StringComparison.OrdinalIgnoreCase));
+
+    private static string EncodeNumeric(string text) => Encode(text, (letter, _) => $"&#{(int)letter};");
 
     private static string Encode(string text, Func<char, string, string> encode) =>
         string.Concat(text.Select(c => NamedEntities.TryGetValue(c, out var name) ? encode(c, name) : c.ToString()));
