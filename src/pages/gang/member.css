@@ -34,6 +34,7 @@
 }
 
 .member-contacts {
+  margin-bottom: 2em;
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
