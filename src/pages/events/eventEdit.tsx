@@ -13,6 +13,7 @@ import { useEvents } from "../../hooks/useEvents";
 import { useUpdateEvent } from "../../hooks/useUpdateEvent";
 import { EventDetail } from "../../types/event";
 import EventForm from "./components/eventForm";
+import NewEventForm from "./components/newEventForm";
 import ManageEventsList from "./components/manageEventsList";
 import {
   eventToFormValues,
@@ -29,6 +30,7 @@ const EventEdit = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const params = useParams();
+  const address = location.pathname + location.search;
 
   const { isEdit, eventId, isInvalid } = parseEventId(params.id);
   const isLoggedIn = Boolean(authTokens?.token);
@@ -67,11 +69,11 @@ const EventEdit = () => {
         return;
       }
       navigate("/login", {
-        state: { from: location.pathname },
+        state: { from: address },
         replace: true,
       });
     },
-    [location.pathname, navigate, setAuthTokens]
+    [address, navigate, setAuthTokens]
   );
 
   useEffect(() => {
@@ -84,7 +86,7 @@ const EventEdit = () => {
   const openEvent = (saved: EventDetail) => navigate(`/events/${saved.id}`);
 
   if (!isLoggedIn) {
-    return <Navigate to="/login" state={{ from: location.pathname }} replace />;
+    return <Navigate to="/login" state={{ from: address }} replace />;
   }
 
   if (queryUnauthorized) {
@@ -103,9 +105,7 @@ const EventEdit = () => {
         <Post
           title={pageTitle}
           body={
-            <EventForm
-              key="create"
-              mode="create"
+            <NewEventForm
               isPending={createEvent.isPending}
               onSave={(request) => createEvent.mutateAsync(request)}
               onSavedNavigate={openEvent}

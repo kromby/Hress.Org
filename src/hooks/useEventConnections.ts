@@ -22,6 +22,9 @@ export const useConnectionOptions = (eventId?: number) => {
     enabled: Boolean(token),
     gcTime: 0,
     retry: false,
+    // The form and its field both use this. Without it, the field would start a failed request again
+    // when it's shown, and the form would hide the field while waiting, over and over.
+    retryOnMount: false,
   });
 };
 
