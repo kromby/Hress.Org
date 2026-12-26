@@ -203,3 +203,20 @@ button.chat-action.chat-action-danger:hover {
     gap: 0.6em;
   }
 }
+
+/* A chat that opens at its newest messages and fetches older ones when scrolled up. */
+.chat-scroll {
+  max-height: 70vh;
+  overflow-y: auto;
+  /* ChatScroll keeps the place itself. */
+  overflow-anchor: none;
+  overscroll-behavior: contain;
+}
+
+.chat-older {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5em;
+  margin: 0 0 1.5em;
+}

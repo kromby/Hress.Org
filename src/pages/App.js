@@ -37,6 +37,7 @@ import Events from "./events";
 import SingleEvent from "./events/singleEvent";
 import Chats from "./chat";
 import NewChat from "./chat/newChat";
+import SingleChat from "./chat/singleChat";
 import ChatSidebar from "./chat/sidebar";
 import HistorySidebar from "./news/historySidebar";
 import DinnerParties from "./dinnerparties";
@@ -265,6 +266,14 @@ function App() {
                   element={
                     <RequireLogin>
                       <NewChat />
+                    </RequireLogin>
+                  }
+                />
+                <Route
+                  path=":id"
+                  element={
+                    <RequireLogin>
+                      <SingleChat />
                     </RequireLogin>
                   }
                 />
