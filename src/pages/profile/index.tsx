@@ -1,5 +1,5 @@
 import axios from "axios";
-import { useEffect, useState } from "react";
+import { MouseEvent, useEffect, useState } from "react";
 import config from "react-global-configuration";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { Post } from "../../components";
@@ -49,7 +49,9 @@ const Profile = () => {
   }, [includePaid, selectedUserId, authTokens]);
 
   // A new password ends this login too. Without the token, coming back here gets a new one from the auth service.
-  const leaveToChangePassword = () => {
+  const leaveToChangePassword = (event: MouseEvent) => {
+    // Opens in another tab, so this one isn't left.
+    if (event.ctrlKey || event.metaKey || event.shiftKey) return;
     holdLogins();
     setAuthTokens();
   };

@@ -109,7 +109,6 @@ void ConfigureServices(IServiceCollection services, IConfigurationRoot config)
 
     // Authentication
     services.AddSingleton(new AuthenticationInfo(key, issuer, audience, salt, authServiceKey));
-    services.AddSingleton<IAuthenticationDataAccess, AuthenticationSqlAccess>();
     services.AddSingleton<AuthenticationInteractor>();
     services.AddMemoryCache();
     services.AddSingleton<LoginStatusInteractor>();

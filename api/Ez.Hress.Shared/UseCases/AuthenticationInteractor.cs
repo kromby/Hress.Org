@@ -13,11 +13,10 @@ public class AuthenticationInteractor
 {
     private const string _class = nameof(AuthenticationInteractor);
     private readonly AuthenticationInfo _authenticationInfo;
-    private readonly IAuthenticationDataAccess _authenticationDataAccess;
     private readonly ILogger<AuthenticationInteractor> _log;
     
 
-    public AuthenticationInteractor(AuthenticationInfo authenticationInfo, IAuthenticationDataAccess authenticationDataAccess, ILogger<AuthenticationInteractor> log)
+    public AuthenticationInteractor(AuthenticationInfo authenticationInfo, ILogger<AuthenticationInteractor> log)
     {
         if (authenticationInfo == null)
             throw new ArgumentNullException(nameof(authenticationInfo));
@@ -25,7 +24,6 @@ public class AuthenticationInteractor
         authenticationInfo.Validate();
 
         _authenticationInfo = authenticationInfo;
-        _authenticationDataAccess = authenticationDataAccess;
         _log = log;
     }
 
@@ -60,18 +58,6 @@ public class AuthenticationInteractor
             _log.LogError(ex, "[{Class}] Error in GetUserIdFromToken(..)", _class);
             return new Tuple<bool, int>(false, -1);
         }
-    }
-
-    public async Task<string> CreateMagicCodeAsync(int userID)
-    {
-        if(userID <= 0)
-            throw new ArgumentException("UserID must be greater than 0", nameof(userID));
-
-        var code = Guid.NewGuid().ToString("N");
-        int affected = await _authenticationDataAccess.SaveMagicCode(userID, code, DateTime.UtcNow.AddSeconds(60));
-        if (affected == 0)
-            throw new SystemException("Creating magic code failed");
-        return code;
     }
 
     /// <summary>True for a valid token signed by the auth service, and not one from our own login before #853.</summary>

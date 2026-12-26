@@ -175,7 +175,7 @@ public class LoginStatusTests
     }
 
     private static AuthenticationInteractor Authentication() =>
-        new(new AuthenticationInfo(OwnKey, "issuer", "audience", "salt", AuthServiceKey), Mock.Of<IAuthenticationDataAccess>(), Mock.Of<ILogger<AuthenticationInteractor>>());
+        new(new AuthenticationInfo(OwnKey, "issuer", "audience", "salt", AuthServiceKey), Mock.Of<ILogger<AuthenticationInteractor>>());
 
     private LoginStatusInteractor Create(ILoginStatusDataAccess? dataAccess) =>
         new(Authentication(), new MemoryCache(new MemoryCacheOptions { Clock = _clock }), Mock.Of<ILogger<LoginStatusInteractor>>(), dataAccess);

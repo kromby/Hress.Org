@@ -64,7 +64,7 @@ const RuleChange = () => {
     if (!ruleChanges) {
       getRuleChanges();
     }
-  }, []);
+  }, [authTokens]);
 
   const getRules = async (id) => {
     try {

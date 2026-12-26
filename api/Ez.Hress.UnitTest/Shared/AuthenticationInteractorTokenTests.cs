@@ -69,7 +69,6 @@ public class AuthenticationInteractorTokenTests
 
     private static AuthenticationInteractor CreateInteractor(string? authServiceKey) =>
         new(new AuthenticationInfo(OwnKey, "issuer", "audience", "salt", authServiceKey),
-            new Mock<IAuthenticationDataAccess>().Object,
             new Mock<ILogger<AuthenticationInteractor>>().Object);
 
     private static string CreateToken(string key, string issuer = "issuer", string audience = "audience", DateTime? expires = null)

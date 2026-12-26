@@ -36,7 +36,7 @@ const Album = () => {
     if (!album) {
       getAlbum();
     }
-  }, []);
+  }, [authTokens]);
 
   return (
     <div id="main">

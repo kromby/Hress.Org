@@ -1,5 +1,5 @@
 import * as Sentry from "@sentry/react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { BrowserRouter, Link, Routes, Route } from "react-router-dom";
 import jwt from "jsonwebtoken";
@@ -57,7 +57,7 @@ import NotificationsPage from "./notifications";
 import NotificationBell from "./frame/notificationBell";
 import { clearNotificationCache } from "./notifications/clearNotificationCache";
 import { clearEventsCache } from "../hooks/useEvents";
-import { watchLoginEnded } from "../utils/loginEnded";
+import { useLoginEnded } from "../hooks/useLoginEnded";
 
 function App() {
   const queryClient = useQueryClient();
@@ -81,15 +81,10 @@ function App() {
     }
   };
 
-  useEffect(
-    () =>
-      watchLoginEnded((token) => {
-        // A late answer about an earlier token must not end a new login.
-        const current = JSON.parse(localStorage.getItem("tokens"));
-        if (current?.token === token) setTokens();
-      }),
-    []
-  );
+  useLoginEnded(setAuthTokens, () => {
+    clearNotificationCache(queryClient);
+    clearEventsCache(queryClient);
+  });
 
   const setGoogleAnalytics = () => {
     ReactGA.initialize(TRACKING_ID);
