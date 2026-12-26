@@ -4,9 +4,8 @@ import { isMobile } from 'react-device-detect';
 import config from 'react-global-configuration';
 import { useAuth } from '../../context/auth';
 import axios from "axios";
-import { disablePush } from '../notifications/push';
+import { useLogout } from '../../hooks/useLogout';
 import { logoutUrl } from '../../utils/authService';
-import { holdLogins, redirect } from '../../utils/redirect';
 
 /**
  * Hook that alerts clicks outside of the passed ref
@@ -33,14 +32,14 @@ function useOutsideAlerter(ref, visible, callback) {
 }
 
 const Menu = ({ visible, onClick }) => {
-    const { authTokens, setAuthTokens } = useAuth();
+    const { authTokens } = useAuth();
+    const logout = useLogout();
     const [data, setData] = useState({ isLoading: false, menuItems: null, userID: 0 });
     const [path, setPath] = useState();
     const [loggedIn, setLoggedIn] = useState(false);
     const [links, setLinks] = useState();
     const wrapperRef = useRef(null);
     const location = useLocation();
-    const loggingOut = useRef(false);
 
     useOutsideAlerter(wrapperRef, visible, onClick);
 
@@ -88,23 +87,6 @@ const Menu = ({ visible, onClick }) => {
             getMenuData(location.pathname);
         }
     }, [location, authTokens])
-
-    const logout = async () => {
-        if (loggingOut.current) return;
-        loggingOut.current = true;
-        holdLogins();
-        // Turn push off while the token is still valid, but never block sign-out on it.
-        let timer = null;
-        const timeout = new Promise((resolve) => { timer = setTimeout(resolve, 3000); });
-        await Promise.race([disablePush(authTokens.token).catch(() => undefined), timeout]);
-        clearTimeout(timer);
-        // Again: the wait takes longer than planned if the phone goes to sleep.
-        holdLogins();
-        setAuthTokens();
-        loggingOut.current = false;
-        // Also end the login on the auth service, or the next login would go straight in without asking for a password.
-        redirect(logoutUrl());
-    }
 
     return (
         <section id="menu" ref={wrapperRef}>
@@ -166,7 +148,7 @@ const Menu = ({ visible, onClick }) => {
                                 <p>Breyttu þínum upplýsingum</p>
                             </Link> */}
                         </li>,
-                        <li key="Three"><button className="button large fit" onClick={() => logout()}>Útskráning</button></li>]
+                        <li key="Three"><button className="button large fit" onClick={() => logout(logoutUrl())}>Útskráning</button></li>]
                     }
                 </ul>
             </section>

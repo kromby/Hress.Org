@@ -1,5 +1,5 @@
 import axios from "axios";
-import { useEffect, useState } from "react";
+import { MouseEvent, useEffect, useState } from "react";
 import config from "react-global-configuration";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { Post } from "../../components";
@@ -7,10 +7,13 @@ import { useAuth } from "../../context/auth";
 import { useUsers } from "../../hooks/useUsers";
 import { BalanceSheet } from "../../types/balanceSheet";
 import Author from "../../components/author";
-import { changePasswordUrl } from "../../utils/authService";
+import { changePasswordUrl, logoutAllUrl } from "../../utils/authService";
+import { useLogout } from "../../hooks/useLogout";
+import { holdLogins } from "../../utils/redirect";
 
 const Profile = () => {
-  const { authTokens } = useAuth();
+  const { authTokens, setAuthTokens } = useAuth();
+  const logout = useLogout();
   const navigate = useNavigate();
   const [balanceSheet, setBalanceSheet] = useState<BalanceSheet>();
   const [includePaid, setIncludePaid] = useState(false);
@@ -43,7 +46,15 @@ const Profile = () => {
 
     document.title = "Fjármál | Hress.Org";
     getBalanceSheet();
-  }, [includePaid, selectedUserId]);
+  }, [includePaid, selectedUserId, authTokens]);
+
+  // A new password ends this login too. Without the token, coming back here gets a new one from the auth service.
+  const leaveToChangePassword = (event: MouseEvent) => {
+    // Opens in another tab, so this one isn't left.
+    if (event.ctrlKey || event.metaKey || event.shiftKey) return;
+    holdLogins();
+    setAuthTokens();
+  };
 
   return (
     <div id="main">
@@ -139,9 +150,21 @@ const Profile = () => {
                   </select>
                 </div>
               )}              
-              <a href={changePasswordUrl()} target="_top">
+              <a
+                href={changePasswordUrl()}
+                target="_top"
+                onClick={leaveToChangePassword}
+              >
                 <h3>Breyta lykilorði</h3>
               </a>
+              <button
+                type="button"
+                className="button small"
+                style={{ marginBottom: "20px" }}
+                onClick={() => logout(logoutAllUrl())}
+              >
+                Útskrá alls staðar
+              </button>
               <Link
                 to={"/Gang/Profile/MyProfile.aspx?legacy=true"}
                 target="_blank"

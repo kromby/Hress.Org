@@ -6,7 +6,7 @@ import axios from "axios";
 import { useLocation, useNavigate } from "react-router-dom";
 
 const LegacyFrame = () => {
-  const { authTokens } = useAuth();
+  const { authTokens, setAuthTokens } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [isPrivate] = useState(false);
@@ -20,7 +20,8 @@ const LegacyFrame = () => {
 
     const getMagicCode = async () => {
       try {
-        const url = `${config.get("apiPath")}/api/authenticate/magic`;
+        // The auth service makes the code, because it knows whether the login has been ended.
+        const url = `${config.get("authPath")}/api/authenticate/magic`;
         if (authTokens) {
           const response = await axios.post(
             url,
@@ -37,6 +38,13 @@ const LegacyFrame = () => {
         }
       } catch (e) {
         console.error(e);
+        if (e.response?.status === 401) {
+          setAuthTokens();
+          navigate("/login", {
+            state: { from: location.pathname + location.search },
+            replace: true,
+          });
+        }
       }
     };
 

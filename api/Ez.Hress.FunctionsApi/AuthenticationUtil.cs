@@ -8,6 +8,13 @@ internal class AuthenticationUtil
 {
     private const string AUTHORIZATION_HEADER_NAME = "X-Custom-Authorization";
 
+    /// <summary>The token from "token {jwt}", read the same way as in <see cref="GetAuthenticatedUserID"/>, or null.</summary>
+    public static string? GetToken(IHeaderDictionary headers)
+    {
+        var parts = headers[AUTHORIZATION_HEADER_NAME].ToString().Split(" ");
+        return parts.Length < 2 || string.IsNullOrWhiteSpace(parts[1]) ? null : parts[1];
+    }
+
     public static bool GetAuthenticatedUserID(AuthenticationInteractor authenticationInteractor, IHeaderDictionary headers, ILogger log, out int userID)
     {
         log.LogInformation($"[GetAuthenticatedUserID] AUTHORIZATION_HEADER_NAME: '{AUTHORIZATION_HEADER_NAME}'");

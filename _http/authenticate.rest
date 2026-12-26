@@ -1,6 +1,0 @@
-### Log in on the site, copy "token" from "tokens" in the browser's local storage, and put it in _http/.env as API_TOKEN=...
-@apiToken = {{$dotenv API_TOKEN}}
-
-### Create magic code
-POST {{host}}/api/authenticate/magic
-X-Custom-Authorization: token {{apiToken}}

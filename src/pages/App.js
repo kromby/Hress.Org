@@ -57,6 +57,7 @@ import NotificationsPage from "./notifications";
 import NotificationBell from "./frame/notificationBell";
 import { clearNotificationCache } from "./notifications/clearNotificationCache";
 import { clearEventsCache } from "../hooks/useEvents";
+import { useLoginEnded } from "../hooks/useLoginEnded";
 
 function App() {
   const queryClient = useQueryClient();
@@ -79,6 +80,11 @@ function App() {
       localStorage.removeItem("tokens");
     }
   };
+
+  useLoginEnded(setAuthTokens, () => {
+    clearNotificationCache(queryClient);
+    clearEventsCache(queryClient);
+  });
 
   const setGoogleAnalytics = () => {
     ReactGA.initialize(TRACKING_ID);
