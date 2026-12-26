@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { isMobile } from 'react-device-detect';
 import config from 'react-global-configuration';
 import { useAuth } from '../../context/auth';
@@ -40,8 +40,6 @@ const Menu = ({ visible, onClick }) => {
     const [links, setLinks] = useState();
     const wrapperRef = useRef(null);
     const location = useLocation();
-    const navigate = useNavigate();
-    const [query, setQuery] = useState('');
 
     useOutsideAlerter(wrapperRef, visible, onClick);
 
@@ -90,23 +88,15 @@ const Menu = ({ visible, onClick }) => {
         }
     }, [location, authTokens])
 
-    const search = (event) => {
-        event.preventDefault();
-        const text = query.trim();
-        if (!text) return;
-
-        navigate(`/chat/search?query=${encodeURIComponent(text)}`);
-        setQuery('');
-        onClick();
-    }
+    // The search opens the current page with ?query=. A single chat can't be searched, so all of them are.
+    const searchPage = /^\/chat(\/|$)/.test(location.pathname) ? '/chat' : '#';
 
     return (
         <section id="menu" ref={wrapperRef}>
 
             <section>
-                <form className="search" onSubmit={search}>
-                    <input type="text" name="query" placeholder="Leita í spjalli" aria-label="Leita í spjalli" maxLength={100}
-                        value={query} onChange={(e) => setQuery(e.target.value)} />
+                <form className="search" method="get" action={searchPage}>
+                    <input type="text" name="query" placeholder="Leita" />
                 </form>
             </section>
 

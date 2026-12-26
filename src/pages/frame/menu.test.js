@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import axios from "axios";
-import { MemoryRouter, useLocation } from "react-router-dom";
+import { MemoryRouter } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AuthContext } from "../../context/auth";
 import Menu from "./menu";
@@ -108,53 +108,38 @@ describe("Menu logout", () => {
 });
 
 describe("Menu search", () => {
-  const Address = () => {
-    const { pathname, search } = useLocation();
-    return <p data-testid="address">{pathname + search}</p>;
-  };
-
-  const renderSearch = async () => {
-    const onClick = jest.fn();
+  // The browser submits the form: the page at the form's address opens with ?query=.
+  const searchForm = async (path) => {
+    axios.get.mockResolvedValue({ data: [] });
     render(
-      <MemoryRouter>
-        <AuthContext.Provider
-          value={{ authTokens: { token: "tok" }, setAuthTokens }}
-        >
-          <Address />
-          <Menu visible onClick={onClick} />
-        </AuthContext.Provider>
-      </MemoryRouter>
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter initialEntries={[path]}>
+          <AuthContext.Provider
+            value={{ authTokens: { token: "tok" }, setAuthTokens }}
+          >
+            <Menu visible onClick={jest.fn()} />
+          </AuthContext.Provider>
+        </MemoryRouter>
+      </QueryClientProvider>
     );
     await act(() => Promise.resolve());
-    return onClick;
+    const field = screen.getByPlaceholderText("Leita");
+    expect(field).toHaveAttribute("name", "query");
+    expect(field.form).toHaveAttribute("method", "get");
+    return field.form;
   };
 
-  const search = (text) => {
-    const field = screen.getByPlaceholderText("Leita í spjalli");
-    fireEvent.change(field, { target: { value: text } });
-    fireEvent.submit(field.form);
-  };
+  it.each(["/hardhead", "/beer", "/", "/chatter"])(
+    "searches the open page: %s",
+    async (path) => {
+      expect(await searchForm(path)).toHaveAttribute("action", "#");
+    }
+  );
 
-  beforeEach(() => {
-    jest.clearAllMocks();
-    axios.get.mockResolvedValue({ data: [] });
-  });
-
-  it("opens the results and closes the menu", async () => {
-    const onClick = await renderSearch();
-    await act(async () => search(" bjór & vín "));
-
-    expect(screen.getByTestId("address")).toHaveTextContent(
-      "/chat/search?query=bj%C3%B3r%20%26%20v%C3%ADn"
-    );
-    expect(onClick).toHaveBeenCalledTimes(1);
-  });
-
-  it("does nothing for a blank search", async () => {
-    const onClick = await renderSearch();
-    await act(async () => search("  "));
-
-    expect(screen.getByTestId("address")).toHaveTextContent(/^\/$/);
-    expect(onClick).not.toHaveBeenCalled();
-  });
+  it.each(["/chat", "/chat/100", "/chat/new", "/chat?category=5"])(
+    "searches all chats from %s",
+    async (path) => {
+      expect(await searchForm(path)).toHaveAttribute("action", "/chat");
+    }
+  );
 });

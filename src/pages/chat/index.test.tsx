@@ -214,6 +214,54 @@ describe("A category (/chat?category=)", () => {
   });
 });
 
+describe("Search (/chat?query=)", () => {
+  it("shows the found chats like the recent ones, with only a pager added", async () => {
+    respondWith({ items: [starTrek], total: 23, page: 2, pageSize: 10 });
+    renderPage("/chat?query=bj%C3%B3r+%26+v%C3%ADn&page=2");
+
+    expect(
+      await screen.findByRole("link", { name: "STAR TREK" })
+    ).toHaveAttribute("href", "/chat/100");
+    expect(mockedAxios.get).toHaveBeenCalledWith(
+      `${api}?query=bj%C3%B3r%20%26%20v%C3%ADn&page=2&pageSize=10`,
+      headers
+    );
+    expect(screen.getByText("Dægurmál · 448 svör")).toBeInTheDocument();
+    expect(screen.getAllByRole("article")).toHaveLength(1);
+    expect(screen.getByRole("link", { name: "Eldri" })).toHaveAttribute(
+      "href",
+      "/chat?query=bj%C3%B3r%20%26%20v%C3%ADn&page=3"
+    );
+  });
+
+  it("says so when nothing is found", async () => {
+    respondWith({ items: [], page: 1, pageSize: 10 });
+    renderPage("/chat?query=xyz");
+
+    expect(await screen.findByText("Ekkert fannst.")).toBeInTheDocument();
+  });
+
+  it("asks for more than one letter without searching", () => {
+    renderPage("/chat?query=+a+");
+
+    expect(
+      screen.getByText("Skrifaðu að minnsta kosti tvo stafi.")
+    ).toBeInTheDocument();
+    expect(mockedAxios.get).not.toHaveBeenCalled();
+  });
+
+  it("shows the recent chats when the search is blank", async () => {
+    respondWith({ items: [starTrek], total: 240, page: 1, pageSize: 8 });
+    renderPage("/chat?query=+");
+
+    await screen.findByText("STAR TREK");
+    expect(mockedAxios.get).toHaveBeenCalledWith(
+      `${api}?page=1&pageSize=8`,
+      headers
+    );
+  });
+});
+
 describe("Sidebar", () => {
   const categories = [
     {

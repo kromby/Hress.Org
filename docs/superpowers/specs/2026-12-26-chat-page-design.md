@@ -28,9 +28,9 @@ Move the chat from the old site to the new one, reusing the chat built for Ölr�
 - Ölrýnir and event chats link to their beer or event page instead.
 - Beer pages only exist for the current season, so chats about beers from earlier seasons open here, read-only. Beer and event chats are only written in on their own pages, so notifications keep working.
 
-**`/chat/search?query=<text>`: search results**
-- The burger menu's search form opens this page from anywhere on the site. Placeholder: "Leita í spjalli".
-- Finds chats by title or message text. The same posts as the front page, 10 per page, most recently used first.
+**`/chat?query=<text>`: search**
+- Works like the search on the Hardhead and Ölrýnir pages: the burger menu's search form ("Leita") opens the current page with `?query=`. From any chat page it searches all chats.
+- Finds chats by title or message text. The same posts as the front page with no heading, 10 per page, most recently used first.
 
 ## Access
 

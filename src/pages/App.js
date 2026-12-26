@@ -38,7 +38,6 @@ import SingleEvent from "./events/singleEvent";
 import Chats from "./chat";
 import NewChat from "./chat/newChat";
 import SingleChat from "./chat/singleChat";
-import SearchChats from "./chat/searchChats";
 import ChatSidebar from "./chat/sidebar";
 import HistorySidebar from "./news/historySidebar";
 import DinnerParties from "./dinnerparties";
@@ -91,6 +90,7 @@ function App() {
   useLoginEnded(setAuthTokens, () => {
     clearNotificationCache(queryClient);
     clearEventsCache(queryClient);
+    clearChatsCache(queryClient);
   });
 
   const setGoogleAnalytics = () => {
@@ -267,14 +267,6 @@ function App() {
                   element={
                     <RequireLogin>
                       <NewChat />
-                    </RequireLogin>
-                  }
-                />
-                <Route
-                  path="search"
-                  element={
-                    <RequireLogin>
-                      <SearchChats />
                     </RequireLogin>
                   }
                 />
