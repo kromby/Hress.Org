@@ -20,7 +20,8 @@ const Messages = ({ thread }: { thread: ChatThread }) => {
       title={thread.name}
       count={thread.messageCount ?? 0}
       userID={userID}
-      photos={{ name: thread.name, upload: uploadPhoto }}
+      // Not the name of the chat, which can be private: anyone can open a photo.
+      photos={{ name: "Spjall", upload: uploadPhoto }}
       composerLabel="Ný skilaboð"
       composerPlaceholder="Hvað viltu segja?"
       closedReason={

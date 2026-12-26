@@ -227,6 +227,34 @@ describe("One chat (/chat/:id)", () => {
     await waitFor(() => expect(requestsFor(api)).toBe(2));
   });
 
+  // Anyone can open a photo, so its name mustn't tell about a private chat.
+  it("doesn't name a photo after the chat", async () => {
+    respondWith({ [api]: thread, [`${api}/messages`]: newest });
+    mockedAxios.post.mockResolvedValue({ status: 200, data: { id: 77 } });
+    renderPage();
+
+    fireEvent.change(await screen.findByLabelText("Bæta við mynd"), {
+      target: { files: [new File(["x"], "a.jpg", { type: "image/jpeg" })] },
+    });
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Senda" })).toBeEnabled()
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Senda" }));
+
+    await waitFor(() =>
+      expect(mockedAxios.post).toHaveBeenCalledWith(
+        `${api}/messages`,
+        { text: "", imageID: 77 },
+        headers
+      )
+    );
+    expect(mockedAxios.post).toHaveBeenCalledWith(
+      "http://localhost:7072/api/images",
+      expect.objectContaining({ name: "Spjall" }),
+      expect.anything()
+    );
+  });
+
   it("edits and deletes the member's own message", async () => {
     respondWith({
       [api]: thread,
