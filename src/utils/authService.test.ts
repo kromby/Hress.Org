@@ -3,6 +3,7 @@ import {
   changePasswordUrl,
   completeLogin,
   createLoginUrl,
+  logoutAllUrl,
   logoutUrl,
 } from "./authService";
 
@@ -111,6 +112,9 @@ describe("authService", () => {
   it("builds the log out and change password addresses", () => {
     expect(logoutUrl()).toBe(
       "https://auth.test/logout?client_id=hress-org&post_logout_redirect_uri=http%3A%2F%2Flocalhost%2F"
+    );
+    expect(logoutAllUrl()).toBe(
+      "https://auth.test/logout-all?client_id=hress-org&return_uri=http%3A%2F%2Flocalhost%2Fprofile"
     );
     expect(changePasswordUrl()).toBe(
       "https://auth.test/password?client_id=hress-org&return_uri=http%3A%2F%2Flocalhost%2Fprofile"

@@ -83,6 +83,13 @@ export const logoutUrl = () =>
     post_logout_redirect_uri: `${window.location.origin}/`,
   });
 
+/** Page with a button that ends the user's logins in all browsers and apps. */
+export const logoutAllUrl = () =>
+  authUrl("/logout-all", {
+    client_id: CLIENT_ID,
+    return_uri: `${window.location.origin}/profile`,
+  });
+
 export const changePasswordUrl = () =>
   authUrl("/password", {
     client_id: CLIENT_ID,

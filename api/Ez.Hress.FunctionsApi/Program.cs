@@ -46,6 +46,7 @@ string issuer = config["Ez.Hress.Shared.Authentication.Issuer"];
 string audience = config["Ez.Hress.Shared.Authentication.Audience"];
 string salt = config["Ez.Hress.Shared.Authentication.Salt"];
 string? authServiceKey = config["Ez.Hress.Shared.Authentication.AuthServiceKey"];
+string? authServiceUrl = config["Ez.Hress.Shared.Authentication.AuthServiceUrl"];
 
 IConfigurationDataAccess configurationDataAccess = new ConfigurationSqlAccess(dbConnectionInfo);
 config = new ConfigurationBuilder()
@@ -54,7 +55,7 @@ config = new ConfigurationBuilder()
     .Build();
 
 var host = new HostBuilder()
-    .ConfigureFunctionsWebApplication()
+    .ConfigureFunctionsWebApplication(builder => builder.UseMiddleware<LoginEndedMiddleware>())
     .ConfigureServices(services =>
     {
         services.AddApplicationInsightsTelemetryWorkerService();
@@ -110,6 +111,11 @@ void ConfigureServices(IServiceCollection services, IConfigurationRoot config)
     services.AddSingleton(new AuthenticationInfo(key, issuer, audience, salt, authServiceKey));
     services.AddSingleton<IAuthenticationDataAccess, AuthenticationSqlAccess>();
     services.AddSingleton<AuthenticationInteractor>();
+    services.AddMemoryCache();
+    services.AddSingleton<LoginStatusInteractor>();
+    // Without the address, logins that have been ended work until the token expires.
+    if (Uri.TryCreate(authServiceUrl, UriKind.Absolute, out var authServiceUri))
+        services.AddSingleton<ILoginStatusDataAccess>(_ => new LoginStatusHttpAccess(new HttpClient { Timeout = TimeSpan.FromSeconds(30) }, authServiceUri));
 
     // User
     services.AddSingleton<IUserDataAccess, UserSqlDataAccess>();

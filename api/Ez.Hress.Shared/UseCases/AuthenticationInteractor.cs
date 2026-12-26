@@ -74,28 +74,45 @@ public class AuthenticationInteractor
         return code;
     }
 
+    /// <summary>True for a valid token signed by the auth service, and not one from our own login before #853.</summary>
+    public bool IsFromAuthService(string token)
+    {
+        if (string.IsNullOrWhiteSpace(_authenticationInfo.AuthServiceKey))
+            return false;
+
+        try
+        {
+            new JwtSecurityTokenHandler().ValidateToken(token, CreateValidations([_authenticationInfo.AuthServiceKey]), out _);
+            return true;
+        }
+        catch (Exception ex) when (ex is SecurityTokenException or ArgumentException)
+        {
+            return false;
+        }
+    }
+
+    private TokenValidationParameters CreateValidations(IEnumerable<string> keys) => new()
+    {
+        ValidateIssuerSigningKey = true,
+        IssuerSigningKeys = keys.Select(k => new SymmetricSecurityKey(Encoding.UTF8.GetBytes(k))),
+        ValidateIssuer = true,
+        ValidIssuer = _authenticationInfo.Issuer,
+        ValidateAudience = true,
+        ValidAudience = _authenticationInfo.Audience
+    };
+
     private string DecryptToken(string token)
     {
         _log.LogInformation($"[{nameof(AuthenticationInteractor)}] Starting DecryptToken(..)");
-        var securityKeys = new List<SecurityKey> { new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_authenticationInfo.Key)) };
+        var securityKeys = new List<string> { _authenticationInfo.Key };
         if (!string.IsNullOrWhiteSpace(_authenticationInfo.AuthServiceKey))
-            securityKeys.Add(new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_authenticationInfo.AuthServiceKey)));
+            securityKeys.Add(_authenticationInfo.AuthServiceKey);
 
         var handler = new JwtSecurityTokenHandler();
 
         try
         {
-            var validations = new TokenValidationParameters
-            {
-                ValidateIssuerSigningKey = true,
-                IssuerSigningKeys = securityKeys,
-                ValidateIssuer = true,
-                ValidIssuer = _authenticationInfo.Issuer,
-                ValidateAudience = true,
-                ValidAudience = _authenticationInfo.Audience
-            };
-
-            if (handler.ValidateToken(token, validations, out var tokenSecure).Identity is not ClaimsIdentity identity)
+            if (handler.ValidateToken(token, CreateValidations(securityKeys), out var tokenSecure).Identity is not ClaimsIdentity identity)
             {
                 throw new SystemException("boom - Identity is not valid");
             }
