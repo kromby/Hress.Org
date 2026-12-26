@@ -15,6 +15,7 @@ public class EventReminderInteractorTests
 
     private readonly Mock<IEventDataAccess> _events = new();
     private readonly Mock<IEventRsvpDataAccess> _rsvps = new();
+    private readonly Mock<IEventConnectionDataAccess> _connections = new();
     private readonly Mock<IPushQueue> _queue = new();
     private readonly List<Notification> _sent = [];
     private readonly EventReminderInteractor _sut;
@@ -31,11 +32,13 @@ public class EventReminderInteractorTests
             n.ID = $"id-{n.Key}";
             return n;
         });
-        _sut = new EventReminderInteractor(_events.Object, _rsvps.Object, EventNotificationMocks.CreateInteractor(notifications.Object, _queue.Object),
+        _sut = new EventReminderInteractor(_events.Object, _rsvps.Object, _connections.Object, EventNotificationMocks.CreateInteractor(notifications.Object, _queue.Object),
             Mock.Of<ILogger<EventReminderInteractor>>());
         _rsvps.Setup(r => r.GetRsvps(It.IsAny<int>())).ReturnsAsync([]);
         SetAnswers(1, (8, RsvpAnswers.Yes));
         SetAnswers(3, (9, RsvpAnswers.Yes));
+        // The regulars at Hardhead: from six months ago until midnight.
+        _connections.Setup(c => c.GetHardheadAttendeeIds(new DateTime(2026, 5, 20), new DateTime(2026, 11, 20))).ReturnsAsync([8, 9, 11]);
     }
 
     private void SetAnswers(int eventId, params (int UserId, string Answer)[] answers) =>
@@ -89,6 +92,31 @@ public class EventReminderInteractorTests
         SetEvents(Today());
 
         Assert.Equal(0, await _sut.NotifyAsync(Now));
+    }
+
+    [Fact]
+    public async Task HardheadToday_AlsoRemindsTheRegulars_ExceptThoseWhoSaidNo()
+    {
+        SetAnswers(1, (8, RsvpAnswers.Yes), (9, RsvpAnswers.No), (10, RsvpAnswers.Maybe));
+        var night = Today();
+        night.ConnectedTo = new EventConnection { Type = ConnectionTypes.Hardhead, ID = 123 };
+        SetEvents(night);
+
+        Assert.Equal(3, await _sut.NotifyAsync(Now));
+
+        Assert.Equal(new int?[] { 8, 10, 11 }, _sent.Select(n => n.RecipientUserID).Order());
+    }
+
+    [Fact]
+    public async Task DinnerPartyToday_RemindsOnlyThoseComing()
+    {
+        var party = Today();
+        party.ConnectedTo = new EventConnection { Type = ConnectionTypes.DinnerParty, ID = 456 };
+        SetEvents(party);
+
+        await _sut.NotifyAsync(Now);
+
+        Assert.Equal(8, Assert.Single(_sent).RecipientUserID);
     }
 
     [Fact]

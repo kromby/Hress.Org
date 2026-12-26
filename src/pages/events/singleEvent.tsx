@@ -50,6 +50,14 @@ const EventBody = ({ event }: { event: EventDetail }) => (
           <dd>{event.location}</dd>
         </>
       ) : null}
+      {event.connectedTo ? (
+        <>
+          <dt>Tengist</dt>
+          <dd>
+            <Link to={event.connectedTo.href}>{event.connectedTo.name}</Link>
+          </dd>
+        </>
+      ) : null}
     </dl>
   </>
 );
