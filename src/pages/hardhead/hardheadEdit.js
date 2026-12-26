@@ -26,6 +26,7 @@ const HardheadEdit = () => {
 	const [nightLocation, setNightLocation] = useState("");
 	const [data, setData] = useState({ isLoaded: false, hardhead: null, description: null, hardheadDate: new Date(), saved: false });
 	const [buttonEnabled, setButtonEnabled] = useState(false);
+	const [isSaving, setIsSaving] = useState(false);
 
 	useEffect(() => {
 		if (authTokens === undefined) {
@@ -64,6 +65,7 @@ const HardheadEdit = () => {
 			return;
 		}
 		setButtonEnabled(false);
+		setIsSaving(true);
 		try {
 			const url = `${config.get('apiPath')}/api/hardhead/${params.hardheadID}`;
 			await axios.put(url, {
@@ -83,6 +85,8 @@ const HardheadEdit = () => {
 			console.error(e);
 			alert("Ekki tókst að vista kvöld.");
 			setButtonEnabled(true);
+		} finally {
+			setIsSaving(false);
 		}
 	}
 
@@ -137,7 +141,7 @@ const HardheadEdit = () => {
 								</div>
 							</form>
 						</section>,
-						<NightEvent key="event" id={hardhead.id} date={hardheadDate} hasUnsavedChanges={buttonEnabled} />,
+						<NightEvent key="event" id={hardhead.id} date={hardheadDate} hasUnsavedChanges={buttonEnabled || isSaving} />,
 						<MovieEdit key="edit2" id={hardhead.id} />,
 						<GuestsEdit key="edit3" hardheadID={hardhead.id} users={users} hostId={hardhead.host?.id} />
 					]}

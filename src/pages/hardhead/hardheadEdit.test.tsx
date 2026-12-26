@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import axios from "axios";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { AuthContext } from "../../context/auth";
@@ -16,11 +16,17 @@ jest.mock("../../components", () => {
   const { createElement } = jest.requireActual("react");
   return {
     Post: ({ title, body }: { title: string; body: unknown[] }) =>
-      createElement("div", null, createElement("h2", null, title), body[0]),
+      createElement("div", null, createElement("h2", null, title), ...body),
   };
 });
 jest.mock("./components/movieEdit", () => () => null);
 jest.mock("./components/guestsEdit", () => () => null);
+jest.mock(
+  "./components/nightEvent",
+  () =>
+    ({ id, hasUnsavedChanges }: { id: number; hasUnsavedChanges: boolean }) =>
+      `Event of ${id}, ${hasUnsavedChanges ? "unsaved" : "saved"}`
+);
 
 const mockedAxios = axios as jest.Mocked<typeof axios>;
 
@@ -63,6 +69,32 @@ describe("HardheadEdit", () => {
 
     expect(await screen.findByText("Harðhausakvöld 42")).toBeInTheDocument();
     expect(screen.getByDisplayValue("18.12.2026 20:00")).toBeInTheDocument();
+  });
+
+  it("counts the night as unsaved until the save is done", async () => {
+    mockedAxios.get.mockResolvedValue({ data: night("2026-12-18T20:00:00") });
+    let finish: (value: unknown) => void = () => undefined;
+    mockedAxios.put.mockReturnValue(
+      new Promise((resolve) => {
+        finish = resolve;
+      })
+    );
+    renderPage();
+    expect(await screen.findByText(/Event of 42, saved/)).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText("Staðsetning"), {
+      target: { value: "Bláskógar 3" },
+    });
+    expect(screen.getByText(/42, unsaved/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Vista kvöld" }));
+    expect(mockedAxios.put).toHaveBeenCalled();
+    expect(screen.getByText(/42, unsaved/)).toBeInTheDocument();
+
+    await act(async () => {
+      finish({});
+      await Promise.resolve();
+    });
+    expect(screen.getByText(/42, saved/)).toBeInTheDocument();
   });
 
   it.each([undefined, null, "not a date"])(

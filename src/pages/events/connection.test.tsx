@@ -1,4 +1,5 @@
 import {
+  act,
   configure,
   fireEvent,
   render,
@@ -143,6 +144,22 @@ describe("Connecting an event", () => {
     choose("");
     expect(screen.getByLabelText("Dagsetning")).toHaveValue("");
     expect(screen.getByLabelText("Staðsetning")).toHaveValue("");
+  });
+
+  it("still opens when the nights can't be fetched, and asks only once", async () => {
+    let requests = 0;
+    connections = () => {
+      requests += 1;
+      return Promise.reject(new Error("Network error"));
+    };
+    renderAt("/events/new?connect=hardhead-123");
+
+    expect(
+      await screen.findByText("Ekki tókst að sækja kvöld til að tengja við.")
+    ).toBeInTheDocument();
+    await act(() => new Promise((resolve) => setTimeout(resolve, 100)));
+    expect(screen.getByLabelText("Nafn")).toHaveValue("");
+    expect(requests).toBe(1);
   });
 
   it("is empty when the night it is opened from can't be chosen", async () => {

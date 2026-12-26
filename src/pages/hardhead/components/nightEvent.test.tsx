@@ -19,9 +19,11 @@ const daysFromNow = (days: number) => {
   return date;
 };
 
+let client: QueryClient;
+
 const renderNight = (date: Date | null, hasUnsavedChanges = false) =>
   render(
-    <QueryClientProvider client={new QueryClient()}>
+    <QueryClientProvider client={client}>
       <MemoryRouter>
         <AuthContext.Provider
           value={{ authTokens: { token: "jwt" }, setAuthTokens: jest.fn() }}
@@ -39,6 +41,7 @@ const renderNight = (date: Date | null, hasUnsavedChanges = false) =>
 describe("NightEvent", () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    client = new QueryClient();
     // What axios returns when the night has no event.
     mockedAxios.get.mockResolvedValue({ data: "" });
   });
@@ -67,7 +70,10 @@ describe("NightEvent", () => {
   it("offers nothing for a night that is over", async () => {
     const { container } = renderNight(daysFromNow(-1));
 
-    await waitFor(() => expect(mockedAxios.get).toHaveBeenCalled());
+    // Nothing is shown while loading either, so wait until it is done.
+    await waitFor(() =>
+      expect(client.getQueryCache().getAll()[0]?.state.status).toBe("success")
+    );
     expect(container).toBeEmptyDOMElement();
   });
 
