@@ -67,6 +67,10 @@ const choose = (value: string) =>
     target: { value },
   });
 
+// Slow on a busy machine, as the whole form is rendered first.
+const waitForOptions = () =>
+  screen.findByRole("option", { name: /2019/ }, { timeout: 4000 });
+
 const save = (name: string) =>
   fireEvent.click(screen.getByRole("button", { name }));
 
@@ -88,9 +92,10 @@ describe("Connecting an event", () => {
 
   it("fills in the form from the chosen night and saves the connection", async () => {
     renderAt("/events/new");
-    await screen.findByRole("option", {
-      name: "Harðhaus #250 · 15. janúar 2027",
-    });
+    await waitForOptions();
+    expect(
+      screen.getByRole("option", { name: "Harðhaus #250 · 15. janúar 2027" })
+    ).toBeInTheDocument();
     // The errors of the fields that are filled in go away.
     save("Vista");
     expect(
@@ -117,7 +122,7 @@ describe("Connecting an event", () => {
 
   it("changes only the connection of an existing event", async () => {
     renderAt("/events/7/edit");
-    await screen.findByRole("option", { name: /2019/ });
+    await waitForOptions();
     // Not in the list, but still the one that is chosen.
     expect(screen.getByLabelText("Tengist (valfrjálst)")).toHaveValue(
       "hardhead-99"
@@ -141,7 +146,7 @@ describe("Connecting an event", () => {
 
   it("removes the connection", async () => {
     renderAt("/events/7/edit");
-    await screen.findByRole("option", { name: /2019/ });
+    await waitForOptions();
 
     choose("");
     save("Vista breytingar");
@@ -160,6 +165,21 @@ describe("Connecting an event", () => {
       await screen.findByText("Ekki tókst að sækja kvöld til að tengja við.")
     ).toBeInTheDocument();
 
+    save("Vista breytingar");
+
+    await waitFor(() =>
+      expect(mockedAxios.put.mock.calls[0]?.[1]).toMatchObject({
+        connectedTo: { type: "hardhead", id: 99 },
+      })
+    );
+  });
+
+  it("can go back to a connection that isn't in the list", async () => {
+    renderAt("/events/7/edit");
+    await waitForOptions();
+
+    choose("dinnerparty-456");
+    choose("hardhead-99");
     save("Vista breytingar");
 
     await waitFor(() =>

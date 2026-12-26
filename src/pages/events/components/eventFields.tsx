@@ -1,7 +1,6 @@
 import { ReactNode, RefObject, SyntheticEvent } from "react";
 import DatePicker from "react-datepicker";
 import "react-datepicker/dist/react-datepicker.css";
-import { ConnectionOption } from "../../../types/event";
 import { toValidDate } from "../../../utils/validDate";
 import {
   DAYS_SHOWN_OPTIONS,
@@ -12,6 +11,7 @@ import {
   EventFormValues,
   parseTypedDate,
 } from "../utils/eventForm";
+import { ChosenConnection } from "../utils/eventConnection";
 import ConnectionField from "./connectionField";
 
 export type UpdateEventField = <K extends keyof EventFormValues>(
@@ -25,7 +25,7 @@ export interface EventFieldsProps {
   errors: EventFormErrors;
   timeInput: RefObject<HTMLInputElement | null>;
   updateField: UpdateEventField;
-  updateConnection: (chosen: ConnectionOption | null) => void;
+  updateConnection: (chosen: ChosenConnection | null) => void;
 }
 
 // Dates are shown in the first format.

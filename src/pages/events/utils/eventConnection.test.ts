@@ -1,6 +1,6 @@
 import { ConnectionOption } from "../../../types/event";
-import { chooseConnection } from "./eventConnection";
-import { createEmptyEventFormValues } from "./eventForm";
+import { chooseConnection, NOTHING_FILLED } from "./eventConnection";
+import { createEmptyEventFormValues, EventFormValues } from "./eventForm";
 
 const night: ConnectionOption = {
   type: "hardhead",
@@ -20,11 +20,20 @@ const unscheduled: ConnectionOption = {
   dateString: "febrúar 2027",
 };
 
+// Chooses one after the other, as in the form.
+const chooseAll = (
+  values: EventFormValues,
+  ...choices: (ConnectionOption | null)[]
+) =>
+  choices.reduce(
+    (current, chosen) =>
+      chooseConnection(current.values, current.filled, chosen),
+    { values, filled: NOTHING_FILLED }
+  ).values;
+
 describe("chooseConnection", () => {
   it("fills in empty fields", () => {
-    const values = chooseConnection(createEmptyEventFormValues(), null, night);
-
-    expect(values).toMatchObject({
+    expect(chooseAll(createEmptyEventFormValues(), night)).toMatchObject({
       connectedTo: night,
       name: "",
       date: new Date(2027, 0, 15),
@@ -34,47 +43,42 @@ describe("chooseConnection", () => {
   });
 
   it("leaves the date empty when only the month is known", () => {
-    const values = chooseConnection(
-      createEmptyEventFormValues(),
-      null,
-      unscheduled
-    );
-
-    expect(values).toMatchObject({ date: null, time: "", location: "" });
+    expect(chooseAll(createEmptyEventFormValues(), unscheduled)).toMatchObject({
+      date: null,
+      time: "",
+      location: "",
+    });
   });
 
-  it("never changes what the user has filled in", () => {
-    const typed = {
-      ...createEmptyEventFormValues(),
-      date: new Date(2027, 0, 16),
-      time: "18:00",
-      location: "Heima",
-    };
-    const expected = {
-      date: typed.date,
-      time: "18:00",
-      location: "Heima",
-    };
+  it.each([
+    ["differs from", new Date(2027, 0, 16), "18:00", "Heima"],
+    ["is the same as", new Date(2027, 0, 15), "20:00", "Bláskógar 3"],
+  ])(
+    "never changes what the user has filled in when it %s what the night has",
+    (_, date, time, location) => {
+      const typed = { ...createEmptyEventFormValues(), date, time, location };
+      const other = { ...night, id: 125, date: "2027-03-01T21:30:00" };
 
-    const first = chooseConnection(typed, null, night);
-    expect(first).toMatchObject(expected);
-    const second = chooseConnection(first, night, unscheduled);
-    expect(second).toMatchObject(expected);
-    expect(chooseConnection(second, unscheduled, null)).toMatchObject(expected);
-  });
+      [[night], [night, other], [night, unscheduled], [night, null]].forEach(
+        (choices) =>
+          expect(chooseAll(typed, ...choices)).toMatchObject({
+            date,
+            time,
+            location,
+          })
+      );
+    }
+  );
 
   it("replaces what the previous night filled in, and removes it with the connection", () => {
-    const first = chooseConnection(createEmptyEventFormValues(), null, night);
+    const empty = createEmptyEventFormValues();
     const other = { ...night, id: 125, date: "2027-03-01T21:30:00" };
-    const second = chooseConnection(first, night, other);
-    expect(second).toMatchObject({
+
+    expect(chooseAll(empty, night, other)).toMatchObject({
       date: new Date(2027, 2, 1),
       time: "21:30",
       location: "Bláskógar 3",
     });
-
-    expect(chooseConnection(second, other, null)).toEqual(
-      createEmptyEventFormValues()
-    );
+    expect(chooseAll(empty, night, other, null)).toEqual(empty);
   });
 });

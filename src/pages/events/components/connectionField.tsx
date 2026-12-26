@@ -1,9 +1,7 @@
+import { useState } from "react";
 import { useConnectionOptions } from "../../../hooks/useEventConnections";
-import {
-  ConnectionOption,
-  ConnectionType,
-  EventConnection,
-} from "../../../types/event";
+import { ConnectionType, EventConnection } from "../../../types/event";
+import { ChosenConnection } from "../utils/eventConnection";
 
 const GROUPS: { type: ConnectionType; label: string }[] = [
   { type: "hardhead", label: "Harðhausakvöld" },
@@ -20,13 +18,20 @@ const ConnectionField = ({
 }: {
   eventId?: number;
   value: EventConnection | null;
-  onChange: (chosen: ConnectionOption | null) => void;
+  onChange: (chosen: ChosenConnection | null) => void;
 }) => {
   const { data: options = [], isError } = useConnectionOptions(eventId);
 
-  // The current one is always there, also while the list is loading or if it's too old to be in it.
-  const isListed =
-    !value || options.some((option) => toKey(option) === toKey(value));
+  // The one the event had is always there, also while the list is loading or if it's too old to be in it.
+  const [original] = useState(value);
+  const unlisted =
+    original && !options.some((option) => toKey(option) === toKey(original))
+      ? original
+      : null;
+
+  const findChosen = (key: string): ChosenConnection | null =>
+    options.find((option) => toKey(option) === key) ??
+    (unlisted && toKey(unlisted) === key ? unlisted : null);
 
   return (
     <div className="col-12">
@@ -34,14 +39,12 @@ const ConnectionField = ({
       <select
         id="event-connection"
         value={value ? toKey(value) : ""}
-        onChange={(e) =>
-          onChange(
-            options.find((option) => toKey(option) === e.target.value) ?? null
-          )
-        }
+        onChange={(e) => onChange(findChosen(e.target.value))}
       >
         <option value="">Engu</option>
-        {isListed ? null : <option value={toKey(value)}>{value.name}</option>}
+        {unlisted ? (
+          <option value={toKey(unlisted)}>{unlisted.name}</option>
+        ) : null}
         {GROUPS.map(({ type, label }) => {
           const group = options.filter((option) => option.type === type);
           return group.length > 0 ? (

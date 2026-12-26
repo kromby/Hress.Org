@@ -1,19 +1,27 @@
-import { ConnectionOption } from "../../../types/event";
+import { ConnectionOption, EventConnection } from "../../../types/event";
 import {
   EventFormValues,
   extractEventTime,
   parseWallClockToLocalDate,
 } from "./eventForm";
 
-type FilledFields = Pick<EventFormValues, "date" | "time" | "location">;
+export type ChosenConnection = EventConnection &
+  Partial<Pick<ConnectionOption, "date" | "location">>;
 
-const EMPTY: FilledFields = { date: null, time: "", location: "" };
+/** The values that a night or party has filled in. The fields it left alone are empty. */
+export type FilledFields = Pick<EventFormValues, "date" | "time" | "location">;
+
+export const NOTHING_FILLED: FilledFields = {
+  date: null,
+  time: "",
+  location: "",
+};
 
 // The date is left out when only the month is known.
-const getFilledFields = (option: ConnectionOption | null): FilledFields => ({
-  date: parseWallClockToLocalDate(option?.date),
-  time: option?.date ? extractEventTime({ date: option.date }) : "",
-  location: option?.location?.trim() ?? "",
+const getFields = (chosen: ChosenConnection | null): FilledFields => ({
+  date: parseWallClockToLocalDate(chosen?.date),
+  time: chosen?.date ? extractEventTime({ date: chosen.date }) : "",
+  location: chosen?.location?.trim() ?? "",
 });
 
 const isSame = (a: Date | string | null, b: Date | string | null) =>
@@ -27,21 +35,30 @@ const isSame = (a: Date | string | null, b: Date | string | null) =>
  */
 export const chooseConnection = (
   values: EventFormValues,
-  previous: ConnectionOption | null,
-  chosen: ConnectionOption | null
-): EventFormValues => {
-  const before = getFilledFields(previous);
-  const after = getFilledFields(chosen);
-  const pick = <K extends keyof FilledFields>(field: K): FilledFields[K] =>
-    isSame(values[field], EMPTY[field]) || isSame(values[field], before[field])
-      ? after[field]
-      : values[field];
+  previouslyFilled: FilledFields,
+  chosen: ChosenConnection | null
+): { values: EventFormValues; filled: FilledFields } => {
+  const fields = getFields(chosen);
+  const fillOr = <K extends keyof FilledFields>(
+    field: K,
+    typed: FilledFields
+  ): FilledFields[K] =>
+    !values[field] || isSame(values[field], previouslyFilled[field])
+      ? fields[field]
+      : typed[field];
 
   return {
-    ...values,
-    connectedTo: chosen,
-    date: pick("date"),
-    time: pick("time"),
-    location: pick("location"),
+    values: {
+      ...values,
+      connectedTo: chosen,
+      date: fillOr("date", values),
+      time: fillOr("time", values),
+      location: fillOr("location", values),
+    },
+    filled: {
+      date: fillOr("date", NOTHING_FILLED),
+      time: fillOr("time", NOTHING_FILLED),
+      location: fillOr("location", NOTHING_FILLED),
+    },
   };
 };

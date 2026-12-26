@@ -1,10 +1,10 @@
 import { FormEvent, useEffect, useRef, useState } from "react";
+import { EventDetail, SaveEventRequest } from "../../../types/event";
 import {
-  ConnectionOption,
-  EventDetail,
-  SaveEventRequest,
-} from "../../../types/event";
-import { chooseConnection } from "../utils/eventConnection";
+  ChosenConnection,
+  chooseConnection,
+  NOTHING_FILLED,
+} from "../utils/eventConnection";
 import {
   buildSaveEventRequest,
   createEmptyEventFormValues,
@@ -82,8 +82,8 @@ const EventForm = ({
   const submitting = useRef(false);
   const mounted = useRef(true);
   const timeInput = useRef<HTMLInputElement>(null);
-  // The night or party that filled in the form.
-  const filledFrom = useRef<ConnectionOption | null>(null);
+  // What the chosen night or party filled in.
+  const filledFields = useRef(NOTHING_FILLED);
 
   useEffect(() => {
     mounted.current = true;
@@ -104,18 +104,23 @@ const EventForm = ({
     }
   };
 
-  const updateConnection = (chosen: ConnectionOption | null) => {
+  const updateConnection = (chosen: ChosenConnection | null) => {
     if (mode === "edit") {
       updateField("connectedTo", chosen);
       return;
     }
 
-    const next = chooseConnection(values, filledFrom.current, chosen);
+    const { values: next, filled } = chooseConnection(
+      values,
+      filledFields.current,
+      chosen
+    );
     // A half-filled time is only in the input itself, and would be lost.
     if (timeInput.current?.validity.badInput) {
       next.time = values.time;
+      filled.time = "";
     }
-    filledFrom.current = chosen;
+    filledFields.current = filled;
     setValues(next);
     setSaveError(null);
     setErrors((current) => ({
