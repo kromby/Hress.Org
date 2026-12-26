@@ -257,6 +257,20 @@ public class EventChatInteractorTests
         _queue.Verify(q => q.EnqueueAsync("id-15"), Times.Once);
     }
 
+    [Theory]
+    [InlineData(UserId)] // The writer created the event
+    [InlineData(-1)] // It isn't known who did
+    public async Task Post_NobodyElseIsInvolved_NotifiesNobody(int creatorId)
+    {
+        HasThread();
+        _events.Setup(e => e.GetEvent(EventId)).ReturnsAsync(new Event { ID = EventId, Name = "Þorrablót", InsertedBy = creatorId });
+
+        await CreateInteractor().PostMessageAsync(EventId, UserId, "Halló", null);
+
+        Assert.Empty(_sent);
+        _seen.Verify(s => s.TryAddUnopenedAsync(It.IsAny<int>(), It.IsAny<string>()), Times.Never);
+    }
+
     [Fact]
     public async Task Post_OnlyAPhoto_SaysSo()
     {
