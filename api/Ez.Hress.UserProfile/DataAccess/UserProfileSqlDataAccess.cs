@@ -24,8 +24,8 @@ public class UserProfileSqlDataAccess : IUserProfileDataAccess
     {
         const string sql = @"SELECT	usr.Id, usr.Username, usr.Inserted, img.ImageID, tName.TextValue 'Name'
                                 FROM	adm_User usr
-                                LEFT OUTER JOIN	upf_Image img ON img.UserID = usr.ID AND img.TypeId = 14
-                                LEFT OUTER JOIN upf_Text tName ON tName.UserId = usr.ID AND tName.TypeId = 83
+                                LEFT OUTER JOIN	upf_Image img ON img.UserID = usr.ID AND img.TypeId = 14 AND img.Deleted IS NULL
+                                LEFT OUTER JOIN upf_Text tName ON tName.UserId = usr.ID AND tName.TypeId = 83 AND tName.Deleted IS NULL
                                 WHERE	usr.Id = @userID
                                 AND	usr.Deleted IS NULL";
 

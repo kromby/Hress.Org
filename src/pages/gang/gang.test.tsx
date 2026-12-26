@@ -112,14 +112,30 @@ it.each([
 });
 
 it("sorts people by username in Icelandic order", async () => {
-  answers.US_L_HRESS = [user(1, "Örn"), user(2, "arni"), user(3, "Bjarki")];
+  // Chrome has no Icelandic order and uses the browser's own language instead.
+  const english = new Intl.Collator("en");
+  const localeCompare = jest
+    .spyOn(String.prototype, "localeCompare")
+    .mockImplementation(function (this: string, other: string) {
+      return english.compare(this, other);
+    });
+  answers.US_L_HRESS = [
+    "Örn",
+    "Zak",
+    "arni",
+    "Þór",
+    "Ási",
+    "Ægir",
+    "Bjarki",
+  ].map((name, i) => user(i + 1, name));
   await renderPage();
 
   expect(
     post("Hressir")
       .getAllByRole("img")
       .map((img) => img.getAttribute("alt"))
-  ).toEqual(["arni", "Bjarki", "Örn"]);
+  ).toEqual(["arni", "Ási", "Bjarki", "Zak", "Þór", "Ægir", "Örn"]);
+  localeCompare.mockRestore();
 });
 
 it("links each photo to the member's page", async () => {

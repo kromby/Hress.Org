@@ -6,6 +6,7 @@ import { useBirthdays } from "../../hooks/useBirthdays";
 import { useSignOutOnUnauthorized } from "../../hooks/useSignOutOnUnauthorized";
 import { useUsers } from "../../hooks/useUsers";
 import { formatBirthday } from "./utils/birthday";
+import { compareIcelandic } from "./utils/icelandicOrder";
 
 const GROUP_TITLES: Record<string, string> = {
   US_L_HRESS: "Hressir",
@@ -54,7 +55,7 @@ const Group = ({ role }: { role: string }) => {
   // A copy, because the array is shared with other pages.
   const sorted =
     users &&
-    [...users].sort((a, b) => a.username.localeCompare(b.username, "is"));
+    [...users].sort((a, b) => compareIcelandic(a.username, b.username));
 
   return (
     <Post
