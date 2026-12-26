@@ -14,13 +14,14 @@ jest.mock("react-global-configuration", () => ({
 jest.mock("../notifications/push", () => ({ disablePush: jest.fn() }));
 jest.mock("../../utils/redirect");
 
+const TOKENS = { token: "jwt" };
 let dropToken: () => void = () => undefined;
 
 const Site = () => {
-  const [authTokens, setAuthTokens] = useState<object | undefined>({
-    token: "jwt",
-  });
-  dropToken = () => setAuthTokens(undefined);
+  const [isLoggedIn, setIsLoggedIn] = useState(true);
+  const authTokens = isLoggedIn ? TOKENS : undefined;
+  const setAuthTokens = (tokens?: object) => setIsLoggedIn(Boolean(tokens));
+  dropToken = () => setIsLoggedIn(false);
   return (
     <AuthContext.Provider value={{ authTokens, setAuthTokens } as never}>
       <MemoryRouter initialEntries={["/profile"]}>

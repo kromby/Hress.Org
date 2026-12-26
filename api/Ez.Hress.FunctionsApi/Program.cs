@@ -115,7 +115,11 @@ void ConfigureServices(IServiceCollection services, IConfigurationRoot config)
     services.AddSingleton<LoginStatusInteractor>();
     // Without the address, logins that have been ended work until the token expires.
     if (Uri.TryCreate(authServiceUrl, UriKind.Absolute, out var authServiceUri))
-        services.AddSingleton<ILoginStatusDataAccess>(_ => new LoginStatusHttpAccess(new HttpClient { Timeout = TimeSpan.FromSeconds(30) }, authServiceUri));
+    {
+        // Kept for as long as the API runs, so connections are renewed now and then to notice a new address.
+        var handler = new SocketsHttpHandler { PooledConnectionLifetime = TimeSpan.FromMinutes(15) };
+        services.AddSingleton<ILoginStatusDataAccess>(_ => new LoginStatusHttpAccess(new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(30) }, authServiceUri));
+    }
 
     // User
     services.AddSingleton<IUserDataAccess, UserSqlDataAccess>();

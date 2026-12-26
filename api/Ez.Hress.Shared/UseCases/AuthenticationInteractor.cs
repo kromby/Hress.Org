@@ -85,8 +85,13 @@ public class AuthenticationInteractor
             new JwtSecurityTokenHandler().ValidateToken(token, CreateValidations([_authenticationInfo.AuthServiceKey]), out _);
             return true;
         }
-        catch (Exception ex) when (ex is SecurityTokenException or ArgumentException)
+        catch (SecurityTokenException)
         {
+            return false;
+        }
+        catch (ArgumentException)
+        {
+            // Not a token at all.
             return false;
         }
     }
