@@ -11,7 +11,7 @@ const VoteNow = () => {
         <Post
           id="0"
           title="Harðhausakosningin"
-          dateFormatted="2025"
+          dateFormatted="2026"
           body={
             <section>
               <p>
