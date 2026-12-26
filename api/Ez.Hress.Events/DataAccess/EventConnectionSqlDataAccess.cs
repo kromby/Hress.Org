@@ -26,6 +26,14 @@ public class EventConnectionSqlDataAccess : IEventConnectionDataAccess
                         WHERE	((" + IsNight + " AND connected.[Date] >= @nightsFrom) OR " + IsDinnerParty + @")
                             AND	NOT EXISTS (SELECT 1 FROM sch_Event other WHERE other.RepEventId = connected.Id AND other.Id <> @eventId)";
 
+    // 52 = guest, 53 = host. User 2646 is left out, as in the nights' guest counts.
+    private const string SelectAttendeesSql = @"SELECT	DISTINCT attendee.UserId
+                        FROM	rep_User attendee
+                        JOIN	rep_Event connected ON connected.Id = attendee.EventId
+                        WHERE	" + IsNight + @"
+                            AND	connected.[Date] >= @from AND connected.[Date] < @to
+                            AND	attendee.TypeId IN (52, 53) AND attendee.UserId <> 2646";
+
     private readonly string _connectionString;
     private readonly ILogger<EventConnectionSqlDataAccess> _log;
 
@@ -53,6 +61,27 @@ public class EventConnectionSqlDataAccess : IEventConnectionDataAccess
         {
             list.Add(new ConnectableNight(GetConnectionType(SqlHelper.GetInt(reader, "TypeId")), SqlHelper.GetInt(reader, "Id"),
                 SqlHelper.GetInt(reader, "Number"), SqlHelper.GetDateTime(reader, "Date"), reader.IsDBNull(location) ? null : reader.GetString(location)));
+        }
+
+        return list;
+    }
+
+    public async Task<IList<int>> GetHardheadAttendeeIds(DateTime from, DateTime to)
+    {
+        _log.LogInformation("[{Class}.{Method}] from: {From}, to: {To}", nameof(EventConnectionSqlDataAccess), nameof(GetHardheadAttendeeIds), from, to);
+
+        using var connection = new SqlConnection(_connectionString);
+        await connection.OpenAsync();
+
+        using var command = new SqlCommand(SelectAttendeesSql, connection);
+        command.Parameters.AddWithValue("@from", from);
+        command.Parameters.AddWithValue("@to", to);
+
+        var list = new List<int>();
+        using var reader = await command.ExecuteReaderAsync();
+        while (await reader.ReadAsync())
+        {
+            list.Add(SqlHelper.GetInt(reader, "UserId"));
         }
 
         return list;

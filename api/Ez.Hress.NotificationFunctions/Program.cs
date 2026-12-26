@@ -61,6 +61,7 @@ var host = new HostBuilder()
         services.AddSingleton(new DbConnectionInfo(dbConnectionString));
         services.AddSingleton<IEventDataAccess, EventSqlDataAccess>();
         services.AddSingleton<IEventRsvpDataAccess, EventRsvpSqlDataAccess>();
+        services.AddSingleton<IEventConnectionDataAccess, EventConnectionSqlDataAccess>();
         services.AddSingleton<EventReminderInteractor>();
     })
     .Build();

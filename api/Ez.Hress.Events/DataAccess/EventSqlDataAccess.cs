@@ -37,6 +37,9 @@ public class EventSqlDataAccess : IEventDataAccess
 
     private const string EventColumns = @"ev.Id, eventDate.[Date] 'EventDate', name.TextValue 'Name', descr.TextValue 'Description', loc.TextValue 'Location', link.TextValue 'Link'";
 
+    private const string ConnectedColumns = @", connected.Id 'ConnectedId', connected.TypeId 'ConnectedTypeId',
+                            connected.Number 'ConnectedNumber', connected.[Date] 'ConnectedDate'";
+
     // Events are only for logged-in users, so they are never saved as public, which is the column's default.
     // The old tables can have triggers, and then OUTPUT only works with INTO.
     private const string InsertEventSql = @"DECLARE @inserted TABLE (Id int);
@@ -136,7 +139,7 @@ public class EventSqlDataAccess : IEventDataAccess
 
     public async Task<IList<Event>> GetEventsToNotify(DateTime day)
     {
-        const string sql = "SELECT " + EventColumns + ", ev.Inserted, ev.InsertedBy, shownFrom.[Date] 'ShownFrom', shownFrom.Saved 'ShownFromSaved'" + EventTables + @"
+        const string sql = "SELECT " + EventColumns + ConnectedColumns + ", ev.Inserted, ev.InsertedBy, shownFrom.[Date] 'ShownFrom', shownFrom.Saved 'ShownFromSaved'" + EventTables + @"
                             AND	eventDate.[Date] >= @day
                             AND	(eventDate.[Date] < @nextDay OR (shownFrom.[Date] >= @day AND shownFrom.[Date] < @nextDay))
                         ORDER BY eventDate.[Date], ev.Id";
@@ -161,6 +164,7 @@ public class EventSqlDataAccess : IEventDataAccess
             entity.InsertedBy = SqlHelper.GetInt(reader, "InsertedBy");
             entity.ShownFrom = SqlHelper.GetDateTimeNullable(reader, "ShownFrom");
             entity.ShownFromSaved = SqlHelper.GetDateTimeNullable(reader, "ShownFromSaved");
+            entity.ConnectedTo = ParseConnection(reader);
             list.Add(entity);
         }
 
@@ -169,8 +173,7 @@ public class EventSqlDataAccess : IEventDataAccess
 
     public async Task<Event?> GetEvent(int id)
     {
-        const string sql = "SELECT " + EventColumns + @", ev.InsertedBy, shownFrom.[Date] 'ShownFrom', connected.Id 'ConnectedId', connected.TypeId 'ConnectedTypeId',
-                            connected.Number 'ConnectedNumber', connected.[Date] 'ConnectedDate'" + EventTables + @"
+        const string sql = "SELECT " + EventColumns + ConnectedColumns + ", ev.InsertedBy, shownFrom.[Date] 'ShownFrom'" + EventTables + @"
                             AND	ev.Id = @id";
 
         _log.LogInformation("[{Class}.{Method}] id: {Id}", nameof(EventSqlDataAccess), nameof(GetEvent), id);
