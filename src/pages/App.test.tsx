@@ -7,12 +7,10 @@ import {
   waitFor,
 } from "@testing-library/react";
 import axios from "axios";
+import jwt from "jsonwebtoken";
 import config from "react-global-configuration";
 import { createLoginUrl } from "../utils/authService";
 import App from "./App";
-
-// Has no types.
-const jwt = require("jsonwebtoken");
 
 jest.mock("axios");
 jest.mock("../utils/redirect");

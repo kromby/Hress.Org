@@ -7,13 +7,14 @@ jest.mock("react-global-configuration", () => ({
   get: () => "https://api.test",
 }));
 
-const answer = async (request: InternalAxiosRequestConfig) => ({
-  data: null,
-  status: 200,
-  statusText: "OK",
-  headers: {},
-  config: request,
-});
+const answer = (request: InternalAxiosRequestConfig) =>
+  Promise.resolve({
+    data: null,
+    status: 200,
+    statusText: "OK",
+    headers: {},
+    config: request,
+  });
 const adapter = jest.fn(answer);
 
 const sentHeader = async (url: string, headers?: Record<string, string>) => {

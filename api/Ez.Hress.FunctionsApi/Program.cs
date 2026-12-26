@@ -55,12 +55,10 @@ config = new ConfigurationBuilder()
     .Build();
 
 var host = new HostBuilder()
-    .ConfigureFunctionsWebApplication(builder =>
-    {
-        // First, so that the web app learns when a login has been ended.
-        builder.UseMiddleware<LoginEndedMiddleware>();
-        builder.UseMiddleware<LoginRequiredMiddleware>();
-    })
+    // LoginEnded runs first, so that the web app learns when a login has been ended.
+    .ConfigureFunctionsWebApplication(builder => builder
+        .UseMiddleware<LoginEndedMiddleware>()
+        .UseMiddleware<LoginRequiredMiddleware>())
     .ConfigureServices(services =>
     {
         services.AddApplicationInsightsTelemetryWorkerService();
