@@ -35,65 +35,6 @@ public class NotificationInteractor(
         return saved;
     }
 
-    /// <summary>Time of day (UTC, which is also Iceland's time) the Hardhead reminder is stamped with.</summary>
-    public static readonly TimeSpan HardheadReminderTime = TimeSpan.FromHours(9);
-
-    /// <summary>
-    /// Tells each recipient that Hardhead night <paramref name="hardheadID"/> is tonight, with its start time
-    /// and location when they are known (e.g. "Harðhaus #250 er í kvöld kl. 20:00 hjá Jónsi · Bláskógar 3"). One notification
-    /// per recipient, stamped at <see cref="HardheadReminderTime"/> on <paramref name="day"/> and keyed by
-    /// the night, so running this again for the same day saves and queues nothing new.
-    /// Returns how many notifications were queued.
-    /// </summary>
-    public async Task<int> NotifyHardheadTonightAsync(int hardheadID, int number, string hostName, DateTime day, IEnumerable<int> recipientUserIDs,
-        TimeSpan? startTime = null, string? location = null)
-    {
-        log.LogInformation("[{Class}.{Method}] Notifying about Hardhead night {HardheadID}", nameof(NotificationInteractor), nameof(NotifyHardheadTonightAsync), hardheadID);
-        if (hardheadID <= 0)
-        {
-            throw new ArgumentException("Hardhead ID must be positive", nameof(hardheadID));
-        }
-
-        var title = $"Harðhaus #{number} er í kvöld";
-        if (startTime.HasValue)
-        {
-            title += $" kl. {startTime.Value:hh\\:mm}";
-        }
-        if (!string.IsNullOrWhiteSpace(hostName))
-        {
-            title += $" hjá {hostName}";
-        }
-        if (!string.IsNullOrWhiteSpace(location))
-        {
-            title += $" · {location.Trim()}";
-        }
-        title = Truncate(title);
-
-        var created = DateTime.SpecifyKind(day.Date, DateTimeKind.Utc) + HardheadReminderTime;
-        var queued = 0;
-        foreach (var userID in recipientUserIDs.Where(id => id > 0).Distinct())
-        {
-            var saved = await notifications.SaveIfNewAsync(new Notification
-            {
-                Type = NotificationTypes.Hardhead,
-                Title = title,
-                Link = $"/hardhead/{hardheadID}",
-                RecipientUserID = userID,
-                Created = created,
-                Key = $"hardhead-{hardheadID}"
-            });
-            if (saved == null)
-            {
-                continue;
-            }
-            await queue.EnqueueAsync(saved.ID);
-            queued++;
-        }
-
-        log.LogInformation("[{Class}.{Method}] Queued {Queued} notifications for Hardhead night {HardheadID}", nameof(NotificationInteractor), nameof(NotifyHardheadTonightAsync), queued, hardheadID);
-        return queued;
-    }
-
     /// <summary>
     /// Tells everyone except <paramref name="addedByUserID"/> that beer <paramref name="beerID"/> was added to
     /// the Ölrýnir season, titled "{name} · {producer}". One shared notification that the adder doesn't see.
