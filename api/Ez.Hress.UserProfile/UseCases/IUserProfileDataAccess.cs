@@ -7,6 +7,9 @@ public interface IUserProfileDataAccess
 {
     Task<UserBasicEntity?> GetUser(int userID);
 
+    /// <summary>Dates of birth by user ID.</summary>
+    Task<IDictionary<int, DateOnly>> GetBirthdays();
+
     Task<IList<Transaction>> GetTransactions(int userID, bool includePaid);
 
     Task<IList<Relation>> GetRelations(int userID);

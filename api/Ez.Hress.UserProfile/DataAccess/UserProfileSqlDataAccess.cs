@@ -52,6 +52,33 @@ public class UserProfileSqlDataAccess : IUserProfileDataAccess
         return null;
     }
 
+    public async Task<IDictionary<int, DateOnly>> GetBirthdays()
+    {
+        const string sql = @"SELECT	dt.UserId, dt.DateTimeValue
+                                FROM	upf_DateTime dt
+                                JOIN	gen_Type typ ON typ.Id = dt.TypeId AND RTRIM(typ.Shortcode) = 'DATE_BIRTHDAY'
+                                JOIN	adm_User usr ON usr.Id = dt.UserId AND usr.Deleted IS NULL
+                                WHERE	dt.Deleted IS NULL
+                                AND	dt.DateTimeValue IS NOT NULL
+                                ORDER BY dt.Id";
+
+        _log.LogInformation("[{Class}.{Method}] Executing SQL: '{SQL}'", _class, nameof(GetBirthdays), sql);
+
+        var birthdays = new Dictionary<int, DateOnly>();
+        using var connection = new SqlConnection(_connectionString);
+        await connection.OpenAsync();
+
+        using var command = new SqlCommand(sql, connection);
+        using var reader = await command.ExecuteReaderAsync();
+        while (await reader.ReadAsync())
+        {
+            // Ordered by ID, so the latest row wins.
+            birthdays[SqlHelper.GetInt(reader, "UserId")] = DateOnly.FromDateTime(SqlHelper.GetDateTime(reader, "DateTimeValue"));
+        }
+
+        return birthdays;
+    }
+
     public async Task<IList<Relation>> GetRelations(int userID)
     {
         const string sql = @"SELECT	rel.Id, rel.PrimaryUserId, prim.Username 'PrimaryUsername', primUserPhoto.ImageId 'PrimaryImageId', 

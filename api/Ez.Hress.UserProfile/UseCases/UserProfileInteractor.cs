@@ -1,4 +1,5 @@
 ﻿using Ez.Hress.Shared.Entities;
+using Ez.Hress.Shared.UseCases;
 using Ez.Hress.UserProfile.Entities;
 using Microsoft.Extensions.Logging;
 
@@ -6,12 +7,16 @@ namespace Ez.Hress.UserProfile.UseCases;
 
 public class UserProfileInteractor
 {
+    private const int MaxBirthdays = 20;
+
     private readonly IUserProfileDataAccess _userDataAccess;
+    private readonly IUserInteractor _userInteractor;
     private readonly ILogger<UserProfileInteractor> _log;
 
-    public UserProfileInteractor(IUserProfileDataAccess userDataAccess, ILogger<UserProfileInteractor> log)
+    public UserProfileInteractor(IUserProfileDataAccess userDataAccess, IUserInteractor userInteractor, ILogger<UserProfileInteractor> log)
     {
         _userDataAccess = userDataAccess;
+        _userInteractor = userInteractor;
         _log = log;
     }
 
@@ -19,6 +24,36 @@ public class UserProfileInteractor
     {
         return await _userDataAccess.GetUser(userID);
     }
+
+    public async Task<IList<Birthday>> GetNextBirthdaysAsync(IReadOnlyCollection<string> roles, int count, DateOnly today)
+    {
+        // An empty role would give every user, not only those in a group.
+        if (roles.Count == 0 || roles.Any(string.IsNullOrWhiteSpace))
+            throw new ArgumentException("At least one role is required, and none can be empty.", nameof(roles));
+        if (count is < 1 or > MaxBirthdays)
+            throw new ArgumentException($"Count must be from 1 to {MaxBirthdays}.", nameof(count));
+
+        _log.LogInformation("[{Class}.{Method}] roles: {Roles}, count: {Count}", nameof(UserProfileInteractor), nameof(GetNextBirthdaysAsync), string.Join(", ", roles), count);
+
+        var users = new Dictionary<int, UserBasicEntity>();
+        foreach (var role in roles.Distinct())
+        {
+            foreach (var user in await _userInteractor.GetUsers(role))
+                users[user.ID] = user;
+        }
+
+        return (await GetKnownBirthdaysAsync())
+            .Where(b => users.ContainsKey(b.Key))
+            .Select(b => new Birthday(users[b.Key], b.Value))
+            .OrderBy(b => Birthday.Next(b.Date, today))
+            .ThenBy(b => b.User.Username)
+            .Take(count)
+            .ToList();
+    }
+
+    /// <summary>The old site stored a missing birthday as year 1.</summary>
+    private async Task<Dictionary<int, DateOnly>> GetKnownBirthdaysAsync() =>
+        (await _userDataAccess.GetBirthdays()).Where(b => b.Value.Year > 1).ToDictionary(b => b.Key, b => b.Value);
 
     public async Task<BalanceSheet> GetBalanceSheetAsync(int userID, bool includePaid = false)
     {
