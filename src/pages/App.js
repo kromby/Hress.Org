@@ -270,6 +270,8 @@ function App() {
                     </RequireLogin>
                   }
                 />
+                {/* "Spurðu Ingvar" and "Svara Ingvar" are still on the old site. */}
+                <Route path="askingvar/*" element={<LegacyFrame />} />
                 <Route
                   path=":id"
                   element={
@@ -332,6 +334,7 @@ function App() {
               <Route path="/" element={<MainSidebar />} />
               <Route path="beer" element={<BeerSidebar />} />
               <Route path="chat/*" element={authTokens && <ChatSidebar />} />
+              <Route path="chat/askingvar/*" element={null} />
               <Route path="dinnerparties" element={<DinnerPartySidebar />} />
               <Route path="hardhead" element={<HardheadSidebar />} />
               <Route path="hardhead/awards" element={<AwardsSidebar />} />

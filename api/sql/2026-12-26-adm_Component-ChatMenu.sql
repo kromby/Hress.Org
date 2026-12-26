@@ -11,9 +11,9 @@
 -- a) The menu items that lead to the chat. Expect exactly one with ParentId set
 --    and NavigateUrl ~/chat: the menu on /chat is the items below that one. If
 --    there are none, or more than one, stop: step 2 changes nothing then.
--- b) The items below it. Step 2 marks those that lead to the old chat pages
---    (~/chat/...) as deleted, e.g. the old page for creating a chat. If there is
---    one that should stay, take it out of step 2 first.
+-- b) The items below it. Step 2 marks the old page for creating a chat
+--    (~/chat/manage/...) as deleted. "Spurðu Ingvar" and "Svara Ingvar" stay, and
+--    still open the old site.
 -- c) The categories. Expect one named Ölrýni (or Ölrýnir, if this has been run).
 ------------------------------------------------------------------------------
 SELECT c.Id, c.ParentId, c.Name, c.Description, c.NavigateUrl, c.IsPublic, c.IsLegacy, c.Sort
@@ -55,7 +55,7 @@ WHERE Id = @menuId AND IsLegacy = 1;
 
 UPDATE dbo.adm_Component
 SET Deleted = GETDATE(), DeletedBy = 1
-WHERE ParentId = @menuId AND TypeId = @menuType AND NavigateUrl LIKE '~/chat/%' AND NavigateUrl <> '~/chat/new' AND Deleted IS NULL;
+WHERE ParentId = @menuId AND TypeId = @menuType AND NavigateUrl LIKE '~/chat/manage/%' AND Deleted IS NULL;
 
 IF NOT EXISTS (SELECT 1 FROM dbo.adm_Component WHERE ParentId = @menuId AND TypeId = @menuType AND NavigateUrl = '~/chat/new' AND Deleted IS NULL)
     INSERT INTO dbo.adm_Component (TypeId, GroupType, IsPublic, IsLegacy, Name, Description, NavigateUrl, Sort, Hits, ParentId, InsertedBy, Inserted)
@@ -72,7 +72,7 @@ GO
 
 ------------------------------------------------------------------------------
 -- Step 3: check the result. Expect the menu item with IsLegacy 0, "Nýtt spjall"
--- below it, and the category Ölrýnir.
+-- and the two for Ingvar below it, "Stofna spjall" deleted, and the category Ölrýnir.
 ------------------------------------------------------------------------------
 SELECT c.Id, c.ParentId, c.Name, c.NavigateUrl, c.IsPublic, c.IsLegacy, c.Sort, c.Deleted
 FROM dbo.adm_Component c
