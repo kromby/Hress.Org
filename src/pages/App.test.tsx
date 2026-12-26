@@ -115,7 +115,7 @@ test("the page the old site sends its users to logs them in", async () => {
 test("a login that ends while the menu is open doesn't leave the login page dimmed", async () => {
   logIn();
   const { token } = JSON.parse(localStorage.getItem("tokens") as string);
-  openPage("/gang");
+  openPage("/yearly");
   fireEvent.click(screen.getByText("Menu"));
   expect(document.querySelector(".is-menu-visible")).not.toBeNull();
 
@@ -130,6 +130,6 @@ test("a login that ends while the menu is open doesn't leave the login page dimm
     }).catch(() => undefined);
   });
 
-  await waitFor(() => expect(createLoginUrl).toHaveBeenCalledWith("/gang"));
+  await waitFor(() => expect(createLoginUrl).toHaveBeenCalledWith("/yearly"));
   expect(document.querySelector(".is-menu-visible")).toBeNull();
 });

@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
 using System;
 using System.Diagnostics;
+using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.Azure.Functions.Worker;
 
@@ -89,6 +90,67 @@ public class UsersFunction
         {
             stopwatch.Stop();
             _log.LogInformation($"[HardheadRuleFunctions] Elapsed: {stopwatch.ElapsedMilliseconds} ms.");
+        }
+    }
+
+    [Function("usersBirthdays")]
+    public async Task<IActionResult> RunBirthdaysAsync(
+        [HttpTrigger(AuthorizationLevel.Function, "get", Route = "users/birthdays")] HttpRequest req)
+    {
+        var methodName = nameof(RunBirthdaysAsync);
+        _log.LogInformation("[{Class}.{Method}] C# HTTP trigger function processed a request.", _function, methodName);
+
+        if (!AuthenticationUtil.GetAuthenticatedUserID(_authenticationInteractor, req.Headers, _log, out _))
+        {
+            _log.LogInformation("[{Class}.{Method}] JWT is not valid!", _function, methodName);
+            return new UnauthorizedResult();
+        }
+
+        var count = 6;
+        if (req.Query.ContainsKey("count") && !int.TryParse(req.Query["count"], out count))
+            return new BadRequestObjectResult("Count must be a number.");
+
+        try
+        {
+            var roles = req.Query["role"].Select(role => role ?? string.Empty).ToList();
+            // UTC is the local time in Iceland.
+            var today = DateOnly.FromDateTime(DateTime.UtcNow);
+            return new OkObjectResult(await _userProfileInteractor.GetNextBirthdaysAsync(roles, count, today));
+        }
+        catch (ArgumentException aex)
+        {
+            _log.LogError(aex, "[{Class}.{Method}] Invalid input", _function, methodName);
+            return new BadRequestObjectResult(aex.Message);
+        }
+        catch (Exception ex)
+        {
+            _log.LogError(ex, "[{Class}.{Method}] Unhandled error", _function, methodName);
+            throw;
+        }
+    }
+
+    [Function("usersProfile")]
+    public async Task<IActionResult> RunProfileAsync(
+        [HttpTrigger(AuthorizationLevel.Function, "get", Route = "users/{id:int}/profile")] HttpRequest req, int id)
+    {
+        var methodName = nameof(RunProfileAsync);
+        _log.LogInformation("[{Class}.{Method}] C# HTTP trigger function processed a request.", _function, methodName);
+
+        if (!AuthenticationUtil.GetAuthenticatedUserID(_authenticationInteractor, req.Headers, _log, out _))
+        {
+            _log.LogInformation("[{Class}.{Method}] JWT is not valid!", _function, methodName);
+            return new UnauthorizedResult();
+        }
+
+        try
+        {
+            var profile = await _userProfileInteractor.GetProfileAsync(id);
+            return profile == null ? new NotFoundResult() : new OkObjectResult(profile);
+        }
+        catch (Exception ex)
+        {
+            _log.LogError(ex, "[{Class}.{Method}] Unhandled error", _function, methodName);
+            throw;
         }
     }
 

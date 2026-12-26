@@ -1,0 +1,46 @@
+.member-details {
+  display: grid;
+  gap: 2em;
+  grid-template-columns: 180px minmax(0, 1fr);
+  margin-bottom: 2em;
+}
+
+.member-details img {
+  aspect-ratio: 1;
+  object-fit: cover;
+  width: 180px;
+}
+
+.member-facts {
+  align-content: start;
+  display: grid;
+  gap: 1em;
+  margin: 0;
+}
+
+.member-facts dt {
+  font-family: "Raleway", Helvetica, sans-serif;
+  font-size: 0.7em;
+  font-weight: 800;
+  letter-spacing: 0.15em;
+  margin: 0;
+  text-transform: uppercase;
+}
+
+.member-facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.member-contacts {
+  margin-bottom: 2em;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+@media screen and (max-width: 736px) {
+  .member-details,
+  .member-contacts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
