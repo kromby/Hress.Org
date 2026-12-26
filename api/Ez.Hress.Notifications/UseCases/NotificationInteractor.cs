@@ -254,6 +254,73 @@ public class NotificationInteractor(
         return queued;
     }
 
+    /// <summary>
+    /// Tells each recipient that <paramref name="username"/> wrote about an event, titled "{username} um {event}: {text}".
+    /// A recipient who has been told about the chat isn't told again until <see cref="MarkEventChatOpenedAsync"/>.
+    /// A recipient that fails is logged and skipped. Returns how many notifications were queued.
+    /// </summary>
+    public async Task<int> NotifyEventMessageAsync(EventNotice notice, string username, string text, IEnumerable<int> recipientUserIDs)
+    {
+        LogAndCheckEvent(nameof(NotifyEventMessageAsync), notice);
+        var title = $"{CollapseWhitespace(username)} um {CollapseWhitespace(notice.Name)}: {CollapseWhitespace(text)}";
+        var created = DateTime.UtcNow;
+
+        var results = await Task.WhenAll(recipientUserIDs.Where(id => id > 0).Distinct().Select(userID =>
+        {
+            var notification = CreateEventNotification(notice, NotificationTypes.EventChat, title, created, null);
+            notification.RecipientUserID = userID;
+            return TryNotifyUntilOpenedAsync(notification, userID, EventChatKey(notice.EventID));
+        }));
+        return results.Count(queued => queued);
+    }
+
+    /// <summary>Call when the member opens the event's chat, so that they are told about the next message in it.</summary>
+    public async Task MarkEventChatOpenedAsync(int eventID, int userID)
+    {
+        log.LogInformation("[{Class}.{Method}] User {UserID} opened the chat about event {EventID}", nameof(NotificationInteractor), nameof(MarkEventChatOpenedAsync), userID, eventID);
+        await seen.RemoveUnopenedAsync(userID, EventChatKey(eventID));
+    }
+
+    private static string EventChatKey(int eventID) => $"{NotificationTypes.EventChat}-{eventID}";
+
+    private async Task<bool> TryNotifyUntilOpenedAsync(Notification notification, int userID, string key)
+    {
+        var added = false;
+        try
+        {
+            added = await seen.TryAddUnopenedAsync(userID, key);
+            if (!added)
+            {
+                return false;
+            }
+            var saved = await notifications.SaveAsync(notification);
+            await queue.EnqueueAsync(saved.ID);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            log.LogWarning(ex, "[{Class}.{Method}] Notifying user {UserID} about '{Key}' failed", nameof(NotificationInteractor), nameof(TryNotifyUntilOpenedAsync), userID, key);
+            if (added)
+            {
+                await ForgetUnopenedAsync(userID, key);
+            }
+            return false;
+        }
+    }
+
+    // They weren't told, so the next message has to tell them.
+    private async Task ForgetUnopenedAsync(int userID, string key)
+    {
+        try
+        {
+            await seen.RemoveUnopenedAsync(userID, key);
+        }
+        catch (Exception ex)
+        {
+            log.LogWarning(ex, "[{Class}.{Method}] User {UserID} won't be notified about '{Key}' until they open it", nameof(NotificationInteractor), nameof(ForgetUnopenedAsync), userID, key);
+        }
+    }
+
     private void LogAndCheckEvent(string method, EventNotice notice)
     {
         log.LogInformation("[{Class}.{Method}] Notifying about event {EventID}", nameof(NotificationInteractor), method, notice.EventID);

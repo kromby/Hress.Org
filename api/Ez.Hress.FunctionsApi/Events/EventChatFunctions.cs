@@ -30,7 +30,7 @@ public class EventChatFunctions
         RunAsync(req, nameof(RunMessagesAsync), async userId =>
         {
             if (!HttpMethods.IsPost(req.Method))
-                return new OkObjectResult(await _chatInteractor.GetMessagesAsync(id));
+                return new OkObjectResult(await _chatInteractor.GetMessagesAsync(id, userId));
 
             var input = await ReadInputAsync(req);
             var message = await _chatInteractor.PostMessageAsync(id, userId, input.Text, input.ImageID);

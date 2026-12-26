@@ -59,6 +59,7 @@ public class PushInteractorTests
     [InlineData(NotificationTypes.Event, "Viðburður á næstunni")]
     [InlineData(NotificationTypes.EventChanged, "Breyttur viðburður")]
     [InlineData(NotificationTypes.EventToday, "Viðburður í dag")]
+    [InlineData(NotificationTypes.EventChat, "Spjall um viðburð")]
     public async Task Send_EventNotification_UsesTitleOfItsType(string type, string expectedTitle)
     {
         _notifications.Setup(n => n.GetAsync("e1")).ReturnsAsync(new Notification { ID = "e1", Type = type, Title = "Þorrablót", Link = "/events/7" });

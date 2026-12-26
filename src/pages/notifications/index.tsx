@@ -19,6 +19,7 @@ const typeLabels: Record<string, string> = {
   event: "Viðburður á næstunni",
   "event-changed": "Breyttur viðburður",
   "event-today": "Viðburður í dag",
+  "event-chat": "Spjall um viðburð",
 };
 
 const NotificationsPage = () => {
