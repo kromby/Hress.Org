@@ -37,7 +37,7 @@ public class UsersFunctionTests
     [Fact]
     public async Task Birthdays_NoToken_Returns401()
     {
-        Assert.IsType<UnauthorizedResult>(await _function.RunBirthdays(Request("?role=US_L_HRESS&count=6", loggedIn: false)));
+        Assert.IsType<UnauthorizedResult>(await _function.RunBirthdaysAsync(Request("?role=US_L_HRESS&count=6", loggedIn: false)));
         _dataAccess.VerifyNoOtherCalls();
         _users.VerifyNoOtherCalls();
     }
@@ -49,33 +49,33 @@ public class UsersFunctionTests
     [InlineData("?role=US_L_HRESS&count=21")]
     [InlineData("?role=US_L_HRESS&count=x")]
     public async Task Birthdays_InvalidInput_Returns400(string query) =>
-        Assert.IsType<BadRequestObjectResult>(await _function.RunBirthdays(Request(query)));
+        Assert.IsType<BadRequestObjectResult>(await _function.RunBirthdaysAsync(Request(query)));
 
     [Fact]
     public async Task Birthdays_UnknownRole_Returns400()
     {
         _users.Setup(x => x.GetUsers("NOPE")).ThrowsAsync(new ArgumentException("Unrecognized role code"));
-        Assert.IsType<BadRequestObjectResult>(await _function.RunBirthdays(Request("?role=NOPE")));
+        Assert.IsType<BadRequestObjectResult>(await _function.RunBirthdaysAsync(Request("?role=NOPE")));
     }
 
     [Fact]
     public async Task Birthdays_CountLeftOut_ReturnsSix()
     {
-        var result = Assert.IsType<OkObjectResult>(await _function.RunBirthdays(Request("?role=US_L_HRESS")));
+        var result = Assert.IsType<OkObjectResult>(await _function.RunBirthdaysAsync(Request("?role=US_L_HRESS")));
         Assert.Equal(6, Assert.IsAssignableFrom<IList<Birthday>>(result.Value).Count);
     }
 
     [Fact]
     public async Task Profile_NoToken_Returns401()
     {
-        Assert.IsType<UnauthorizedResult>(await _function.RunProfile(Request(loggedIn: false), 1));
+        Assert.IsType<UnauthorizedResult>(await _function.RunProfileAsync(Request(loggedIn: false), 1));
         _dataAccess.VerifyNoOtherCalls();
         _users.VerifyNoOtherCalls();
     }
 
     [Fact]
     public async Task Profile_UnknownUser_Returns404() =>
-        Assert.IsType<NotFoundResult>(await _function.RunProfile(Request(), 99));
+        Assert.IsType<NotFoundResult>(await _function.RunProfileAsync(Request(), 99));
 
     [Fact]
     public async Task Profile_ReturnsTheMember()
@@ -86,7 +86,7 @@ public class UsersFunctionTests
         _dataAccess.Setup(x => x.GetPhotoIds(1)).ReturnsAsync([]);
         _users.Setup(x => x.GetUsers("US_L_HEAD")).ReturnsAsync([]);
 
-        var result = Assert.IsType<OkObjectResult>(await _function.RunProfile(Request(), 1));
+        var result = Assert.IsType<OkObjectResult>(await _function.RunProfileAsync(Request(), 1));
         Assert.Equal("user1", Assert.IsType<MemberProfile>(result.Value).User.Username);
     }
 

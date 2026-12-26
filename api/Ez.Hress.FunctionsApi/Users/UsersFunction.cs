@@ -94,10 +94,10 @@ public class UsersFunction
     }
 
     [Function("usersBirthdays")]
-    public async Task<IActionResult> RunBirthdays(
+    public async Task<IActionResult> RunBirthdaysAsync(
         [HttpTrigger(AuthorizationLevel.Function, "get", Route = "users/birthdays")] HttpRequest req)
     {
-        var methodName = nameof(RunBirthdays);
+        var methodName = nameof(RunBirthdaysAsync);
         _log.LogInformation("[{Class}.{Method}] C# HTTP trigger function processed a request.", _function, methodName);
 
         if (!AuthenticationUtil.GetAuthenticatedUserID(_authenticationInteractor, req.Headers, _log, out _))
@@ -130,10 +130,10 @@ public class UsersFunction
     }
 
     [Function("usersProfile")]
-    public async Task<IActionResult> RunProfile(
+    public async Task<IActionResult> RunProfileAsync(
         [HttpTrigger(AuthorizationLevel.Function, "get", Route = "users/{id:int}/profile")] HttpRequest req, int id)
     {
-        var methodName = nameof(RunProfile);
+        var methodName = nameof(RunProfileAsync);
         _log.LogInformation("[{Class}.{Method}] C# HTTP trigger function processed a request.", _function, methodName);
 
         if (!AuthenticationUtil.GetAuthenticatedUserID(_authenticationInteractor, req.Headers, _log, out _))
