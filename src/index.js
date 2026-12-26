@@ -38,6 +38,8 @@ function setConfig() {
       authPath: process.env.REACT_APP_AUTH_PATH ?? "https://auth.hress.org",
       imagePath: process.env.REACT_APP_IMAGE_PATH,
       omdb: process.env.REACT_APP_OMDB,
+      // The groups on /gang, in order. "US_L_HEAD" (Harðhausar) can be added.
+      gangGroups: ["US_L_HRESS", "US_L_FRND"],
     },
     {
       freeze: false,
