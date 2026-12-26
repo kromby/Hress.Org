@@ -21,7 +21,7 @@ Move the chat from the old site to the new one, reusing the chat built for ﾃ僕rﾃ
 **`/chat/new`: new chat**
 - Name, a category drop-down with nothing chosen at first, and "Stofna". Both fields are required. The drop-down has the 9 public categories; ﾃ僕rﾃｽnir and event chats start from a beer or an event.
 - Creates an open chat and goes to it.
-- Reached from "Nﾃｽtt spjall" in the burger menu, which is a new menu row in the database for `/chat`.
+- Reached from "Stofna spjall" in the burger menu, the existing menu row in the database for `/chat`.
 
 **`/chat/<id>`: one chat**
 - The existing `Chat` component. Shows the newest messages, and loads older ones when scrolling up.
@@ -64,7 +64,7 @@ Old messages contain HTML. They are shown as plain text with line breaks, and se
 
 ## Database changes, run by hand
 
-- Add the "Nﾃｽtt spjall" menu row for `/chat`.
+- Point the "Stofna spjall" menu row for `/chat` to `~/chat/new`.
 - Rename the category "ﾃ僕rﾃｽni" to "ﾃ僕rﾃｽnir".
 
 ## Testing
