@@ -42,6 +42,7 @@ import ChatSidebar from "./chat/sidebar";
 import HistorySidebar from "./news/historySidebar";
 import DinnerParties from "./dinnerparties";
 import DinnerParty from "./dinnerparties/dinnerparty";
+import { gangRoutes } from "./gang/routes";
 import Profile from "./profile";
 import Albums from "./albums";
 import Album from "./albums/album";
@@ -292,7 +293,7 @@ function App() {
                 <Route path=":id" element={<DinnerParty />} />
                 {/* <Route path="dinnerparties/courses/:typeID" element={<Election2022/>} /> */}
               </Route>
-              <Route path="gang" element={<LegacyFrame />} />
+              {gangRoutes}
               <Route path="hressgames" element={<LegacyFrame />} />
               <Route path="mission" element={<LegacyFrame />} />
               <Route path="events">

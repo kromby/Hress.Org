@@ -10,9 +10,7 @@ const AuthorOld = ({
   UserPath = null,
 }) => {
   const [user, setUser] = useState();
-  const [userPath, setUserPath] = useState(
-    "http://www.hress.org/Gang/Single.aspx?Id="
-  );
+  const [userPath, setUserPath] = useState("/gang/");
 
   useEffect(() => {
     const getUser = async () => {

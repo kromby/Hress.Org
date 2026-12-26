@@ -19,9 +19,7 @@ const Author: React.FC<AuthorProps> = ({
   userPath = undefined,
 }) => {
   const { user: fetchedUser, loading, error } = useUserByHref(href);
-  const [userURL, setUserURL] = useState(
-    "http://www.hress.org/Gang/Single.aspx?Id="
-  );
+  const [userURL, setUserURL] = useState("/gang/");
 
   const IMAGE_SIZES = {
     Expanded: 50,
