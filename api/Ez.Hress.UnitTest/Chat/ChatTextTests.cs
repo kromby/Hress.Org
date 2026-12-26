@@ -37,6 +37,20 @@ public class ChatTextTests
     }
 
     [Theory]
+    [InlineData("<table><tr><td>A</td><td>B</td></tr><tr><th>C</th></tr></table>", "A B\nC")]
+    [InlineData("<IMG src=/s.gif border=0>", "(/s.gif)")]
+    public void ToPlainText_KeepsCellsApartAndUnquotedPictures(string stored, string expected) =>
+        Assert.Equal(expected, ChatText.ToPlainText(stored));
+
+    [Theory]
+    [InlineData("Sjá <iframe width=\"5\" src=\"http://www.youtube.com/embed/4TshFWSsrn8\" allowfullscreen=\"\"></iframe>", "Sjá https://www.youtube.com/watch?v=4TshFWSsrn8")]
+    [InlineData("<object width=\"425\"><param name=\"movie\" value=\"http://www.youtube.com/v/MeSSwKffj9o&amp;hl=en\"></param><embed src=\"http://www.youtube.com/v/MeSSwKffj9o&amp;hl=en\"></embed></object>flott", "https://www.youtube.com/watch?v=MeSSwKffj9o flott")]
+    [InlineData("<embed src='http://x.is/a.swf'>", "http://x.is/a.swf")]
+    [InlineData("<object id=\"flashObj\"><p>x</p></object>", "x")]
+    public void ToPlainText_ShowsTheAddressOfVideos(string stored, string expected) =>
+        Assert.Equal(expected, ChatText.ToPlainText(stored));
+
+    [Theory]
     [InlineData("<b>Feitt</b>\nog <br /> líka")]
     [InlineData("Malt & humlar 'n' \"meira\"")]
     [InlineData("Þrjár\n\nlínur")]

@@ -296,4 +296,11 @@ describe("Sidebar", () => {
     expect(screen.getByText("1 spjall · 3. maí 2017")).toBeInTheDocument();
     expect(screen.getByText("0 spjöll")).toBeInTheDocument();
   });
+
+  it("signs out when the token is rejected", async () => {
+    rejectWith(401);
+    const setAuthTokens = renderPage("/chat?query=a", <ChatSidebar />);
+
+    await waitFor(() => expect(setAuthTokens).toHaveBeenCalledWith());
+  });
 });

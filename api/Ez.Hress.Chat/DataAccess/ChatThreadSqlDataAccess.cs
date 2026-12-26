@@ -16,6 +16,7 @@ public class ChatThreadSqlDataAccess : IChatThreadDataAccess
                                 COALESCE(counts.MessageCount, 0) 'MessageCount', latest.Inserted 'LatestInserted',
                                 lastUser.Id 'LastUserID', lastUser.Username 'LastUsername', userPhoto.ImageId 'LastUserImageID'
                         FROM	adm_Component thread
+                        JOIN	adm_Component category ON category.Id = thread.ParentId AND category.TypeId = @chatTypeId AND category.ParentId IS NULL AND category.Deleted IS NULL
                         LEFT OUTER JOIN	(SELECT msg.ComponentId, COUNT(*) MessageCount
                                 FROM scr_Text msg
                                 WHERE msg.TypeId = @bodyTypeId AND msg.Deleted IS NULL
@@ -27,7 +28,6 @@ public class ChatThreadSqlDataAccess : IChatThreadDataAccess
                         LEFT OUTER JOIN	adm_User lastUser ON lastUser.Id = COALESCE(latest.InsertedBy, thread.InsertedBy)
                         OUTER APPLY (SELECT TOP 1 photo.ImageId FROM upf_Image photo WHERE photo.UserId = lastUser.Id AND photo.TypeId = 14 ORDER BY photo.Id DESC) userPhoto
                         WHERE	thread.TypeId = @chatTypeId
-                            AND	thread.ParentId IS NOT NULL
                             AND	thread.Deleted IS NULL
                             AND	(@threadId IS NULL OR thread.Id = @threadId);
 

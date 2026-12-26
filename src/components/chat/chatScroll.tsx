@@ -37,13 +37,22 @@ const ChatScroll = ({
   useLayoutEffect(() => {
     if (!box.current) return;
 
-    const isNewLast = last?.id !== shown.current.lastID;
-    if (isAtBottom.current || (isNewLast && last?.userID === userID)) {
+    const { firstID: shownFirstID, lastID, height } = shown.current;
+    const isNewLast = last?.id !== lastID;
+    const isOlderAdded =
+      !isNewLast &&
+      firstID !== shownFirstID &&
+      messages.some(({ id }) => id === shownFirstID);
+
+    if (
+      (isAtBottom.current && !isOlderAdded) ||
+      (isNewLast && last?.userID === userID)
+    ) {
       scrollToBottom();
       isAtBottom.current = true;
-    } else if (firstID !== shown.current.firstID) {
+    } else if (firstID !== shownFirstID) {
       // Older messages were added above: keep the ones being read in place.
-      box.current.scrollTop += box.current.scrollHeight - shown.current.height;
+      box.current.scrollTop += box.current.scrollHeight - height;
     }
 
     shown.current = {
@@ -51,7 +60,7 @@ const ChatScroll = ({
       lastID: last?.id,
       height: box.current.scrollHeight,
     };
-  }, [firstID, last?.id, last?.userID, userID]);
+  }, [messages, firstID, last?.id, last?.userID, userID]);
 
   const handleScroll = ({ currentTarget }: UIEvent<HTMLDivElement>) => {
     const { scrollTop, scrollHeight, clientHeight } = currentTarget;

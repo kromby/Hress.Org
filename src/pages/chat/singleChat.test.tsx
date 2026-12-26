@@ -198,6 +198,34 @@ describe("One chat (/chat/:id)", () => {
     view.mockRestore();
   });
 
+  it("stays put when older ones are added with the button, without scrolling first", async () => {
+    // A box that's higher than the newest messages.
+    const height = jest
+      .spyOn(HTMLElement.prototype, "scrollHeight", "get")
+      .mockImplementation(function (this: HTMLElement) {
+        return this.querySelectorAll("[data-testid=chat-message]").length * 100;
+      });
+    const view = jest
+      .spyOn(HTMLElement.prototype, "clientHeight", "get")
+      .mockReturnValue(200);
+    respondWith({
+      [api]: thread,
+      [`${api}/messages`]: newest,
+      [`${api}/messages?before=20`]: older,
+    });
+    renderPage();
+    const button = await olderButton();
+    const box = screen.getByRole("region", { name: "Spjallið" });
+    box.scrollTop = 0;
+
+    fireEvent.click(button);
+    await screen.findByText("Skilaboð 10");
+    expect(box.scrollTop).toBe(200);
+
+    height.mockRestore();
+    view.mockRestore();
+  });
+
   it("fetches the messages again after posting", async () => {
     let posted = false;
     respondWith({

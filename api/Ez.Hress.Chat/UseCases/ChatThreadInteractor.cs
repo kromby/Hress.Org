@@ -50,12 +50,15 @@ public class ChatThreadInteractor
         var categories = await _dataAccess.GetCategoriesAsync();
         var threads = await GetVisibleThreadsAsync(userID, categories);
         var messages = await _dataAccess.FindMessagesAsync(words.Select(ChatSearch.GetStoredForms).ToList());
-        var threadIDs = messages
-            .Where(m => ChatSearch.ContainsAll(ChatText.ToPlainText(m.Html), words))
-            .Select(m => m.ThreadID)
-            .ToHashSet();
+        // Turning messages into text is the slow part: only those that can change the result.
+        var found = threads.Where(t => ChatSearch.ContainsAll(t.Name, words)).Select(t => t.ID).ToHashSet();
+        foreach (var chat in messages.ToLookup(m => m.ThreadID).Where(c => !found.Contains(c.Key) && threads.Any(t => t.ID == c.Key)))
+        {
+            if (chat.Any(m => ChatSearch.ContainsAll(ChatText.ToPlainText(m.Html), words)))
+                found.Add(chat.Key);
+        }
 
-        return await ToPageAsync(threads.Where(t => threadIDs.Contains(t.ID) || ChatSearch.ContainsAll(t.Name, words)), categories, page, pageSize);
+        return await ToPageAsync(threads.Where(t => found.Contains(t.ID)), categories, page, pageSize);
     }
 
     // All categories, the most recently used first and those without chats last.

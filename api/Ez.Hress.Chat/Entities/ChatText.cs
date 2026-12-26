@@ -27,6 +27,9 @@ public static partial class ChatText
     [GeneratedRegex(@"</?(p|div|li|ul|ol|table|tr|blockquote|h[1-6])\b[^>]*>", RegexOptions.IgnoreCase)]
     private static partial Regex Block();
 
+    [GeneratedRegex(@"(\u0001?</?(td|th)\b[^>]*>\u0001?)+", RegexOptions.IgnoreCase)]
+    private static partial Regex Cell();
+
     // One line break however many blocks start or end. A <br> just before the end of a block doesn't show.
     [GeneratedRegex(@"\n?\u0001?\u0002[\u0001\u0002]*")]
     private static partial Regex BlockEdge();
@@ -37,11 +40,21 @@ public static partial class ChatText
     [GeneratedRegex(@"<img\b[^>]*>", RegexOptions.IgnoreCase)]
     private static partial Regex Image();
 
-    [GeneratedRegex(@"\balt\s*=\s*(?:""(?<value>[^""]*)""|'(?<value>[^']*)')", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"\balt\s*=\s*(?:""(?<value>[^""]*)""|'(?<value>[^']*)'|(?<value>[^\s""'>]+))", RegexOptions.IgnoreCase)]
     private static partial Regex AltAttribute();
 
-    [GeneratedRegex(@"\bsrc\s*=\s*(?:""(?<value>[^""]*)""|'(?<value>[^']*)')", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"\bsrc\s*=\s*(?:""(?<value>[^""]*)""|'(?<value>[^']*)'|(?<value>[^\s""'>]+))", RegexOptions.IgnoreCase)]
     private static partial Regex SourceAttribute();
+
+    // A video or another page shown in the message.
+    [GeneratedRegex(@"[\s\u0001]*(<object\b[^>]*>.*?</object\s*>|<iframe\b[^>]*>([\s\u0001]*</iframe\s*>)?|<embed\b[^>]*>)[\s\u0001]*", RegexOptions.IgnoreCase | RegexOptions.Singleline)]
+    private static partial Regex Embedded();
+
+    [GeneratedRegex(@"\bname\s*=\s*[""']movie[""']\s+value\s*=\s*[""'](?<value>[^""']*)", RegexOptions.IgnoreCase)]
+    private static partial Regex MovieParameter();
+
+    [GeneratedRegex(@"\byoutube(-nocookie)?\.com/(v|embed)/(?<id>[\w-]{11})", RegexOptions.IgnoreCase)]
+    private static partial Regex YouTubePlayer();
 
     // A tag starts with a letter, so "3 < 4" is left alone.
     [GeneratedRegex(@"</?[a-z][^>]*>", RegexOptions.IgnoreCase)]
@@ -83,10 +96,12 @@ public static partial class ChatText
 
         var text = Hidden().Replace(html, string.Empty);
         text = SourceBreak().Replace(text, SourceBreakMark.ToString());
+        text = Embedded().Replace(text, DescribeEmbedded);
         text = Image().Replace(text, DescribeImage);
         text = Link().Replace(text, DescribeLink);
         text = LineBreak().Replace(text, "\n");
         text = Block().Replace(text, BlockMark.ToString());
+        text = Cell().Replace(text, SourceBreakMark.ToString());
         text = Tag().Replace(text, string.Empty);
         text = BlockEdge().Replace(text, "\n");
         text = text.Replace(SourceBreakMark, ' ');
@@ -104,6 +119,19 @@ public static partial class ChatText
 
         var source = SourceAttribute().Match(image.Value).Groups["value"].Value.Trim();
         return source.Length > 0 ? $"({source})" : string.Empty;
+    }
+
+    // The address of the video, on YouTube's own page if it's from there.
+    private static string DescribeEmbedded(Match embedded)
+    {
+        var movie = MovieParameter().Match(embedded.Value);
+        var address = (movie.Success ? movie : SourceAttribute().Match(embedded.Value)).Groups["value"].Value.Trim();
+        if (address.Length == 0)
+            return embedded.Value;
+
+        var youTube = YouTubePlayer().Match(address);
+        var shown = youTube.Success ? $"https://www.youtube.com/watch?v={youTube.Groups["id"].Value}" : address;
+        return $"{SourceBreakMark}{shown}{SourceBreakMark}";
     }
 
     private static string DescribeLink(Match link)
