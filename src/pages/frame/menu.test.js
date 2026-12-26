@@ -106,3 +106,40 @@ describe("Menu logout", () => {
     expect(setAuthTokens).toHaveBeenCalledWith();
   });
 });
+
+describe("Menu search", () => {
+  // The browser submits the form: the page at the form's address opens with ?query=.
+  const searchForm = async (path) => {
+    axios.get.mockResolvedValue({ data: [] });
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter initialEntries={[path]}>
+          <AuthContext.Provider
+            value={{ authTokens: { token: "tok" }, setAuthTokens }}
+          >
+            <Menu visible onClick={jest.fn()} />
+          </AuthContext.Provider>
+        </MemoryRouter>
+      </QueryClientProvider>
+    );
+    await act(() => Promise.resolve());
+    const field = screen.getByPlaceholderText("Leita");
+    expect(field).toHaveAttribute("name", "query");
+    expect(field.form).toHaveAttribute("method", "get");
+    return field.form;
+  };
+
+  it.each(["/hardhead", "/beer", "/", "/chatter"])(
+    "searches the open page: %s",
+    async (path) => {
+      expect(await searchForm(path)).toHaveAttribute("action", "#");
+    }
+  );
+
+  it.each(["/chat", "/Chat", "/chat/100", "/chat/new", "/chat?category=5"])(
+    "searches all chats from %s",
+    async (path) => {
+      expect(await searchForm(path)).toHaveAttribute("action", "/chat");
+    }
+  );
+});

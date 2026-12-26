@@ -88,11 +88,14 @@ const Menu = ({ visible, onClick }) => {
         }
     }, [location, authTokens])
 
+    // The search opens the current page with ?query=. A single chat can't be searched, so all of them are.
+    const searchPage = /^\/chat(\/|$)/i.test(location.pathname) ? '/chat' : '#';
+
     return (
         <section id="menu" ref={wrapperRef}>
 
             <section>
-                <form className="search" method="get" action="#">
+                <form className="search" method="get" action={searchPage}>
                     <input type="text" name="query" placeholder="Leita" />
                 </form>
             </section>
