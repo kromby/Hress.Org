@@ -89,7 +89,7 @@ const Menu = ({ visible, onClick }) => {
     }, [location, authTokens])
 
     // The search opens the current page with ?query=. A single chat can't be searched, so all of them are.
-    const searchPage = /^\/chat(\/|$)/.test(location.pathname) ? '/chat' : '#';
+    const searchPage = /^\/chat(\/|$)/i.test(location.pathname) ? '/chat' : '#';
 
     return (
         <section id="menu" ref={wrapperRef}>

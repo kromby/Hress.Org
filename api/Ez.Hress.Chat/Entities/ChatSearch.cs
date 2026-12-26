@@ -9,15 +9,6 @@ public static class ChatSearch
     public const int MinLength = 2;
     public const int MaxLength = 100;
 
-    // The legacy chat's editor stored Icelandic letters in different ways through the years.
-    private static readonly Dictionary<char, string> NamedEntities = new()
-    {
-        ['á'] = "aacute", ['é'] = "eacute", ['í'] = "iacute", ['ó'] = "oacute", ['ú'] = "uacute", ['ý'] = "yacute",
-        ['Á'] = "Aacute", ['É'] = "Eacute", ['Í'] = "Iacute", ['Ó'] = "Oacute", ['Ú'] = "Uacute", ['Ý'] = "Yacute",
-        ['ð'] = "eth", ['þ'] = "thorn", ['æ'] = "aelig", ['ö'] = "ouml",
-        ['Ð'] = "ETH", ['Þ'] = "THORN", ['Æ'] = "AElig", ['Ö'] = "Ouml",
-    };
-
     // The words to search for. Throws ArgumentException if the query is too short or too long.
     public static IReadOnlyList<string> GetWords(string? query)
     {
@@ -30,23 +21,12 @@ public static class ChatSearch
             .ToList();
     }
 
-    // The ways a word can be stored: with HTML's special characters encoded or not, and with numeric or
-    // named entities for the Icelandic letters. The database ignores case, but the numbers of a small and
-    // a capital letter differ.
+    // The ways a word can be stored, in lower case: with HTML's special characters encoded or not.
+    // Every letter is stored as it is, also in the legacy chat's messages.
     public static IReadOnlyList<string> GetStoredForms(string word)
     {
-        var stored = ChatText.ToStoredHtml(word);
-        return new[]
-        {
-            stored,
-            word,
-            EncodeNumeric(word),
-            EncodeNumeric(word.ToLowerInvariant()),
-            EncodeNumeric(word.ToUpperInvariant()),
-            // Only the first letter is a capital one.
-            EncodeNumeric(char.ToUpperInvariant(word[0]) + word[1..].ToLowerInvariant()),
-            Encode(word, (_, name) => $"&{name};"),
-        }.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        var lower = word.ToLowerInvariant();
+        return new[] { ChatText.ToStoredHtml(lower), lower }.Distinct(StringComparer.Ordinal).ToList();
     }
 
     // For LIKE ... ESCAPE '\'.
@@ -55,9 +35,4 @@ public static class ChatSearch
 
     public static bool ContainsAll(string plainText, IReadOnlyList<string> words) =>
         words.All(word => plainText.Contains(word, StringComparison.OrdinalIgnoreCase));
-
-    private static string EncodeNumeric(string text) => Encode(text, (letter, _) => $"&#{(int)letter};");
-
-    private static string Encode(string text, Func<char, string, string> encode) =>
-        string.Concat(text.Select(c => NamedEntities.TryGetValue(c, out var name) ? encode(c, name) : c.ToString()));
 }

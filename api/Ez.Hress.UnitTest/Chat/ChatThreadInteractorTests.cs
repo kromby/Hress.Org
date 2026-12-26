@@ -236,10 +236,10 @@ public class ChatThreadInteractorTests
     {
         ArrangeMessages();
 
-        await Arrange().SearchAsync(Outsider, "góður bjór", 1, 10);
+        await Arrange().SearchAsync(Outsider, "góður R&B", 1, 10);
 
         _dataMock.Verify(d => d.FindMessagesAsync(It.Is<IReadOnlyList<IReadOnlyList<string>>>(w =>
-            w.Count == 2 && w[0].Contains("góður") && w[1].Contains("bj&oacute;r"))), Times.Once);
+            w.Count == 2 && w[0].Contains("góður") && w[1].Contains("r&amp;b"))), Times.Once);
     }
 
     [Fact]

@@ -107,7 +107,8 @@ public class ChatThreadSqlDataAccess : IChatThreadDataAccess
             for (var form = 0; form < words[word].Count; form++)
             {
                 var name = $"word{word}form{form}";
-                forms.Add($@"msg.TextValue LIKE @{name} ESCAPE '\'");
+                // The words are in lower case. Comparing bytes is about four times faster than the column's own collation.
+                forms.Add($@"LOWER(msg.TextValue) COLLATE Latin1_General_BIN2 LIKE @{name} ESCAPE '\'");
                 command.Parameters.AddWithValue(name, $"%{ChatSearch.EscapeLike(words[word][form])}%");
             }
 

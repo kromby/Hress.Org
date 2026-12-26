@@ -136,7 +136,7 @@ describe("Menu search", () => {
     }
   );
 
-  it.each(["/chat", "/chat/100", "/chat/new", "/chat?category=5"])(
+  it.each(["/chat", "/Chat", "/chat/100", "/chat/new", "/chat?category=5"])(
     "searches all chats from %s",
     async (path) => {
       expect(await searchForm(path)).toHaveAttribute("action", "/chat");
