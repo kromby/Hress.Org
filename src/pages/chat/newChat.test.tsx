@@ -57,8 +57,9 @@ const fill = () => {
   fireEvent.change(category(), { target: { value: "40367" } });
 };
 const submit = () =>
-  act(async () => {
+  act(() => {
     fireEvent.click(create());
+    return Promise.resolve();
   });
 
 beforeEach(() => {

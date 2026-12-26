@@ -100,7 +100,12 @@ describe("Recent chats (/chat)", () => {
   });
 
   it("reads a count that the API left out as none", async () => {
-    const { messageCount, lastUser, ...unanswered } = starTrek;
+    // Undefined values aren't in the JSON either.
+    const unanswered = {
+      ...starTrek,
+      messageCount: undefined,
+      lastUser: undefined,
+    };
     respondWith({ items: [unanswered], total: 1, page: 1, pageSize: 8 });
     renderPage("/chat");
 

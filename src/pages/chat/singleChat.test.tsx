@@ -1,10 +1,4 @@
-import {
-  act,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-} from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import axios from "axios";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -44,11 +38,13 @@ const httpError = (status: number) =>
 
 // Answers by address; a function can fail or change its answer.
 const respondWith = (answers: Record<string, unknown>) =>
-  mockedAxios.get.mockImplementation(async (url: string) => {
-    if (!(url in answers)) throw httpError(404);
-    const answer = answers[url];
-    return { data: typeof answer === "function" ? answer() : answer };
-  });
+  mockedAxios.get.mockImplementation((url: string) =>
+    Promise.resolve().then(() => {
+      if (!(url in answers)) throw httpError(404);
+      const answer = answers[url];
+      return { data: typeof answer === "function" ? answer() : answer };
+    })
+  );
 
 const newest = { messages: [message(20), message(21)], hasOlder: true };
 const older = { messages: [message(10), message(11)] };
@@ -233,17 +229,15 @@ describe("One chat (/chat/:id)", () => {
       [`${api}/messages`]: () =>
         posted ? { messages: [message(21), message(22, 2630)] } : newest,
     });
-    mockedAxios.post.mockImplementation(async () => {
+    mockedAxios.post.mockImplementation(() => {
       posted = true;
-      return { data: message(22, 2630) };
+      return Promise.resolve({ data: message(22, 2630) });
     });
     renderPage();
     fireEvent.change(await screen.findByLabelText("Ný skilaboð"), {
       target: { value: "Skilaboð 22" },
     });
-    await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Senda" }));
-    });
+    fireEvent.click(screen.getByRole("button", { name: "Senda" }));
 
     expect(await screen.findByText("Notandi 2630")).toBeInTheDocument();
     expect(mockedAxios.post).toHaveBeenCalledWith(
@@ -293,9 +287,7 @@ describe("One chat (/chat/:id)", () => {
     renderPage();
 
     fireEvent.click(await screen.findByRole("button", { name: "Breyta" }));
-    await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Vista" }));
-    });
+    fireEvent.click(screen.getByRole("button", { name: "Vista" }));
     await waitFor(() =>
       expect(mockedAxios.put).toHaveBeenCalledWith(
         `${api}/messages/22`,
@@ -305,12 +297,12 @@ describe("One chat (/chat/:id)", () => {
     );
 
     fireEvent.click(await screen.findByRole("button", { name: "Eyða" }));
-    await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Eyða" }));
-    });
-    expect(mockedAxios.delete).toHaveBeenCalledWith(
-      `${api}/messages/22`,
-      headers
+    fireEvent.click(screen.getByRole("button", { name: "Eyða" }));
+    await waitFor(() =>
+      expect(mockedAxios.delete).toHaveBeenCalledWith(
+        `${api}/messages/22`,
+        headers
+      )
     );
   });
 
