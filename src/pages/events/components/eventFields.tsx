@@ -11,6 +11,8 @@ import {
   EventFormValues,
   parseTypedDate,
 } from "../utils/eventForm";
+import { ChosenConnection } from "../utils/eventConnection";
+import ConnectionField from "./connectionField";
 
 export type UpdateEventField = <K extends keyof EventFormValues>(
   field: K,
@@ -18,10 +20,12 @@ export type UpdateEventField = <K extends keyof EventFormValues>(
 ) => void;
 
 export interface EventFieldsProps {
+  eventId?: number;
   values: EventFormValues;
   errors: EventFormErrors;
   timeInput: RefObject<HTMLInputElement | null>;
   updateField: UpdateEventField;
+  updateConnection: (chosen: ChosenConnection | null) => void;
 }
 
 // Dates are shown in the first format.
@@ -60,11 +64,9 @@ const Field = ({
   </div>
 );
 
-const TextFields = ({
-  values,
-  errors,
-  updateField,
-}: Omit<EventFieldsProps, "timeInput">) => (
+type FieldProps = Pick<EventFieldsProps, "values" | "errors" | "updateField">;
+
+const NameFields = ({ values, errors, updateField }: FieldProps) => (
   <>
     <Field id="event-name" label="Nafn" error={errors.name}>
       <input
@@ -86,6 +88,11 @@ const TextFields = ({
         {...errorProps("event-description", errors.description)}
       />
     </Field>
+  </>
+);
+
+const PlaceFields = ({ values, errors, updateField }: FieldProps) => (
+  <>
     <Field id="event-location" label="Staðsetning" error={errors.location}>
       <input
         id="event-location"
@@ -107,11 +114,7 @@ const TextFields = ({
   </>
 );
 
-const DateField = ({
-  values,
-  errors,
-  updateField,
-}: Omit<EventFieldsProps, "timeInput">) => {
+const DateField = ({ values, errors, updateField }: FieldProps) => {
   // The date picker keeps the previous date when it can't read what is typed, so typed text is read here.
   const handleTyped = (event?: SyntheticEvent) => {
     if (event?.type === "change" && event.target instanceof HTMLInputElement) {
@@ -149,7 +152,7 @@ const TimeField = ({
   errors,
   timeInput,
   updateField,
-}: EventFieldsProps) => {
+}: FieldProps & Pick<EventFieldsProps, "timeInput">) => {
   const clearTime = () => {
     // A half-filled time is only in the input itself, not in the form's values.
     if (timeInput.current) {
@@ -188,11 +191,7 @@ const TimeField = ({
   );
 };
 
-const DaysField = ({
-  values,
-  errors,
-  updateField,
-}: Omit<EventFieldsProps, "timeInput">) => (
+const DaysField = ({ values, errors, updateField }: FieldProps) => (
   <Field
     id="event-days-before"
     label="Sýna dögum áður"
@@ -215,16 +214,25 @@ const DaysField = ({
 );
 
 const EventFields = ({
+  eventId,
   values,
   errors,
   timeInput,
   updateField,
+  updateConnection,
 }: EventFieldsProps) => {
   const shared = { values, errors, updateField };
 
   return (
     <>
-      <TextFields {...shared} />
+      <NameFields {...shared} />
+      {/* Above the fields that it fills in. */}
+      <ConnectionField
+        eventId={eventId}
+        value={values.connectedTo}
+        onChange={updateConnection}
+      />
+      <PlaceFields {...shared} />
       <DateField {...shared} />
       <TimeField {...shared} timeInput={timeInput} />
       <DaysField {...shared} />

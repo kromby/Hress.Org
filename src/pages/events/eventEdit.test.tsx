@@ -101,6 +101,17 @@ describe("EventEdit (/events/new)", () => {
     expect(mockedAxios.get).not.toHaveBeenCalled();
   });
 
+  it("sends logged-out users back to the whole address after login", async () => {
+    renderEventsRoute({
+      initialPath: "/events/new?connect=hardhead-123",
+      token: null,
+    });
+
+    expect(await screen.findByTestId("login-page")).toHaveTextContent(
+      "Login from: /events/new?connect=hardhead-123"
+    );
+  });
+
   it("validates required name and date and clears errors when edited", async () => {
     renderEventsRoute();
 
@@ -177,6 +188,7 @@ describe("EventEdit (/events/new)", () => {
           link: "",
           date: "2026-11-20T00:00:00",
           daysShownBefore: 6,
+          connectedTo: null,
         },
         { headers: { "X-Custom-Authorization": "token jwt-token" } }
       )
@@ -230,6 +242,7 @@ describe("EventEdit (/events/new)", () => {
           link: "/hardhead/250",
           date: "2026-11-20T20:30:00",
           daysShownBefore: 14,
+          connectedTo: null,
         },
         { headers: { "X-Custom-Authorization": "token jwt-token" } }
       )
@@ -457,6 +470,7 @@ describe("EventEdit (/events/:id/edit)", () => {
           link: "/hardhead/250",
           date: "2026-03-31T20:00:00",
           daysShownBefore: 6,
+          connectedTo: null,
         },
         { headers: { "X-Custom-Authorization": "token jwt-token" } }
       )

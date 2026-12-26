@@ -21,10 +21,19 @@ Content-Type: application/json
   "location": "Perlan",
   "link": "https://www.perlan.is/",
   "date": "2026-12-28T20:00:00",
-  "daysShownBefore": 6
+  "daysShownBefore": 6,
+  "connectedTo": { "type": "hardhead", "id": 123 }
 }
 
-### Update an event. The empty description, location and link are removed
+### What an event can be connected to. Leave eventId out for a new event
+GET {{host}}/api/events/connections?eventId=1
+X-Custom-Authorization: token {{apiToken}}
+
+### The event connected to a Hardhead night or dinner party. 204 when there is none
+GET {{host}}/api/events/connected/123
+X-Custom-Authorization: token {{apiToken}}
+
+### Update an event. The empty description, location and link are removed, and so is a connection that is left out
 PUT {{host}}/api/events/1
 X-Custom-Authorization: token {{apiToken}}
 Content-Type: application/json

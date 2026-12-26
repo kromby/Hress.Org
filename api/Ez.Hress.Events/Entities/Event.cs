@@ -25,5 +25,8 @@ public class Event : EntityBase<int>
     /// <summary>When <see cref="ShownFrom"/> got its current value. Only set for the daily notifications.</summary>
     public DateTime? ShownFromSaved { get; set; }
 
+    /// <summary>The Hardhead night or dinner party it is connected to. Null when there is none. Not set in lists of events.</summary>
+    public EventConnection? ConnectedTo { get; set; }
+
     public EventNotice ToNotice() => new(ID, Name, Date, Location);
 }

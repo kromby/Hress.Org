@@ -1,4 +1,9 @@
-import { EventDetail, EventItem, SaveEventRequest } from "../../../types/event";
+import {
+  EventConnection,
+  EventDetail,
+  EventItem,
+  SaveEventRequest,
+} from "../../../types/event";
 import { toValidDate } from "../../../utils/validDate";
 import { toWallClockString } from "../../../utils/wallClock";
 import { parseWallClockDate } from "./eventDisplay";
@@ -51,6 +56,7 @@ export interface EventFormValues {
   date: Date | null;
   time: string;
   daysShownBefore: number;
+  connectedTo: EventConnection | null;
 }
 
 export interface EventFormErrors {
@@ -70,6 +76,7 @@ export const createEmptyEventFormValues = (): EventFormValues => ({
   date: null,
   time: "",
   daysShownBefore: DEFAULT_DAYS_SHOWN_BEFORE,
+  connectedTo: null,
 });
 
 export const isValidTimeInput = (value: string): boolean => {
@@ -171,6 +178,7 @@ export const eventToFormValues = (event: EventDetail): EventFormValues => ({
   date: parseWallClockToLocalDate(event.date),
   time: extractEventTime(event),
   daysShownBefore: computeDaysShownBefore(event.date, event.shownFrom),
+  connectedTo: event.connectedTo ?? null,
 });
 
 const validateTextFields = (
@@ -237,6 +245,9 @@ export const buildSaveEventRequest = (
   link: values.link.trim(),
   date: combineWallClockDate(values.date as Date, values.time),
   daysShownBefore: values.daysShownBefore,
+  connectedTo: values.connectedTo
+    ? { type: values.connectedTo.type, id: values.connectedTo.id }
+    : null,
 });
 
 interface HttpErrorShape {

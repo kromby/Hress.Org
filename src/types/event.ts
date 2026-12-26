@@ -10,9 +10,27 @@ export interface EventItem {
   startTimeString?: string | null;
 }
 
+export type ConnectionType = "hardhead" | "dinnerparty";
+
+/** The Hardhead night or dinner party an event is connected to. */
+export interface EventConnection {
+  type: ConnectionType;
+  id: number;
+  name: string;
+  href: string;
+}
+
+export interface ConnectionOption extends EventConnection {
+  // Missing when only the month is known.
+  date?: string | null;
+  dateString: string;
+  location?: string | null;
+}
+
 export interface EventDetail extends EventItem {
   shownFrom?: string;
   insertedBy?: number;
+  connectedTo?: EventConnection | null;
 }
 
 export type RsvpAnswer = "yes" | "maybe" | "no";
@@ -29,4 +47,5 @@ export interface SaveEventRequest {
   link: string;
   date: string;
   daysShownBefore: number;
+  connectedTo: Pick<EventConnection, "type" | "id"> | null;
 }
