@@ -18,6 +18,10 @@ jest.mock("react-global-configuration", () => ({ get: () => "" }));
 const mockedAxios = axios as jest.Mocked<typeof axios>;
 const setAuthTokens = jest.fn();
 
+// Here to check that it never becomes a link.
+// skipcq: JS-0087
+const SCRIPT_URL = "javascript:alert(1)";
+
 const sparse = {
   user: { id: 2630, username: "Kromby", href: "/api/users/2630" },
   fullName: "Kromby",
@@ -38,7 +42,7 @@ const full: MemberProfile = {
     { type: "Netfang", value: "a@b.is" },
     { type: "Vefur", value: "https://x.is/@me" },
     { type: "Farsími", value: "555 1234" },
-    { type: "Annað", value: "javascript:alert(1)" },
+    { type: "Annað", value: SCRIPT_URL },
   ],
   photos: [
     { id: 6, href: "/api/images/6/content" },
@@ -130,7 +134,7 @@ it("links email and web addresses, and nothing else", async () => {
   expect(web).toHaveAttribute("target", "_blank");
   expect(web).toHaveAttribute("rel", "noopener noreferrer");
   expect(contacts.getByText("555 1234")).toBeInTheDocument();
-  expect(contacts.getByText("javascript:alert(1)")).toBeInTheDocument();
+  expect(contacts.getByText(SCRIPT_URL)).toBeInTheDocument();
 });
 
 it("links a Harðhaus to the Harðhaus page", async () => {
@@ -185,7 +189,7 @@ it("drops a rejected login", async () => {
 
 it("doesn't show one member while loading another", async () => {
   await renderMember(full);
-  mockedAxios.get.mockReturnValue(new Promise(() => {}));
+  mockedAxios.get.mockReturnValue(new Promise(() => undefined));
 
   fireEvent.click(screen.getByRole("link", { name: "next" }));
 

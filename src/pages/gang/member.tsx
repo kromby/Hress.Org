@@ -18,7 +18,7 @@ const Fact = ({ label, children }: { label: string; children?: ReactNode }) =>
     </div>
   ) : null;
 
-const ContactValue = ({ value }: { value: string }) => {
+const ContactValue = ({ value }: { value: string }): ReactNode => {
   // Web addresses first, because they can contain an @.
   if (/^https?:\/\//i.test(value)) {
     return (
@@ -30,7 +30,7 @@ const ContactValue = ({ value }: { value: string }) => {
   if (/^[^\s@:]+@[^\s@:]+$/.test(value)) {
     return <a href={`mailto:${value}`}>{value}</a>;
   }
-  return <>{value}</>;
+  return value;
 };
 
 const Details = ({ member, now }: { member: MemberProfile; now: Date }) => (
@@ -59,8 +59,8 @@ const Contacts = ({ contacts }: { contacts: Contact[] }) => (
     title="Samskipti"
     body={
       <dl className="member-facts member-contacts">
-        {contacts.map(({ type, value }, index) => (
-          <Fact key={index} label={type}>
+        {contacts.map(({ type, value }) => (
+          <Fact key={`${type} ${value}`} label={type}>
             <ContactValue value={value} />
           </Fact>
         ))}

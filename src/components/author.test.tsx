@@ -9,7 +9,11 @@ import AuthorOldJs from "./authorOld";
 jest.mock("react-global-configuration", () => ({ get: () => "" }));
 
 // Its props have no types.
-const AuthorOld = AuthorOldJs as ComponentType<any>;
+const AuthorOld = AuthorOldJs as unknown as ComponentType<{
+  ID: number;
+  Username: string;
+  UserPath?: string;
+}>;
 
 const renderLink = (author: ReactElement) => {
   render(
