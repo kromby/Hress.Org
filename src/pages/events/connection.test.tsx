@@ -1,10 +1,20 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  configure,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import axios from "axios";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AuthContext } from "../../context/auth";
 import EventEdit from "./eventEdit";
 import SingleEvent from "./singleEvent";
+
+// The whole form is rendered, which is slow on a busy machine.
+configure({ asyncUtilTimeout: 5000 });
+jest.setTimeout(20000);
 
 jest.mock("axios");
 jest.mock("react-global-configuration", () => ({
@@ -67,9 +77,7 @@ const choose = (value: string) =>
     target: { value },
   });
 
-// Slow on a busy machine, as the whole form is rendered first.
-const waitForOptions = () =>
-  screen.findByRole("option", { name: /2019/ }, { timeout: 4000 });
+const waitForOptions = () => screen.findByRole("option", { name: /2019/ });
 
 const save = (name: string) =>
   fireEvent.click(screen.getByRole("button", { name }));
@@ -118,6 +126,30 @@ describe("Connecting an event", () => {
         connectedTo: { type: "hardhead", id: 123 },
       })
     );
+  });
+
+  it("is filled in when it is opened from a night", async () => {
+    renderAt("/events/new?connect=hardhead-123");
+
+    expect(await screen.findByLabelText("Nafn")).toHaveValue("Harðhaus #250");
+    expect(screen.getByLabelText("Tengist (valfrjálst)")).toHaveValue(
+      "hardhead-123"
+    );
+    expect(screen.getByLabelText("Dagsetning")).toHaveValue("15.01.2027");
+    expect(screen.getByLabelText("Klukkan (valfrjálst)")).toHaveValue("20:00");
+    expect(screen.getByLabelText("Staðsetning")).toHaveValue("Bláskógar 3");
+
+    // As when the night is chosen in the form.
+    choose("");
+    expect(screen.getByLabelText("Dagsetning")).toHaveValue("");
+    expect(screen.getByLabelText("Staðsetning")).toHaveValue("");
+  });
+
+  it("is empty when the night it is opened from can't be chosen", async () => {
+    renderAt("/events/new?connect=hardhead-999");
+
+    expect(await screen.findByLabelText("Nafn")).toHaveValue("");
+    expect(screen.getByLabelText("Tengist (valfrjálst)")).toHaveValue("");
   });
 
   it("changes only the connection of an existing event", async () => {

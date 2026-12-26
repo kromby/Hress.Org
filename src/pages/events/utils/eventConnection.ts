@@ -8,6 +8,18 @@ import {
 export type ChosenConnection = EventConnection &
   Partial<Pick<ConnectionOption, "date" | "location">>;
 
+/** Names what to connect a new event to in the address of the form, such as "hardhead-123". */
+export const CONNECT_PARAM = "connect";
+
+export const connectionKey = ({
+  type,
+  id,
+}: Pick<EventConnection, "type" | "id">) => `${type}-${id}`;
+
+export const newConnectedEventPath = (
+  connection: Pick<EventConnection, "type" | "id">
+) => `/events/new?${CONNECT_PARAM}=${connectionKey(connection)}`;
+
 /** The values that a night or party has filled in. The fields it left alone are empty. */
 export type FilledFields = Pick<EventFormValues, "date" | "time" | "location">;
 

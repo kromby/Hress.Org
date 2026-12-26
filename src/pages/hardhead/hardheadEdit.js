@@ -7,6 +7,7 @@ import axios from "axios";
 import { useAuth } from '../../context/auth';
 import MovieEdit from './components/movieEdit';
 import GuestsEdit from './components/guestsEdit';
+import NightEvent from './components/nightEvent';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useUsers, UserRole } from '../../hooks/useUsers';
 import { toWallClockString } from '../../utils/wallClock';
@@ -136,6 +137,7 @@ const HardheadEdit = () => {
 								</div>
 							</form>
 						</section>,
+						<NightEvent key="event" id={hardhead.id} date={hardheadDate} hasUnsavedChanges={buttonEnabled} />,
 						<MovieEdit key="edit2" id={hardhead.id} />,
 						<GuestsEdit key="edit3" hardheadID={hardhead.id} users={users} hostId={hardhead.host?.id} />
 					]}

@@ -3,6 +3,7 @@ import { EventDetail, SaveEventRequest } from "../../../types/event";
 import {
   ChosenConnection,
   chooseConnection,
+  FilledFields,
   NOTHING_FILLED,
 } from "../utils/eventConnection";
 import {
@@ -22,6 +23,8 @@ export interface EventFormProps {
   /** The event being changed. */
   eventId?: number;
   initialValues?: EventFormValues;
+  /** Which of the initial values come from the night or party that a new event is connected to. */
+  initiallyFilled?: FilledFields;
   isPending: boolean;
   onSave: (request: SaveEventRequest) => Promise<EventDetail>;
   onSavedNavigate: (saved: EventDetail) => void;
@@ -68,6 +71,7 @@ const EventForm = ({
   mode,
   eventId,
   initialValues,
+  initiallyFilled = NOTHING_FILLED,
   isPending,
   onSave,
   onSavedNavigate,
@@ -83,7 +87,7 @@ const EventForm = ({
   const mounted = useRef(true);
   const timeInput = useRef<HTMLInputElement>(null);
   // What the chosen night or party filled in.
-  const filledFields = useRef(NOTHING_FILLED);
+  const filledFields = useRef(initiallyFilled);
 
   useEffect(() => {
     mounted.current = true;
