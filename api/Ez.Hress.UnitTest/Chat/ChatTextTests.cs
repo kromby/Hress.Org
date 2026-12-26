@@ -74,13 +74,24 @@ public class ChatTextTests
         Assert.Throws<ArgumentException>(() => ChatText.Validate(new string('a', ChatText.MaxLength + 1)));
     }
 
-    [Fact]
-    public void ToPlainText_LegacyMarkup_KeptAsLiteralText()
+    [Theory]
+    [InlineData("<b>Feitt</b><br />næsta", "Feitt\nnæsta")]
+    [InlineData("<p>Fyrsta</p>\r\n<p>Önnur</p>", "Fyrsta\nÖnnur")]
+    [InlineData("<a href=\"http://x.is/a\">hér</a>", "hér (http://x.is/a)")]
+    [InlineData("<a href=\"http://x.is\">http://x.is</a>", "http://x.is")]
+    [InlineData("<a href='http://x.is/?a=1&amp;b=2'><b>hér</b></a>", "hér (http://x.is/?a=1&b=2)")]
+    [InlineData("Hæ <img src=\"/s.gif\" alt=\":)\" />", "Hæ :)")]
+    [InlineData("Hæ <img src=\"/s.gif\">", "Hæ")]
+    [InlineData("<style>p{color:red}</style><!-- x -->Hæ", "Hæ")]
+    [InlineData("ein\r\nlína", "ein lína")]
+    [InlineData("5 &lt; 6 &amp; &lt;b&gt;", "5 < 6 & <b>")]
+    [InlineData("3 < 4 og 5 > 2", "3 < 4 og 5 > 2")]
+    public void ToPlainText_LegacyMarkup_Removed(string stored, string expected)
     {
         // ACT
-        var text = ChatText.ToPlainText("<b>Feitt</b><br />næsta");
+        var text = ChatText.ToPlainText(stored);
 
         // ASSERT
-        Assert.Equal("<b>Feitt</b>\nnæsta", text);
+        Assert.Equal(expected, text);
     }
 }
