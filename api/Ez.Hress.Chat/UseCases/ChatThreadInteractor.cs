@@ -7,6 +7,8 @@ namespace Ez.Hress.Chat.UseCases;
 public class ChatThreadInteractor
 {
     public const int MaxPageSize = 50;
+    public const int MaxNameLength = 100;
+    public const int MessagesPerPage = 50;
 
     private readonly IChatThreadDataAccess _dataAccess;
     private readonly ChatInteractor _chatInteractor;
@@ -79,6 +81,76 @@ public class ChatThreadInteractor
         var thread = await GetVisibleThreadAsync(threadID, userID);
         return (await ToViewsAsync([thread], await _dataAccess.GetCategoriesAsync())).Single();
     }
+
+    // Creates a chat that's open to all members.
+    // Throws ArgumentException for an invalid name, or a category that chats can't be created in.
+    public async Task<ChatThreadView> CreateThreadAsync(int userID, int categoryID, string? name)
+    {
+        _log.LogInformation("[{Class}.{Method}] User {UserID} creates a chat in category {CategoryID}", nameof(ChatThreadInteractor), nameof(CreateThreadAsync), userID, categoryID);
+
+        var trimmed = name?.Trim() ?? string.Empty;
+        if (trimmed.Length == 0)
+            throw new ArgumentException("A name is required.", nameof(name));
+        if (trimmed.Length > MaxNameLength)
+            throw new ArgumentException($"The name can be at most {MaxNameLength} characters.", nameof(name));
+
+        var category = (await _dataAccess.GetCategoriesAsync()).FirstOrDefault(c => c.ID == categoryID);
+        if (category == null || !CanCreateIn(category))
+            throw new ArgumentException($"Chats can't be created in category {categoryID}.", nameof(categoryID));
+
+        var threadID = await _dataAccess.CreatePublicThreadAsync(categoryID, trimmed, userID, DateTime.UtcNow);
+        return await GetThreadAsync(threadID, userID);
+    }
+
+    // The newest messages, or the newest ones before a message, for reading back in time.
+    public async Task<ChatMessagePage> GetMessagesAsync(int threadID, int userID, int? beforeMessageID)
+    {
+        _log.LogInformation("[{Class}.{Method}] User {UserID} reads chat {ThreadID} before {BeforeMessageID}", nameof(ChatThreadInteractor), nameof(GetMessagesAsync), userID, threadID, beforeMessageID);
+
+        await GetVisibleThreadAsync(threadID, userID);
+
+        // One more than is shown tells whether there are older ones.
+        var messages = await _dataAccess.GetMessagesBeforeAsync(threadID, beforeMessageID, MessagesPerPage + 1);
+        var page = messages.Take(MessagesPerPage).Reverse().ToList();
+        foreach (var message in page)
+        {
+            message.Text = ChatText.ToPlainText(message.Text);
+        }
+
+        return new ChatMessagePage(page.Select(ToView).ToList(), messages.Count > MessagesPerPage);
+    }
+
+    public async Task<ChatMessageView> PostMessageAsync(int threadID, int userID, string? text, int? imageID)
+    {
+        await CheckCanWriteAsync(threadID, userID);
+        return ToView(await _chatInteractor.PostMessageAsync(threadID, userID, text, imageID));
+    }
+
+    // Changes the member's own message.
+    public async Task<ChatMessageView> EditMessageAsync(int threadID, int messageID, int userID, string? text, int? imageID)
+    {
+        await CheckCanWriteAsync(threadID, userID);
+        return ToView(await _chatInteractor.EditMessageAsync(threadID, messageID, userID, text, imageID));
+    }
+
+    // Deletes the member's own message.
+    public async Task DeleteMessageAsync(int threadID, int messageID, int userID)
+    {
+        await CheckCanWriteAsync(threadID, userID);
+        await _chatInteractor.DeleteMessageAsync(threadID, messageID, userID);
+    }
+
+    // The chats of beers and events are written in on their own pages, which send
+    // notifications and close the chats of a season that has ended.
+    private async Task CheckCanWriteAsync(int threadID, int userID)
+    {
+        var thread = await GetVisibleThreadAsync(threadID, userID);
+        if (IsLinked(thread.CategoryID))
+            throw new UnauthorizedAccessException("This chat can't be written in here.");
+    }
+
+    private static ChatMessageView ToView(ChatMessage message) =>
+        new(message.ID, message.UserID, message.Username, message.AuthorImageID, message.Text, message.ImageID, message.Inserted, message.Updated);
 
     // The access rule, for every way to reach a chat.
     private bool CanSee(ChatThread thread, int userID) =>

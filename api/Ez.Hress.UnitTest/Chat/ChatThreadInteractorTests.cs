@@ -277,4 +277,109 @@ public class ChatThreadInteractorTests
         Assert.Equal(new[] { 2, 1 }, result.Items.Select(t => t.ID));
         Assert.Equal(12, result.Total);
     }
+
+    [Fact]
+    public async Task CreateThread_TrimsNameAndCreates()
+    {
+        var interactor = Arrange(Thread(77, name: "Nýtt"));
+        _dataMock.Setup(d => d.CreatePublicThreadAsync(Music, "Nýtt", Member, It.IsAny<DateTime>())).ReturnsAsync(77);
+
+        var view = await interactor.CreateThreadAsync(Member, Music, "  Nýtt ");
+
+        Assert.Equal(77, view.ID);
+        Assert.Equal("/chat/77", view.Href);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData(" ")]
+    [InlineData("101")]
+    public async Task CreateThread_InvalidName_Throws(string? name)
+    {
+        var interactor = Arrange();
+
+        await Assert.ThrowsAsync<ArgumentException>(() => interactor.CreateThreadAsync(Member, Music, name == "101" ? new string('a', 101) : name));
+        VerifyNothingCreated();
+    }
+
+    [Theory]
+    [InlineData(Beers)]
+    [InlineData(30)]
+    [InlineData(99)]
+    public async Task CreateThread_LinkedPrivateOrUnknownCategory_Throws(int categoryID)
+    {
+        _categories.Add(new ChatCategory(30, "Lokað", false));
+        var interactor = Arrange();
+
+        await Assert.ThrowsAsync<ArgumentException>(() => interactor.CreateThreadAsync(Member, categoryID, "Nýtt"));
+        VerifyNothingCreated();
+    }
+
+    private void VerifyNothingCreated() =>
+        _dataMock.Verify(d => d.CreatePublicThreadAsync(It.IsAny<int>(), It.IsAny<string>(), It.IsAny<int>(), It.IsAny<DateTime>()), Times.Never);
+
+    [Theory]
+    [InlineData(51, 50, true)]
+    [InlineData(50, 50, false)]
+    [InlineData(0, 0, false)]
+    public async Task GetMessages_AsksForOneMore_ReturnsOldestFirst(int stored, int expected, bool hasOlder)
+    {
+        var interactor = Arrange(Thread(100));
+        _dataMock.Setup(d => d.GetMessagesBeforeAsync(100, 500, 51))
+            .ReturnsAsync(Enumerable.Range(0, stored).Select(i => new ChatMessage { ID = 499 - i, ThreadID = 100, Text = "a<br />b" }).ToList());
+
+        var page = await interactor.GetMessagesAsync(100, Outsider, 500);
+
+        Assert.Equal(expected, page.Messages.Count);
+        Assert.Equal(hasOlder, page.HasOlder);
+        Assert.Equal(page.Messages.Select(m => m.ID).Order(), page.Messages.Select(m => m.ID));
+        if (expected > 0)
+        {
+            Assert.Equal(499, page.Messages[^1].ID);
+            Assert.Equal("a\nb", page.Messages[0].Text);
+        }
+    }
+
+    [Fact]
+    public async Task Messages_NotVisible_NotFound()
+    {
+        var interactor = Arrange(PrivateThread());
+
+        await Assert.ThrowsAsync<KeyNotFoundException>(() => interactor.GetMessagesAsync(100, Outsider, null));
+        await Assert.ThrowsAsync<KeyNotFoundException>(() => interactor.PostMessageAsync(100, Outsider, "Hæ", null));
+        await Assert.ThrowsAsync<KeyNotFoundException>(() => interactor.EditMessageAsync(100, 1, Outsider, "Hæ", null));
+        await Assert.ThrowsAsync<KeyNotFoundException>(() => interactor.DeleteMessageAsync(100, 1, Outsider));
+        _messageMock.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task Write_LinkedCategory_Forbidden()
+    {
+        var interactor = Arrange(Thread(200, Beers, isPublic: false));
+
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => interactor.PostMessageAsync(200, Creator, "Hæ", null));
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => interactor.EditMessageAsync(200, 1, Creator, "Hæ", null));
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => interactor.DeleteMessageAsync(200, 1, Creator));
+        _messageMock.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task Write_Member_PostsEditsAndDeletes()
+    {
+        var interactor = Arrange(PrivateThread());
+        var message = new ChatMessage { ID = 7, ThreadID = 100, UserID = Member, Username = "Anna", Text = "Hæ", Inserted = Start };
+        _messageMock.Setup(d => d.AddMessageAsync(100, Member, "Hæ", null, It.IsAny<DateTime>())).ReturnsAsync(7);
+        _messageMock.Setup(d => d.GetMessageAsync(7)).ReturnsAsync(message);
+        _messageMock.Setup(d => d.UpdateMessageAsync(100, 7, Member, "Bæ", null, It.IsAny<DateTime>()))
+            .Callback(() => { message.Text = "Bæ"; message.Updated = Start.AddDays(1); }).ReturnsAsync(true);
+        _messageMock.Setup(d => d.DeleteMessageAsync(100, 7, Member, It.IsAny<DateTime>())).ReturnsAsync(true);
+
+        var posted = await interactor.PostMessageAsync(100, Member, "Hæ", null);
+        var edited = await interactor.EditMessageAsync(100, 7, Member, "Bæ", null);
+        await interactor.DeleteMessageAsync(100, 7, Member);
+
+        Assert.Equal(new ChatMessageView(7, Member, "Anna", null, "Hæ", null, Start, null), posted);
+        Assert.Equal(new ChatMessageView(7, Member, "Anna", null, "Bæ", null, Start, Start.AddDays(1)), edited);
+        _messageMock.Verify(d => d.DeleteMessageAsync(100, 7, Member, It.IsAny<DateTime>()), Times.Once);
+    }
 }

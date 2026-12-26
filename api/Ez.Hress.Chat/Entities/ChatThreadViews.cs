@@ -8,3 +8,8 @@ public record ChatThreadPage(IList<ChatThreadView> Items, int Total, int Page, i
 
 // ChatCount and LastActivity only cover the chats the member can see.
 public record ChatCategoryView(int ID, string Name, int ChatCount, DateTime? LastActivity, bool CanCreate);
+
+public record ChatMessageView(int ID, int UserID, string Username, int? AuthorImageID, string Text, int? ImageID, DateTime Created, DateTime? Edited);
+
+// Messages oldest first. HasOlder tells whether there are more before them.
+public record ChatMessagePage(IList<ChatMessageView> Messages, bool HasOlder);
