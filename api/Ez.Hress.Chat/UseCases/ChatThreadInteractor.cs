@@ -36,6 +36,26 @@ public class ChatThreadInteractor
         return await ToPageAsync(threads.Where(t => categoryID == null || t.CategoryID == categoryID), categories, page, pageSize);
     }
 
+    // The chats the member can see with every word in the name or in one message, the most recently used first.
+    // Throws ArgumentException if the query is too short or too long.
+    public async Task<ChatThreadPage> SearchAsync(int userID, string? query, int page, int pageSize)
+    {
+        _log.LogInformation("[{Class}.{Method}] User {UserID} searches, page {Page}", nameof(ChatThreadInteractor), nameof(SearchAsync), userID, page);
+
+        ValidatePaging(page, pageSize);
+        var words = ChatSearch.GetWords(query);
+
+        var categories = await _dataAccess.GetCategoriesAsync();
+        var threads = await GetVisibleThreadsAsync(userID, categories);
+        var messages = await _dataAccess.FindMessagesAsync(words.Select(ChatSearch.GetStoredForms).ToList());
+        var threadIDs = messages
+            .Where(m => ChatSearch.ContainsAll(ChatText.ToPlainText(m.Html), words))
+            .Select(m => m.ThreadID)
+            .ToHashSet();
+
+        return await ToPageAsync(threads.Where(t => threadIDs.Contains(t.ID) || ChatSearch.ContainsAll(t.Name, words)), categories, page, pageSize);
+    }
+
     // All categories, the most recently used first and those without chats last.
     public async Task<IList<ChatCategoryView>> GetCategoriesAsync(int userID)
     {

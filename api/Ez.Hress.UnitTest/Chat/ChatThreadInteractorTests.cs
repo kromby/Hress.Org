@@ -215,4 +215,66 @@ public class ChatThreadInteractorTests
         Assert.Equal("Spjall 100", view.Name);
         Assert.True(view.CanPost);
     }
+
+    private void ArrangeMessages(params ChatMessageText[] messages) =>
+        _dataMock.Setup(d => d.FindMessagesAsync(It.IsAny<IReadOnlyList<IReadOnlyList<string>>>())).ReturnsAsync(messages);
+
+    [Fact]
+    public async Task Search_MatchesNameOrMessage()
+    {
+        ArrangeMessages(new ChatMessageText(1, "Góður bj&oacute;r"), new ChatMessageText(2, "bjór"), new ChatMessageText(2, "annar bjór"));
+        var interactor = Arrange(Thread(1), Thread(2, name: "Besti Bjór í heimi", day: 1), Thread(3, name: "Bjórskólinn", day: 2), Thread(4));
+
+        var result = await interactor.SearchAsync(Outsider, "bjór", 1, 10);
+
+        Assert.Equal(new[] { 3, 2, 1 }, result.Items.Select(t => t.ID));
+        Assert.Equal(3, result.Total);
+    }
+
+    [Fact]
+    public async Task Search_AsksForEveryWordInAllForms()
+    {
+        ArrangeMessages();
+
+        await Arrange().SearchAsync(Outsider, "góður bjór", 1, 10);
+
+        _dataMock.Verify(d => d.FindMessagesAsync(It.Is<IReadOnlyList<IReadOnlyList<string>>>(w =>
+            w.Count == 2 && w[0].Contains("góður") && w[1].Contains("bj&oacute;r"))), Times.Once);
+    }
+
+    [Fact]
+    public async Task Search_IgnoresMatchesInMarkup()
+    {
+        ArrangeMessages(new ChatMessageText(1, "<b class=\"bjor\">x</b>"));
+
+        var result = await Arrange(Thread(1)).SearchAsync(Outsider, "bjor", 1, 10);
+
+        Assert.Empty(result.Items);
+    }
+
+    [Theory]
+    [InlineData(Member, 2)]
+    [InlineData(Outsider, 0)]
+    public async Task Search_PrivateThread_NotFoundByOthers(int userID, int expected)
+    {
+        ArrangeMessages(new ChatMessageText(100, "leyndarmál"));
+        var named = PrivateThread(101);
+        named.Name = "Leyndarmál";
+
+        var result = await Arrange(PrivateThread(), named).SearchAsync(userID, "leyndarmál", 1, 10);
+
+        Assert.Equal(expected, result.Total);
+    }
+
+    [Fact]
+    public async Task Search_Paged()
+    {
+        ArrangeMessages();
+        var interactor = Arrange(Enumerable.Range(1, 12).Select(i => Thread(i, day: i)).ToArray());
+
+        var result = await interactor.SearchAsync(Outsider, "spjall", 2, 10);
+
+        Assert.Equal(new[] { 2, 1 }, result.Items.Select(t => t.ID));
+        Assert.Equal(12, result.Total);
+    }
 }
