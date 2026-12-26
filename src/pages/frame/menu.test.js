@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import axios from "axios";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, useLocation } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AuthContext } from "../../context/auth";
 import Menu from "./menu";
@@ -104,5 +104,57 @@ describe("Menu logout", () => {
       await Promise.resolve();
     });
     expect(setAuthTokens).toHaveBeenCalledWith();
+  });
+});
+
+describe("Menu search", () => {
+  const Address = () => {
+    const { pathname, search } = useLocation();
+    return <p data-testid="address">{pathname + search}</p>;
+  };
+
+  const renderSearch = async () => {
+    const onClick = jest.fn();
+    render(
+      <MemoryRouter>
+        <AuthContext.Provider
+          value={{ authTokens: { token: "tok" }, setAuthTokens }}
+        >
+          <Address />
+          <Menu visible onClick={onClick} />
+        </AuthContext.Provider>
+      </MemoryRouter>
+    );
+    await act(() => Promise.resolve());
+    return onClick;
+  };
+
+  const search = (text) => {
+    const field = screen.getByPlaceholderText("Leita í spjalli");
+    fireEvent.change(field, { target: { value: text } });
+    fireEvent.submit(field.form);
+  };
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    axios.get.mockResolvedValue({ data: [] });
+  });
+
+  it("opens the results and closes the menu", async () => {
+    const onClick = await renderSearch();
+    await act(async () => search(" bjór & vín "));
+
+    expect(screen.getByTestId("address")).toHaveTextContent(
+      "/chat/search?query=bj%C3%B3r%20%26%20v%C3%ADn"
+    );
+    expect(onClick).toHaveBeenCalledTimes(1);
+  });
+
+  it("does nothing for a blank search", async () => {
+    const onClick = await renderSearch();
+    await act(async () => search("  "));
+
+    expect(screen.getByTestId("address")).toHaveTextContent(/^\/$/);
+    expect(onClick).not.toHaveBeenCalled();
   });
 });
