@@ -12,6 +12,7 @@ import {
   RuleVote,
   RuleVotes,
 } from "./ruleVotes";
+import { isElectionClosed } from "./electionClosed";
 
 const Rules = ({ ID, Name, onSubmit }: ElectionModuleProps) => {
   const { authTokens } = useAuth();
@@ -43,6 +44,11 @@ const Rules = ({ ID, Name, onSubmit }: ElectionModuleProps) => {
       });
     } catch (e) {
       console.error("[Rules] Error saving vote", e);
+      if (isElectionClosed(e)) {
+        // Moves on to the page saying the election is over.
+        onSubmit();
+        return;
+      }
       setSubmitError(`Villa við að vista atkvæði: ${e}`);
       setSaving(false);
       return;
