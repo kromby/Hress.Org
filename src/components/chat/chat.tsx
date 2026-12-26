@@ -1,6 +1,6 @@
 import { FormEvent, useRef, useState } from "react";
 import config from "react-global-configuration";
-import { ChatState } from "../../hooks/useChat";
+import { ChatHistory, ChatState } from "../../hooks/useChat";
 import { usePhotoUpload } from "../../hooks/usePhotoUpload";
 import { useSignOutOnUnauthorized } from "../../hooks/useSignOutOnUnauthorized";
 import { ChatMessage } from "../../types/chat";
@@ -10,6 +10,7 @@ import PhotoInput from "../photoInput";
 import Post from "../post";
 import ChatComposer, { MAX_MESSAGE_LENGTH } from "./chatComposer";
 import { ChatPhotos } from "./chatPhotos";
+import ChatScroll from "./chatScroll";
 import "./chat.css";
 
 interface ChatProps {
@@ -22,6 +23,12 @@ interface ChatProps {
   composerPlaceholder: string;
   // Why messages can't be posted, edited or deleted. The chat is open without it.
   closedReason?: string;
+  // For a chat that is fetched a part at a time. It's shown in a box that opens at
+  // the newest message. Otherwise all messages are shown on the page.
+  history?: ChatHistory;
+  title?: string;
+  // The number of messages, if they haven't all been fetched.
+  count?: number;
 }
 
 const imageUrl = (imageID: number, width: number): string =>
@@ -407,6 +414,9 @@ const Chat = ({
   composerLabel,
   composerPlaceholder,
   closedReason,
+  history,
+  title = "Spjall",
+  count,
 }: ChatProps) => {
   const { postMessage, editMessage, deleteMessage } = chat;
   const { data: messages, isLoading, isError, error } = chat.messages;
@@ -463,10 +473,48 @@ const Chat = ({
     });
   };
 
+  const list = messages && (
+    <ol className="chat-list" aria-label="Skilaboð">
+      {messages.map((message, i) => (
+        <Message
+          key={message.id}
+          message={message}
+          photos={photos}
+          grouped={continuesPrevious(message, messages[i - 1])}
+          canManage={
+            isOpen && userID !== undefined && message.userID === userID
+          }
+          isEditing={editingID === message.id}
+          isDeleting={deletingID === message.id}
+          isSavingEdit={editingID === message.id && editMessage.isPending}
+          editFailed={
+            editingID === message.id &&
+            editMessage.isError &&
+            !isUnauthorized(editMessage.error)
+          }
+          isConfirmingDelete={
+            deletingID === message.id && deleteMessage.isPending
+          }
+          deleteFailed={
+            deletingID === message.id &&
+            deleteMessage.isError &&
+            !isUnauthorized(deleteMessage.error)
+          }
+          onStartEdit={() => startEdit(message.id)}
+          onSaveEdit={(text, imageID) => saveEdit(message.id, text, imageID)}
+          onCancelEdit={cancelEdit}
+          onStartDelete={() => startDelete(message.id)}
+          onConfirmDelete={() => confirmDelete(message.id)}
+          onCancelDelete={cancelDelete}
+        />
+      ))}
+    </ol>
+  );
+
   return (
     <Post
-      title="Spjall"
-      description={describeCount(messages?.length ?? 0)}
+      title={title}
+      description={describeCount(count ?? messages?.length ?? 0)}
       body={
         <div data-testid="chat">
           {isLoading ? (
@@ -474,45 +522,13 @@ const Chat = ({
           ) : isError ? (
             <p data-testid="chat-error">Ekki tókst að sækja spjallið.</p>
           ) : messages && messages.length > 0 ? (
-            <ol className="chat-list" aria-label="Skilaboð">
-              {messages.map((message, i) => (
-                <Message
-                  key={message.id}
-                  message={message}
-                  photos={photos}
-                  grouped={continuesPrevious(message, messages[i - 1])}
-                  canManage={
-                    isOpen && userID !== undefined && message.userID === userID
-                  }
-                  isEditing={editingID === message.id}
-                  isDeleting={deletingID === message.id}
-                  isSavingEdit={
-                    editingID === message.id && editMessage.isPending
-                  }
-                  editFailed={
-                    editingID === message.id &&
-                    editMessage.isError &&
-                    !isUnauthorized(editMessage.error)
-                  }
-                  isConfirmingDelete={
-                    deletingID === message.id && deleteMessage.isPending
-                  }
-                  deleteFailed={
-                    deletingID === message.id &&
-                    deleteMessage.isError &&
-                    !isUnauthorized(deleteMessage.error)
-                  }
-                  onStartEdit={() => startEdit(message.id)}
-                  onSaveEdit={(text, imageID) =>
-                    saveEdit(message.id, text, imageID)
-                  }
-                  onCancelEdit={cancelEdit}
-                  onStartDelete={() => startDelete(message.id)}
-                  onConfirmDelete={() => confirmDelete(message.id)}
-                  onCancelDelete={cancelDelete}
-                />
-              ))}
-            </ol>
+            history ? (
+              <ChatScroll messages={messages} history={history} userID={userID}>
+                {list}
+              </ChatScroll>
+            ) : (
+              list
+            )
           ) : (
             <p data-testid="chat-empty">Engin skilaboð enn.</p>
           )}

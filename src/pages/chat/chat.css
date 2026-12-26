@@ -1,0 +1,11 @@
+/* The theme moves the sidebar with the categories below the chats at this width,
+   so fewer of them are shown. */
+@media screen and (max-width: 1280px) {
+  .recent-chats > .post:nth-child(n + 6) {
+    display: none;
+  }
+}
+
+.chat-categories a[aria-current="page"] {
+  border-bottom: solid 2px currentColor;
+}

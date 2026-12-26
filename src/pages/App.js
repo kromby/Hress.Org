@@ -35,6 +35,10 @@ import NewsEdit from "./news/newsEdit";
 import EventEdit from "./events/eventEdit";
 import Events from "./events";
 import SingleEvent from "./events/singleEvent";
+import Chats from "./chat";
+import NewChat from "./chat/newChat";
+import SingleChat from "./chat/singleChat";
+import ChatSidebar from "./chat/sidebar";
 import HistorySidebar from "./news/historySidebar";
 import DinnerParties from "./dinnerparties";
 import DinnerParty from "./dinnerparties/dinnerparty";
@@ -58,6 +62,7 @@ import NotificationBell from "./frame/notificationBell";
 import { clearNotificationCache } from "./notifications/clearNotificationCache";
 import { clearEventsCache } from "../hooks/useEvents";
 import { useLoginEnded } from "../hooks/useLoginEnded";
+import { clearChatsCache } from "../hooks/useChatThreads";
 
 function App() {
   const queryClient = useQueryClient();
@@ -66,9 +71,10 @@ function App() {
   const TRACKING_ID = "G-Z6HJ4VPZTN";
 
   const setTokens = (tokenData) => {
-    // Every token change (sign-in, sign-out, rejected token) starts from an empty notification and events cache.
+    // Every token change (sign-in, sign-out, rejected token) starts from an empty notification, events and chat cache.
     clearNotificationCache(queryClient);
     clearEventsCache(queryClient);
+    clearChatsCache(queryClient);
     if (tokenData) {
       localStorage.setItem("tokens", JSON.stringify(tokenData));
       const decodedToken = jwt.decode(tokenData.token, { complete: true });
@@ -84,6 +90,7 @@ function App() {
   useLoginEnded(setAuthTokens, () => {
     clearNotificationCache(queryClient);
     clearEventsCache(queryClient);
+    clearChatsCache(queryClient);
   });
 
   const setGoogleAnalytics = () => {
@@ -246,7 +253,34 @@ function App() {
                 <Route path="magic" element={<Magic />} />
                 <Route path="callback" element={<LoginCallback />} />
               </Route>
-              <Route path="chat" element={<LegacyFrame />} />
+              <Route path="chat">
+                <Route
+                  path=""
+                  element={
+                    <RequireLogin>
+                      <Chats />
+                    </RequireLogin>
+                  }
+                />
+                <Route
+                  path="new"
+                  element={
+                    <RequireLogin>
+                      <NewChat />
+                    </RequireLogin>
+                  }
+                />
+                {/* "Spurðu Ingvar" and "Svara Ingvar" are still on the old site. */}
+                <Route path="askingvar/*" element={<LegacyFrame />} />
+                <Route
+                  path=":id"
+                  element={
+                    <RequireLogin>
+                      <SingleChat />
+                    </RequireLogin>
+                  }
+                />
+              </Route>
               <Route path="comic" element={<LegacyFrame />} />
               <Route path="default">
                 <Route path="*" element={<LegacyFrame />} />
@@ -299,6 +333,8 @@ function App() {
             <Routes>
               <Route path="/" element={<MainSidebar />} />
               <Route path="beer" element={<BeerSidebar />} />
+              <Route path="chat/*" element={authTokens && <ChatSidebar />} />
+              <Route path="chat/askingvar/*" element={null} />
               <Route path="dinnerparties" element={<DinnerPartySidebar />} />
               <Route path="hardhead" element={<HardheadSidebar />} />
               <Route path="hardhead/awards" element={<AwardsSidebar />} />
