@@ -16,7 +16,7 @@ const UserStatistics = ({ id }) => {
         return response.data;
       } catch (e) {
         console.error(e);
-        return [];
+        return null;
       }
     };
 
@@ -24,13 +24,17 @@ const UserStatistics = ({ id }) => {
       let tempArray = [];
       for (let i = 0; i <= 4; i++) {
         const result = await getUserStatistics(52, i);
-        tempArray = [...tempArray, result];
+        if (result) {
+          tempArray = [...tempArray, result];
+        }
         setUserStatistics(tempArray);
       }
 
       for (let i = 0; i <= 4; i++) {
         const result = await getUserStatistics(53, i);
-        tempArray = [...tempArray, result];
+        if (result) {
+          tempArray = [...tempArray, result];
+        }
       }
       setUserStatistics(tempArray);
     };
