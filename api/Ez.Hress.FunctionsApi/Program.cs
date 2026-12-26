@@ -146,6 +146,8 @@ void ConfigureServices(IServiceCollection services, IConfigurationRoot config)
     // Chat
     services.AddSingleton<IChatDataAccess, ChatSqlDataAccess>();
     services.AddSingleton<ChatInteractor>();
+    services.AddSingleton<IChatThreadDataAccess, ChatThreadSqlDataAccess>();
+    services.AddSingleton<ChatThreadInteractor>();
 
     // Events
     services.AddSingleton<IEventDataAccess, EventSqlDataAccess>();
@@ -157,6 +159,7 @@ void ConfigureServices(IServiceCollection services, IConfigurationRoot config)
     services.AddSingleton<IEventChatDataAccess, EventChatSqlDataAccess>();
     _ = int.TryParse(config[EventChatInteractor.CategorySetting], out var eventChatCategoryID);
     services.AddSingleton(sp => new EventChatInteractor(sp.GetRequiredService<IEventDataAccess>(), sp.GetRequiredService<IEventChatDataAccess>(), sp.GetRequiredService<IEventRsvpDataAccess>(), sp.GetRequiredService<ChatInteractor>(), sp.GetRequiredService<NotificationInteractor>(), eventChatCategoryID, sp.GetRequiredService<ILogger<EventChatInteractor>>()));
+    services.AddSingleton<IChatLinkProvider>(sp => new EventChatLinkProvider(eventChatCategoryID, sp.GetRequiredService<DbConnectionInfo>(), sp.GetRequiredService<ILogger<EventChatLinkProvider>>()));
 
     // Dinner Party
     services.AddSingleton<IDinnerPartyDataAccess, DinnerPartySqlDataAccess>();
@@ -245,4 +248,5 @@ void ConfigureServices(IServiceCollection services, IConfigurationRoot config)
     services.AddSingleton<IBeerChatDataAccess>(sp => new HressChatAccess(sp.GetRequiredService<ChatInteractor>(), sp.GetRequiredService<ImageInteractor>(), beerChatCategoryID, sp.GetRequiredService<ILogger<HressChatAccess>>()));
     services.AddSingleton<BeerActivityInteractor>();
     services.AddSingleton<BeerChatInteractor>();
+    services.AddSingleton<IChatLinkProvider>(sp => new BeerChatLinkProvider(beerChatCategoryID, sp.GetRequiredService<SeasonInteractor>(), sp.GetRequiredService<BeerInteractor>(), sp.GetRequiredService<IBeerChatThreadDataAccess>(), sp.GetRequiredService<ILogger<BeerChatLinkProvider>>()));
 }
