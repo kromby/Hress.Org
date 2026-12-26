@@ -201,6 +201,7 @@ api/
 - Use secure connection strings
 - Validate input data
 - Implement proper authentication and authorization
+- Every function requires login: `LoginRequiredMiddleware` answers 401 without a valid token. The few open functions are listed there
 
 ### API Security
 

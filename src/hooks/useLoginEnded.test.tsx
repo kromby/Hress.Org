@@ -69,6 +69,14 @@ describe("useLoginEnded", () => {
     expect(clearCaches).toHaveBeenCalled();
   });
 
+  it("drops a token that is no longer valid", async () => {
+    store("mine");
+    render(<Site />);
+    await refuse(401, { error: "login_required" });
+    screen.getByText("Token: none");
+    expect(localStorage.getItem("tokens")).toBeNull();
+  });
+
   it("drops the token when another tab has already removed it from storage", async () => {
     render(<Site />);
     await refuse();

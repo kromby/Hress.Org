@@ -5,10 +5,10 @@ interface Tokens {
   token?: string;
 }
 
-/**
- * Drops the token when our API says that its login has been ended: logged out everywhere, or a new password.
- * Other 401s are left to each page.
- */
+// The login has been ended (logged out everywhere, or a new password), or the token is no longer valid.
+const REASONS = ["login_ended", "login_required"];
+
+/** Drops the token when our API refuses it. Other 401s are left to each page. */
 export const useLoginEnded = (
   setAuthTokens: (
     update: (current: Tokens | undefined) => Tokens | undefined
@@ -23,7 +23,7 @@ export const useLoginEnded = (
         const header = error.config?.headers?.["X-Custom-Authorization"];
         if (
           error.response?.status === 401 &&
-          error.response.data?.error === "login_ended" &&
+          REASONS.includes(error.response.data?.error ?? "") &&
           header
         ) {
           const token = String(header).replace(/^token /, "");
