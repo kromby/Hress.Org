@@ -2,8 +2,33 @@ import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { Intro } from "../../components";
 import { useChatCategories } from "../../hooks/useChatThreads";
 import { useSignOutOnUnauthorized } from "../../hooks/useSignOutOnUnauthorized";
+import { ChatCategory } from "../../types/chatThread";
 import { describeChats, formatDate } from "./chatDisplay";
 import "./chat.css";
+
+const CategoryHeader = ({
+  category: { id, name, chatCount, lastActivity },
+  isChosen,
+}: {
+  category: ChatCategory;
+  isChosen: boolean;
+}) => (
+  <>
+    <h3>
+      <Link
+        to={`/chat?category=${id}`}
+        aria-current={isChosen ? "page" : undefined}
+      >
+        {name}
+      </Link>
+    </h3>
+    <time className="published" dateTime={lastActivity}>
+      {lastActivity
+        ? `${describeChats(chatCount)} · ${formatDate(lastActivity)}`
+        : describeChats(chatCount)}
+    </time>
+  </>
+);
 
 /** The chat categories, with the chosen one marked. */
 const ChatSidebar = () => {
@@ -22,23 +47,14 @@ const ChatSidebar = () => {
       />
       <section>
         <ul className="posts chat-categories">
-          {categories?.map(({ id, name, chatCount, lastActivity }) => (
-            <li key={id}>
+          {categories?.map((category) => (
+            <li key={category.id}>
               <article>
                 <header>
-                  <h3>
-                    <Link
-                      to={`/chat?category=${id}`}
-                      aria-current={chosen === String(id) ? "page" : undefined}
-                    >
-                      {name}
-                    </Link>
-                  </h3>
-                  <time className="published" dateTime={lastActivity}>
-                    {lastActivity
-                      ? `${describeChats(chatCount)} · ${formatDate(lastActivity)}`
-                      : describeChats(chatCount)}
-                  </time>
+                  <CategoryHeader
+                    category={category}
+                    isChosen={chosen === String(category.id)}
+                  />
                 </header>
               </article>
             </li>

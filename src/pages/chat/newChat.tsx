@@ -3,10 +3,40 @@ import { useNavigate } from "react-router-dom";
 import { Post } from "../../components";
 import { useChatCategories, useCreateChat } from "../../hooks/useChatThreads";
 import { useSignOutOnUnauthorized } from "../../hooks/useSignOutOnUnauthorized";
+import { ChatCategory } from "../../types/chatThread";
 import { isUnauthorized } from "../../utils/httpErrors";
 
 // The longest name the API accepts.
 const MAX_NAME_LENGTH = 50;
+
+const CategorySelect = ({
+  categories,
+  value,
+  onChange,
+}: {
+  categories: ChatCategory[];
+  value: string;
+  onChange: (value: string) => void;
+}) => {
+  const options = categories
+    .filter((category) => category.canCreate)
+    .sort((a, b) => a.name.localeCompare(b.name, "is"));
+
+  return (
+    <select
+      id="chat-category"
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+    >
+      <option value="">Veldu flokk</option>
+      {options.map(({ id, name }) => (
+        <option key={id} value={id}>
+          {name}
+        </option>
+      ))}
+    </select>
+  );
+};
 
 /** Creates a chat that's open to all members, and opens it. */
 const NewChat = () => {
@@ -35,10 +65,6 @@ const NewChat = () => {
     );
   };
 
-  const options = (categories.data ?? [])
-    .filter((category) => category.canCreate)
-    .sort((a, b) => a.name.localeCompare(b.name, "is"));
-
   return (
     <div id="main">
       <Post
@@ -58,18 +84,11 @@ const NewChat = () => {
               </div>
               <div className="col-12">
                 <label htmlFor="chat-category">Flokkur</label>
-                <select
-                  id="chat-category"
+                <CategorySelect
+                  categories={categories.data ?? []}
                   value={categoryID}
-                  onChange={(e) => setCategoryID(e.target.value)}
-                >
-                  <option value="">Veldu flokk</option>
-                  {options.map(({ id, name: categoryName }) => (
-                    <option key={id} value={id}>
-                      {categoryName}
-                    </option>
-                  ))}
-                </select>
+                  onChange={setCategoryID}
+                />
                 {categories.isError ? (
                   <small role="alert">Ekki tókst að sækja flokkana.</small>
                 ) : null}

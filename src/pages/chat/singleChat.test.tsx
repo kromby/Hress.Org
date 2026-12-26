@@ -14,7 +14,8 @@ const mockedAxios = axios as jest.Mocked<typeof axios>;
 const api = "http://localhost:7072/api/chats/100";
 const headers = { headers: { "X-Custom-Authorization": "token jwt" } };
 
-const thread = {
+// The API leaves canPost out when it's false.
+const closedThread = {
   id: 100,
   name: "STAR TREK",
   categoryID: 40363,
@@ -22,8 +23,8 @@ const thread = {
   messageCount: 448,
   lastActivity: "2020-01-08T12:00:00Z",
   href: "/chat/100",
-  canPost: true,
 };
+const thread = { ...closedThread, canPost: true };
 
 const message = (id: number, userID = 1) => ({
   id,
@@ -307,9 +308,8 @@ describe("One chat (/chat/:id)", () => {
   });
 
   it("can only be read when the API doesn't allow writing", async () => {
-    const { canPost, ...closed } = thread;
     respondWith({
-      [api]: closed,
+      [api]: closedThread,
       [`${api}/messages`]: { messages: [message(22, 2630)] },
     });
     renderPage();

@@ -27,10 +27,7 @@ const openPage = (path: string) => {
 };
 
 beforeAll(() => {
-  config.set(
-    { apiPath: "https://api.test", authPath: "https://auth.test" },
-    { freeze: false }
-  );
+  config.set({ apiPath: "https://api.test", authPath: "https://auth.test" });
 });
 
 beforeEach(() => {
