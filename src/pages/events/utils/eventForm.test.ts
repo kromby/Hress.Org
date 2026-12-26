@@ -139,6 +139,7 @@ describe("eventForm utilities", () => {
       date: new Date(1999, 11, 31),
       time: "25:99",
       daysShownBefore: 91,
+      connectedTo: null,
     };
     const errors = validateEventForm(invalidValues);
     expect(errors.name).toContain("42");
@@ -169,6 +170,12 @@ describe("eventForm utilities", () => {
       date: new Date(2026, 10, 20),
       time: "20:00",
       daysShownBefore: 14,
+      connectedTo: {
+        type: "hardhead",
+        id: 123,
+        name: "Harðhaus #250",
+        href: "/hardhead/123",
+      },
     });
 
     expect(req).toEqual({
@@ -178,6 +185,7 @@ describe("eventForm utilities", () => {
       link: "/hardhead/250",
       date: "2026-11-20T20:00:00",
       daysShownBefore: 14,
+      connectedTo: { type: "hardhead", id: 123 },
     });
   });
 

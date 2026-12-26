@@ -138,6 +138,7 @@ const EventEdit = () => {
           <EventForm
             key={`edit-${loadedEvent.id}`}
             mode="edit"
+            eventId={loadedEvent.id}
             initialValues={eventToFormValues(loadedEvent)}
             isPending={updateEvent.isPending}
             onSave={(request) => updateEvent.mutateAsync(request)}

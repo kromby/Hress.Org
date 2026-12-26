@@ -6,6 +6,7 @@ import queryString from "query-string";
 import HardheadActions from "./components/actions";
 import axios from "axios";
 import HardheadBody from "./components/hardheadbody";
+import ConnectedEvent from "../events/components/connectedEvent";
 //import VoteNow from "./awards/election/votenow";
 import { useLocation, useParams } from "react-router-dom";
 
@@ -83,14 +84,20 @@ const Hardhead = () => {
               author={hardhead.host}
               userPath="/hardhead/users/"
               body={
-                <HardheadBody
-                  id={hardhead.id}
-                  name={hardhead.name}
-                  description={hardhead.description}
-                  movie={hardhead.movie}
-                  dateShown={hardhead.date}
-                  guests={hardhead.guests}
-                />
+                <>
+                  <HardheadBody
+                    id={hardhead.id}
+                    name={hardhead.name}
+                    description={hardhead.description}
+                    movie={hardhead.movie}
+                    dateShown={hardhead.date}
+                    guests={hardhead.guests}
+                  />
+                  {/* Not in lists, where it would be a request for each night. */}
+                  {params.hardheadID ? (
+                    <ConnectedEvent id={hardhead.id} />
+                  ) : null}
+                </>
               }
               actions={<HardheadActions id={hardhead.id} />}
               stats={

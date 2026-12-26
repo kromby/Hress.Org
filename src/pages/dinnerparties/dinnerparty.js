@@ -9,6 +9,7 @@ import { isMobile } from "react-device-detect";
 import Teams from "./teams";
 import { Link, useParams } from "react-router-dom";
 import Preview from "../albums/preview";
+import ConnectedEvent from "../events/components/connectedEvent";
 
 const DinnerParty = () => {
     const params = useParams();
@@ -55,6 +56,7 @@ const DinnerParty = () => {
                                         {dinner.theme ? <br /> : null}
                                         {dinner.theme ? " Þema kvöldsins var " + dinner.theme[0].toLowerCase() + dinner.theme.substring(1) + "." : null}
                                     </p>
+                                    <ConnectedEvent id={dinner.id} />
                                 </section>,
                                 <section key="two">
                                     <h3>Nefndin</h3>

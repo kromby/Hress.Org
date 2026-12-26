@@ -157,7 +157,20 @@ public class EventInteractor
             Link = GetText(EventLink.Normalize(input.Link), MaxLinkLength, "Hlekkur"),
             Date = date,
             ShownFrom = GetShownFrom(date, input.DaysShownBefore ?? DefaultDaysShownBefore),
+            ConnectedTo = GetConnection(input.ConnectedTo),
         };
+    }
+
+    // Whether it exists and is free is checked as the event is saved.
+    private static EventConnection? GetConnection(EventConnectionInput? input)
+    {
+        if (input == null)
+            return null;
+
+        if (!ConnectionTypes.IsValid(input.Type) || input.ID <= 0)
+            throw new ArgumentException("Tengingin er ekki gild.");
+
+        return new EventConnection { Type = input.Type!, ID = input.ID };
     }
 
     private static string? GetText(string? input, int maxLength, string label)

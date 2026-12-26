@@ -141,6 +141,8 @@ void ConfigureServices(IServiceCollection services, IConfigurationRoot config)
     // Events
     services.AddSingleton<IEventDataAccess, EventSqlDataAccess>();
     services.AddSingleton<EventInteractor>();
+    services.AddSingleton<IEventConnectionDataAccess, EventConnectionSqlDataAccess>();
+    services.AddSingleton<EventConnectionInteractor>();
     services.AddSingleton<IEventRsvpDataAccess, EventRsvpSqlDataAccess>();
     services.AddSingleton<EventRsvpInteractor>();
     services.AddSingleton<IEventChatDataAccess, EventChatSqlDataAccess>();

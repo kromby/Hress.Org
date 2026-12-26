@@ -26,6 +26,7 @@ public class EventSqlDataAccess : IEventDataAccess
     // Rows in sch_Text can be marked as deleted. Those are neither shown nor changed.
     private const string EventTables = @"
                         FROM	sch_Event ev
+                        LEFT OUTER JOIN rep_Event connected ON connected.Id = ev.RepEventId
                         CROSS APPLY (SELECT TOP 1 d.[Date] FROM sch_Date d WHERE d.EventId = ev.Id AND d.TypeId = @SCH_DATE AND d.[Date] IS NOT NULL ORDER BY d.Id) eventDate
                         OUTER APPLY (SELECT TOP 1 d.[Date], COALESCE(d.Updated, d.Inserted) Saved FROM sch_Date d WHERE d.EventId = ev.Id AND d.TypeId = @SCH_DISPL ORDER BY d.Id) shownFrom
                         OUTER APPLY (SELECT TOP 1 t.TextValue FROM sch_Text t WHERE t.EventId = ev.Id AND t.TypeId = @TXT_BODY AND t.Deleted IS NULL ORDER BY t.Id) name
@@ -39,9 +40,9 @@ public class EventSqlDataAccess : IEventDataAccess
     // Events are only for logged-in users, so they are never saved as public, which is the column's default.
     // The old tables can have triggers, and then OUTPUT only works with INTO.
     private const string InsertEventSql = @"DECLARE @inserted TABLE (Id int);
-                        INSERT INTO sch_Event (TypeId, IsPublic, Inserted, InsertedBy)
+                        INSERT INTO sch_Event (TypeId, IsPublic, RepEventId, Inserted, InsertedBy)
                         OUTPUT INSERTED.Id INTO @inserted
-                        VALUES (@TypeId, 0, @Saved, @SavedBy);
+                        VALUES (@TypeId, 0, @RepEventId, @Saved, @SavedBy);
                         SELECT Id FROM @inserted;";
 
     private const string InsertTextSql = @"INSERT INTO sch_Text (EventId, TypeId, TextValue, Inserted, InsertedBy)
@@ -52,9 +53,17 @@ public class EventSqlDataAccess : IEventDataAccess
 
     // @@ROWCOUNT is read because the count ExecuteNonQuery returns includes rows changed by triggers.
     private const string UpdateEventSql = @"UPDATE sch_Event
-                        SET IsPublic = 0, Updated = @Saved, UpdatedBy = @SavedBy
+                        SET IsPublic = 0, RepEventId = @RepEventId, Updated = @Saved, UpdatedBy = @SavedBy
                         WHERE Id = @EventId AND TypeId = @TypeId;
                         SELECT @@ROWCOUNT;";
+
+    // Locks the night or party until the event is saved, so that two events can't both get it.
+    private const string CheckConnectedToSql = @"DECLARE @found int = (SELECT connected.Id FROM rep_Event connected WITH (UPDLOCK, HOLDLOCK)
+                            WHERE connected.Id = @RepEventId AND ((@isDinnerParty = 0 AND " + EventConnectionSqlDataAccess.IsNight + ") OR (@isDinnerParty = 1 AND " + EventConnectionSqlDataAccess.IsDinnerParty + @")));
+                        SELECT CASE
+                            WHEN @found IS NULL THEN 'missing'
+                            WHEN EXISTS (SELECT 1 FROM sch_Event WHERE RepEventId = @RepEventId AND Id <> @EventId) THEN 'taken'
+                            ELSE 'free' END;";
 
     // Reads use the oldest row of a type, so that one is updated and any duplicates are deleted.
     // Statements that would change nothing are skipped, as triggers fire on them too.
@@ -160,7 +169,8 @@ public class EventSqlDataAccess : IEventDataAccess
 
     public async Task<Event?> GetEvent(int id)
     {
-        const string sql = "SELECT " + EventColumns + ", ev.InsertedBy, shownFrom.[Date] 'ShownFrom'" + EventTables + @"
+        const string sql = "SELECT " + EventColumns + @", ev.InsertedBy, shownFrom.[Date] 'ShownFrom', connected.Id 'ConnectedId', connected.TypeId 'ConnectedTypeId',
+                            connected.Number 'ConnectedNumber', connected.[Date] 'ConnectedDate'" + EventTables + @"
                             AND	ev.Id = @id";
 
         _log.LogInformation("[{Class}.{Method}] id: {Id}", nameof(EventSqlDataAccess), nameof(GetEvent), id);
@@ -180,7 +190,28 @@ public class EventSqlDataAccess : IEventDataAccess
         var entity = ParseEvent(reader);
         entity.InsertedBy = SqlHelper.GetInt(reader, "InsertedBy");
         entity.ShownFrom = SqlHelper.GetDateTimeNullable(reader, "ShownFrom");
+        entity.ConnectedTo = ParseConnection(reader);
         return entity;
+    }
+
+    public async Task<Event?> GetConnectedEvent(int connectedId)
+    {
+        const string sql = "SELECT TOP 1 " + EventColumns + EventTables + @"
+                            AND	ev.RepEventId = @connectedId
+                        ORDER BY ev.Id";
+
+        _log.LogInformation("[{Class}.{Method}] connectedId: {ConnectedId}", nameof(EventSqlDataAccess), nameof(GetConnectedEvent), connectedId);
+
+        using var connection = new SqlConnection(_connectionString);
+        await connection.OpenAsync();
+        var typeIds = await GetTypeIds(connection);
+
+        using var command = new SqlCommand(sql, connection);
+        AddTypeParameters(command, typeIds);
+        command.Parameters.AddWithValue("@connectedId", connectedId);
+
+        using var reader = await command.ExecuteReaderAsync();
+        return await reader.ReadAsync() ? ParseEvent(reader) : null;
     }
 
     public async Task<int> CreateEvent(Event entity)
@@ -193,6 +224,7 @@ public class EventSqlDataAccess : IEventDataAccess
         using var transaction = connection.BeginTransaction();
         var typeIds = await GetTypeIds(connection, transaction);
 
+        await CheckConnectedTo(connection, transaction, entity);
         entity.ID = await InsertEvent(connection, transaction, typeIds[EventType], entity);
 
         foreach (var (type, text) in GetTexts(entity))
@@ -211,12 +243,31 @@ public class EventSqlDataAccess : IEventDataAccess
         return entity.ID;
     }
 
+    private static async Task CheckConnectedTo(SqlConnection connection, SqlTransaction transaction, Event entity)
+    {
+        if (entity.ConnectedTo == null)
+            return;
+
+        using var command = new SqlCommand(CheckConnectedToSql, connection, transaction);
+        command.Parameters.AddWithValue("@RepEventId", entity.ConnectedTo.ID);
+        command.Parameters.AddWithValue("@isDinnerParty", entity.ConnectedTo.Type == ConnectionTypes.DinnerParty);
+        // 0 for a new event.
+        command.Parameters.AddWithValue("@EventId", entity.ID);
+
+        var result = await command.ExecuteScalarAsync() as string;
+        if (result == "taken")
+            throw new ArgumentException("Annar viðburður er þegar tengdur þessu kvöldi.");
+        if (result != "free")
+            throw new ArgumentException("Kvöldið sem viðburðurinn á að tengjast fannst ekki.");
+    }
+
     private static async Task<int> InsertEvent(SqlConnection connection, SqlTransaction transaction, int typeId, Event entity)
     {
         using var command = new SqlCommand(InsertEventSql, connection, transaction);
         command.Parameters.AddWithValue("@TypeId", typeId);
         command.Parameters.AddWithValue("@Saved", entity.Inserted);
         command.Parameters.AddWithValue("@SavedBy", entity.InsertedBy);
+        command.Parameters.AddWithValue("@RepEventId", (object?)entity.ConnectedTo?.ID ?? DBNull.Value);
 
         return await command.ExecuteScalarAsync() is int id ? id : throw new InvalidOperationException("Failed to get the inserted event ID");
     }
@@ -234,7 +285,10 @@ public class EventSqlDataAccess : IEventDataAccess
         using var transaction = connection.BeginTransaction();
         var typeIds = await GetTypeIds(connection, transaction);
 
-        // This must come first: it checks that the id is an upcoming event, so the statements below can't touch
+        // Before the event's row is locked, so that two saves can't end up waiting for each other.
+        await CheckConnectedTo(connection, transaction, entity);
+
+        // This must come before the rest: it checks that the id is an upcoming event, so the statements below can't touch
         // the texts of a quote or a poll. It also locks the row, so two updates of the same event can't mix.
         if (!await UpdateEventRow(connection, transaction, typeIds[EventType], entity, updated, updatedBy))
             return false;
@@ -264,6 +318,7 @@ public class EventSqlDataAccess : IEventDataAccess
         command.Parameters.AddWithValue("@TypeId", typeId);
         command.Parameters.AddWithValue("@Saved", updated);
         command.Parameters.AddWithValue("@SavedBy", updatedBy);
+        command.Parameters.AddWithValue("@RepEventId", (object?)entity.ConnectedTo?.ID ?? DBNull.Value);
         return await command.ExecuteScalarAsync() is 1;
     }
 
@@ -353,6 +408,20 @@ public class EventSqlDataAccess : IEventDataAccess
         Link = GetText(reader, "Link"),
         Date = SqlHelper.GetDateTime(reader, "EventDate"),
     };
+
+    private static EventConnection? ParseConnection(SqlDataReader reader)
+    {
+        if (SqlHelper.GetNullableInt(reader, "ConnectedId") is not int id)
+            return null;
+
+        var type = EventConnectionSqlDataAccess.GetConnectionType(SqlHelper.GetInt(reader, "ConnectedTypeId"));
+        return new EventConnection
+        {
+            Type = type,
+            ID = id,
+            Name = ConnectionTypes.GetName(type, SqlHelper.GetInt(reader, "ConnectedNumber"), SqlHelper.GetDateTime(reader, "ConnectedDate")),
+        };
+    }
 
     private static string? GetText(SqlDataReader reader, string columnName)
     {

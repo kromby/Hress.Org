@@ -1,5 +1,10 @@
 import { FormEvent, useEffect, useRef, useState } from "react";
-import { EventDetail, SaveEventRequest } from "../../../types/event";
+import {
+  ConnectionOption,
+  EventDetail,
+  SaveEventRequest,
+} from "../../../types/event";
+import { chooseConnection } from "../utils/eventConnection";
 import {
   buildSaveEventRequest,
   createEmptyEventFormValues,
@@ -14,6 +19,8 @@ import EventFields, { UpdateEventField } from "./eventFields";
 
 export interface EventFormProps {
   mode: "create" | "edit";
+  /** The event being changed. */
+  eventId?: number;
   initialValues?: EventFormValues;
   isPending: boolean;
   onSave: (request: SaveEventRequest) => Promise<EventDetail>;
@@ -59,6 +66,7 @@ const FormFooter = ({
 
 const EventForm = ({
   mode,
+  eventId,
   initialValues,
   isPending,
   onSave,
@@ -74,6 +82,8 @@ const EventForm = ({
   const submitting = useRef(false);
   const mounted = useRef(true);
   const timeInput = useRef<HTMLInputElement>(null);
+  // The night or party that filled in the form.
+  const filledFrom = useRef<ConnectionOption | null>(null);
 
   useEffect(() => {
     mounted.current = true;
@@ -92,6 +102,29 @@ const EventForm = ({
           : current
       );
     }
+  };
+
+  const updateConnection = (chosen: ConnectionOption | null) => {
+    if (mode === "edit") {
+      updateField("connectedTo", chosen);
+      return;
+    }
+
+    const next = chooseConnection(values, filledFrom.current, chosen);
+    // A half-filled time is only in the input itself, and would be lost.
+    if (timeInput.current?.validity.badInput) {
+      next.time = values.time;
+    }
+    filledFrom.current = chosen;
+    setValues(next);
+    setSaveError(null);
+    setErrors((current) => ({
+      ...current,
+      date: next.date === values.date ? current.date : undefined,
+      time: next.time === values.time ? current.time : undefined,
+      location:
+        next.location === values.location ? current.location : undefined,
+    }));
   };
 
   const validate = (): EventFormErrors => {
@@ -143,10 +176,12 @@ const EventForm = ({
       <fieldset className="event-edit-fields" disabled={isPending}>
         <div className="row gtr-uniform">
           <EventFields
+            eventId={eventId}
             values={values}
             errors={errors}
             timeInput={timeInput}
             updateField={updateField}
+            updateConnection={updateConnection}
           />
           <FormFooter mode={mode} isPending={isPending} saveError={saveError} />
         </div>

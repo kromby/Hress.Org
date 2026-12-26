@@ -353,4 +353,41 @@ public class EventInteractorSaveTests
             Assert.Equal("Hlekkur má að hámarki vera 1000 stafir.", exception.Message);
         }
     }
+
+    private static EventInput ConnectedInput(string? type, int id)
+    {
+        var input = ValidInput();
+        input.ConnectedTo = new EventConnectionInput { Type = type, ID = id };
+        return input;
+    }
+
+    [Theory]
+    [InlineData("hardhead")]
+    [InlineData("dinnerparty")]
+    public async Task Create_Connected_SavesTheConnection(string type)
+    {
+        var saved = await Create(ConnectedInput(type, 123));
+
+        Assert.Equal((type, 123), (saved.ConnectedTo?.Type, saved.ConnectedTo?.ID));
+    }
+
+    [Theory]
+    [InlineData(null, 123)]
+    [InlineData("Hardhead", 123)]
+    [InlineData("event", 123)]
+    [InlineData("hardhead", 0)]
+    [InlineData("dinnerparty", -1)]
+    public Task Create_InvalidConnection_Throws(string? type, int id) => AssertInvalid(ConnectedInput(type, id));
+
+    [Fact]
+    public async Task Update_WithoutAConnection_RemovesIt()
+    {
+        _dataAccess.Setup(d => d.GetEvent(EventId)).ReturnsAsync(new Event { ID = EventId, ConnectedTo = new EventConnection { Type = "hardhead", ID = 123 } });
+        _dataAccess.Setup(d => d.UpdateEvent(It.IsAny<Event>())).Callback<Event>(e => _saved = e).ReturnsAsync(true);
+
+        await _interactor.UpdateEventAsync(EventId, ValidInput(), UserId);
+
+        Assert.NotNull(_saved);
+        Assert.Null(_saved.ConnectedTo);
+    }
 }
