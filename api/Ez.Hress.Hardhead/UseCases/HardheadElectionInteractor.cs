@@ -3,6 +3,7 @@ using Ez.Hress.Shared.Entities;
 using Ez.Hress.Shared.UseCases;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
+using System.Globalization;
 
 namespace Ez.Hress.Hardhead.UseCases;
 
@@ -15,11 +16,17 @@ public class HardheadElectionInteractor
     private readonly AwardNominationInteractor _nominationInteractor;
     private readonly ILogger<HardheadElectionInteractor> _log;
     private readonly IConfiguration _config;
+    private readonly TimeProvider _timeProvider;
+
+    private const string StartKey = "Hress.Monthly.REP_HEAD.ElectionStart";
+    private const string EndKey = "Hress.Monthly.REP_HEAD.ElectionEnd";
+    private const string DateFormat = "yyyy-MM-dd";
+    private const string DateTimeFormat = "yyyy-MM-dd HH:mm";
 
     // Moðhaus ársins and Stallone ársins
     private static readonly int[] NominationAwardIDs = [360, 5284];
 
-    public HardheadElectionInteractor(IAwardDataAccess awardDataAccess, IHardheadDataAccess hardheadDataAccess, ElectionInteractor electionInteractor, IRuleChangeDataAccess ruleChangeDataAccess, AwardNominationInteractor nominationInteractor, IConfiguration config, ILogger<HardheadElectionInteractor> log)
+    public HardheadElectionInteractor(IAwardDataAccess awardDataAccess, IHardheadDataAccess hardheadDataAccess, ElectionInteractor electionInteractor, IRuleChangeDataAccess ruleChangeDataAccess, AwardNominationInteractor nominationInteractor, IConfiguration config, ILogger<HardheadElectionInteractor> log, TimeProvider? timeProvider = null)
     {
         _ruleChangeDataAccess = ruleChangeDataAccess;
         _nominationInteractor = nominationInteractor;
@@ -28,11 +35,46 @@ public class HardheadElectionInteractor
         _hardheadDataAccess= hardheadDataAccess;
         _config = config;
         _log = log;
+        _timeProvider = timeProvider ?? TimeProvider.System;
+    }
+
+    public ElectionStatus GetStatus()
+    {
+        var start = GetConfigDate(StartKey, false);
+        var end = GetConfigDate(EndKey, true);
+        var now = _timeProvider.GetUtcNow().UtcDateTime;
+
+        return new ElectionStatus { Start = start, End = end, IsOpen = start <= now && now < end };
+    }
+
+    // Icelandic time is UTC all year. An end date without a time includes that whole day.
+    private DateTime? GetConfigDate(string key, bool isEnd)
+    {
+        var value = _config[key]?.Trim();
+        const DateTimeStyles styles = DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal;
+
+        if (DateTime.TryParseExact(value, DateFormat, CultureInfo.InvariantCulture, styles, out var date))
+            return isEnd ? date.AddDays(1) : date;
+
+        if (DateTime.TryParseExact(value, DateTimeFormat, CultureInfo.InvariantCulture, styles, out var dateTime))
+            return dateTime;
+
+        _log.LogError("[{Class}.{Method}] Config {Key} is missing or invalid: '{Value}'", nameof(HardheadElectionInteractor), nameof(GetConfigDate), key, value);
+        return null;
+    }
+
+    // Without a valid end date voting is not blocked.
+    private void ThrowIfEnded()
+    {
+        if (_timeProvider.GetUtcNow().UtcDateTime >= GetConfigDate(EndKey, true))
+            throw new ElectionClosedException();
     }
 
     public async Task<Award?> CheckAccessAsync(int userID)
     {
         _log.LogInformation("[{Method}] Checking access for user: {userID}", nameof(CheckAccessAsync), userID);
+        ThrowIfEnded();
+
         _ = int.TryParse(_config["Hress.Monthly.REP_HEAD.AppsForVoter"], out int requiredNightCount);
         _ = int.TryParse(_config["Hress.Monthly.REP_HEAD.AppsForCenturionVoter"], out int requiredNightCountForCenturion);
         _ = int.TryParse(_config["Hress.Monthly.REP_HEAD.TwentyYearID"], out int twentyYearOldID);
@@ -123,6 +165,13 @@ public class HardheadElectionInteractor
 
     public async Task SaveVoterAsync(int userID, int electionID)
     {
+        ThrowIfEnded();
+        await SaveLastStepAsync(userID, electionID);
+    }
+
+    // No end check, so a vote saved just before the end also gets its step saved.
+    private async Task SaveLastStepAsync(int userID, int electionID)
+    {
         var voter = new VoterEntity()
         {
             ID = userID,
@@ -137,12 +186,13 @@ public class HardheadElectionInteractor
             throw new ArgumentException("Entity is missing.", nameof(entity));
 
         entity.Validate();
+        ThrowIfEnded();
 
         var result = await _electionInteractor.SaveVoteAsync(entity);
         if (!result)
             return result;
 
-        await SaveVoterAsync(userID, entity.StepID);
+        await SaveLastStepAsync(userID, entity.StepID);
 
         return result;
     }
@@ -151,6 +201,8 @@ public class HardheadElectionInteractor
     {
         if (list == null || list.Count == 0)
             throw new ArgumentException("Entity is missing.", nameof(list));
+
+        ThrowIfEnded();
 
         int result = 0;
         foreach (var vote in list)
@@ -165,7 +217,7 @@ public class HardheadElectionInteractor
         if (result == 0)
             return 0;
 
-        await SaveVoterAsync(userID, stepID);
+        await SaveLastStepAsync(userID, stepID);
 
         return result;
     }

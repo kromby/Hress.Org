@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import config from "react-global-configuration";
-import axios, { AxiosError } from "axios";
+import axios from "axios";
 import Post from "../../../../components/post";
 import { useAuth } from "../../../../context/auth";
 import Stallone from "./stallone";
@@ -12,6 +12,7 @@ import RulesNewOld from "./rulesnewold";
 import Disappointment from "./disappointment";
 import TwentyYearOldMovie from "./twentyyearoldmovie";
 import TShirtSize from "./tshirtsize";
+import { isElectionClosed } from "./electionClosed";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Award } from "../../../../types/award";
 
@@ -29,7 +30,7 @@ const Election = () => {
   const { authTokens } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
-  const [step, setStep] = useState<Award | undefined>(undefined);
+  const [step, setStep] = useState<Award | null>(null);
 
   useEffect(() => {
     if (authTokens === undefined) {
@@ -45,7 +46,9 @@ const Election = () => {
         })
         .then((response) => setStep(response.data))
         .catch((error) => {
-          if (error.response.status === 404) {
+          if (isElectionClosed(error)) {
+            setStep(null);
+          } else if (error.response?.status === 404) {
             navigate("/login", { state: { from: location.pathname } });
           } else {
             console.error("[Election] Error getting access");
@@ -70,9 +73,12 @@ const Election = () => {
       });
       setStep(response.data);
     } catch (error) {
-      if (error instanceof AxiosError && error.response?.status === 404) {
-        console.log("[Election] Access not found");
-        setStep(undefined);
+      if (
+        isElectionClosed(error) ||
+        (axios.isAxiosError(error) && error.response?.status === 404)
+      ) {
+        console.log("[Election] No more steps");
+        setStep(null);
       } else {
         console.error("[Election] Error getting access");
         console.error(error);

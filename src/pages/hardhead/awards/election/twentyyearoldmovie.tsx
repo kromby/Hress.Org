@@ -8,6 +8,7 @@ import { HardheadNight } from "../../../../types/hardheadNight";
 import { useHardhead } from "../../../../hooks/hardhead/useHardhead";
 import { ElectionModuleProps } from ".";
 import { useLocation, useNavigate } from "react-router-dom";
+import { isElectionClosed } from "./electionClosed";
 
 const TwentyYearOldMovie = ({
   ID,
@@ -46,6 +47,11 @@ const TwentyYearOldMovie = ({
       onSubmit();
     } catch (e) {
       console.error(e);
+      if (isElectionClosed(e)) {
+        // Moves on to the page saying the election is over.
+        onSubmit();
+        return;
+      }
       // Extract meaningful error message
       const errorMessage =
         e instanceof Error

@@ -7,6 +7,7 @@ import { ElectionModuleProps } from ".";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useLookup } from "../../../../hooks/useLookup";
 import { useTypes } from "../../../../hooks/useTypes";
+import { isElectionClosed } from "./electionClosed";
 
 const TShirtSize = ({ ID, Name, Href, onSubmit }: ElectionModuleProps) => {
   const { authTokens } = useAuth();
@@ -143,6 +144,11 @@ const TShirtSize = ({ ID, Name, Href, onSubmit }: ElectionModuleProps) => {
       );
     } catch (e) {
       console.error(e);
+      if (isElectionClosed(e)) {
+        // Moves on to the page saying the election is over.
+        onSubmit();
+        return;
+      }
       setSubmitError(`Villa við að vista stærð: ${e}`);
       setSavingAllowed(true);
       return;
