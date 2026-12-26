@@ -30,7 +30,7 @@ const Election = () => {
   const { authTokens } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
-  const [step, setStep] = useState<Award | undefined>(undefined);
+  const [step, setStep] = useState<Award | null>(null);
 
   useEffect(() => {
     if (authTokens === undefined) {
@@ -47,7 +47,7 @@ const Election = () => {
         .then((response) => setStep(response.data))
         .catch((error) => {
           if (isElectionClosed(error)) {
-            setStep(undefined);
+            setStep(null);
           } else if (error.response?.status === 404) {
             navigate("/login", { state: { from: location.pathname } });
           } else {
@@ -78,7 +78,7 @@ const Election = () => {
         (axios.isAxiosError(error) && error.response?.status === 404)
       ) {
         console.log("[Election] No more steps");
-        setStep(undefined);
+        setStep(null);
       } else {
         console.error("[Election] Error getting access");
         console.error(error);
