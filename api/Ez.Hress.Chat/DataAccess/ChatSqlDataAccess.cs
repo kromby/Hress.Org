@@ -11,11 +11,11 @@ namespace Ez.Hress.Chat.DataAccess;
 // and messages are scr_Text rows (TypeId 36, TXT_BODY) on the thread, as in the legacy chat.
 public class ChatSqlDataAccess : IChatDataAccess
 {
-    private const int ChatTypeID = 10;
-    private const int BodyTextTypeID = 36;
+    internal const int ChatTypeID = 10;
+    internal const int BodyTextTypeID = 36;
 
     // The message columns, tables and filters, without the SELECT keyword, so a query can add TOP.
-    private const string MessageQuery = @"msg.Id, msg.ComponentId, msg.InsertedBy, msg.Inserted, msg.Updated, msg.TextValue, msg.ImageId, author.Username, userPhoto.ImageId 'AuthorImageID'
+    internal const string MessageQuery = @"msg.Id, msg.ComponentId, msg.InsertedBy, msg.Inserted, msg.Updated, msg.TextValue, msg.ImageId, author.Username, userPhoto.ImageId 'AuthorImageID'
                         FROM	scr_Text msg
                         JOIN	adm_Component thread ON thread.Id = msg.ComponentId AND thread.TypeId = @chatTypeId AND thread.Deleted IS NULL
                         JOIN	adm_User author ON author.Id = msg.InsertedBy
@@ -341,7 +341,7 @@ public class ChatSqlDataAccess : IChatDataAccess
         return command;
     }
 
-    private static ChatMessage ParseMessage(SqlDataReader reader) => new()
+    internal static ChatMessage ParseMessage(SqlDataReader reader) => new()
     {
         ID = Convert.ToInt32(reader["Id"]),
         ThreadID = Convert.ToInt32(reader["ComponentId"]),

@@ -293,12 +293,12 @@ public class ChatThreadInteractorTests
     [Theory]
     [InlineData(null)]
     [InlineData(" ")]
-    [InlineData("101")]
+    [InlineData("too long")]
     public async Task CreateThread_InvalidName_Throws(string? name)
     {
         var interactor = Arrange();
 
-        await Assert.ThrowsAsync<ArgumentException>(() => interactor.CreateThreadAsync(Member, Music, name == "101" ? new string('a', 101) : name));
+        await Assert.ThrowsAsync<ArgumentException>(() => interactor.CreateThreadAsync(Member, Music, name == "too long" ? new string('a', 51) : name));
         VerifyNothingCreated();
     }
 
