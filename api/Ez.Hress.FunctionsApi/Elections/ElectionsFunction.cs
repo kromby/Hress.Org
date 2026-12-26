@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
 using Newtonsoft.Json;
 using Ez.Hress.Shared.UseCases;
+using Ez.Hress.Hardhead.Entities;
 using Ez.Hress.Hardhead.UseCases;
 using Ez.Hress.Shared.Entities;
 using System.Collections.Generic;
@@ -26,6 +27,23 @@ public class ElectionsFunction
         _log = log;
     }
 
+    [Function("electionsStatus")]
+    public IActionResult RunStatus(
+        [HttpTrigger(AuthorizationLevel.Function, "get", Route = "elections/{electionID:int}")] HttpRequest req,
+        int electionID)
+    {
+        _log.LogInformation("[{Function}] C# HTTP trigger function processed a request.", nameof(RunStatus));
+
+        var isJWTValid = AuthenticationUtil.GetAuthenticatedUserID(_authenticationInteractor, req.Headers, _log, out _);
+        if (!isJWTValid)
+        {
+            _log.LogInformation("[{Function}]  JWT is not valid!", nameof(RunStatus));
+            return new UnauthorizedResult();
+        }
+
+        return new OkObjectResult(_hardheadElectionInteractor.GetStatus());
+    }
+
     [Function("electionsAccess")]
     public async Task<IActionResult> RunAccess(
         [HttpTrigger(AuthorizationLevel.Function, "get", Route = "elections/{electionID:int}/voters/access")] HttpRequest req,
@@ -40,11 +58,18 @@ public class ElectionsFunction
             return new UnauthorizedResult();
         }
 
-        var result = await _hardheadElectionInteractor.CheckAccessAsync(userID);
-        if (result != null)
-            return new OkObjectResult(result);
+        try
+        {
+            var result = await _hardheadElectionInteractor.CheckAccessAsync(userID);
+            if (result != null)
+                return new OkObjectResult(result);
 
-        return new NotFoundResult();
+            return new NotFoundResult();
+        }
+        catch (ElectionClosedException ex)
+        {
+            return new ObjectResult(ex.Message) { StatusCode = StatusCodes.Status403Forbidden };
+        }
     }
 
     [Function("electionsVote")]
@@ -81,6 +106,10 @@ public class ElectionsFunction
 
             var result = await _hardheadElectionInteractor.SaveVotesAsync(voteList, id, userID).ConfigureAwait(false);
             return result > 0 ? new OkResult() : throw new SystemException("Could not save vote.");
+        }
+        catch (ElectionClosedException ex)
+        {
+            return new ObjectResult(ex.Message) { StatusCode = StatusCodes.Status403Forbidden };
         }
         catch (ArgumentException aex)
         {
