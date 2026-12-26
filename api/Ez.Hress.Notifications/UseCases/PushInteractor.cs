@@ -16,6 +16,7 @@ public class PushInteractor(
     public const string EventPushTitle = "Viðburður á næstunni";
     public const string EventChangedPushTitle = "Breyttur viðburður";
     public const string EventTodayPushTitle = "Viðburður í dag";
+    public const string EventChatPushTitle = "Spjall um viðburð";
 
     /// <summary>
     /// Sends the notification to the relevant devices. Per-device failures are counted, not thrown;
@@ -44,6 +45,7 @@ public class PushInteractor(
             NotificationTypes.Event => EventPushTitle,
             NotificationTypes.EventChanged => EventChangedPushTitle,
             NotificationTypes.EventToday => EventTodayPushTitle,
+            NotificationTypes.EventChat => EventChatPushTitle,
             _ => NewsPushTitle
         };
         var payload = new PushPayload(pushTitle, notification.Title, notification.Link);

@@ -206,6 +206,7 @@ describe("NotificationsPage", () => {
     ["event", "Viðburður á næstunni ·"],
     ["event-changed", "Breyttur viðburður ·"],
     ["event-today", "Viðburður í dag ·"],
+    ["event-chat", "Spjall um viðburð ·"],
   ])("labels a notification of type %s", async (type, label) => {
     mockList({
       lastSeen: null,

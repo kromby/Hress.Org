@@ -1,6 +1,7 @@
 using Ez.Hress.Chat.Entities;
 using Ez.Hress.Chat.UseCases;
 using Ez.Hress.Events.Entities;
+using Ez.Hress.Notifications.UseCases;
 using Microsoft.Extensions.Logging;
 
 namespace Ez.Hress.Events.UseCases;
@@ -10,29 +11,42 @@ public class EventChatInteractor
 {
     public const string CategorySetting = "Ez.Hress.Events.ChatCategoryID";
 
+    // Stands in for the text of a photo-only message in notifications.
+    private const string PhotoOnlyText = "📷 mynd";
+
     private readonly IEventDataAccess _eventDataAccess;
     private readonly IEventChatDataAccess _threadDataAccess;
+    private readonly IEventRsvpDataAccess _rsvpDataAccess;
     private readonly ChatInteractor _chatInteractor;
+    private readonly NotificationInteractor _notificationInteractor;
     private readonly int _categoryId;
     private readonly ILogger<EventChatInteractor> _log;
+    private readonly TimeSpan _notifyTimeout;
 
     /// <param name="categoryId">The chat category for events (adm_Component), from the app setting <see cref="CategorySetting"/>.</param>
-    public EventChatInteractor(IEventDataAccess eventDataAccess, IEventChatDataAccess threadDataAccess, ChatInteractor chatInteractor, int categoryId, ILogger<EventChatInteractor> log)
+    public EventChatInteractor(IEventDataAccess eventDataAccess, IEventChatDataAccess threadDataAccess, IEventRsvpDataAccess rsvpDataAccess, ChatInteractor chatInteractor,
+        NotificationInteractor notificationInteractor, int categoryId, ILogger<EventChatInteractor> log, TimeSpan? notifyTimeout = null)
     {
         _eventDataAccess = eventDataAccess;
         _threadDataAccess = threadDataAccess;
+        _rsvpDataAccess = rsvpDataAccess;
         _chatInteractor = chatInteractor;
+        _notificationInteractor = notificationInteractor;
         _categoryId = categoryId;
         _log = log;
+        _notifyTimeout = notifyTimeout ?? TimeSpan.FromSeconds(5);
     }
 
-    /// <summary>Gets the messages about an event, oldest first.</summary>
+    /// <summary>Gets the messages about an event for a member who opens it, oldest first.</summary>
     /// <exception cref="KeyNotFoundException">The event doesn't exist.</exception>
-    public async Task<IList<EventMessage>> GetMessagesAsync(int eventId)
+    public async Task<IList<EventMessage>> GetMessagesAsync(int eventId, int userId)
     {
-        _log.LogInformation("[{Class}.{Method}] eventId: {EventId}", nameof(EventChatInteractor), nameof(GetMessagesAsync), eventId);
+        _log.LogInformation("[{Class}.{Method}] eventId: {EventId}, userId: {UserId}", nameof(EventChatInteractor), nameof(GetMessagesAsync), eventId, userId);
 
         await GetEventAsync(eventId);
+
+        // Before the messages are read, so that the member is notified about one that is posted in between.
+        await TryNotifyAsync(eventId, () => _notificationInteractor.MarkEventChatOpenedAsync(eventId, userId));
 
         // The thread is created with the first message.
         var threadId = await _threadDataAccess.GetThreadId(eventId);
@@ -55,7 +69,10 @@ public class EventChatInteractor
         await _chatInteractor.ValidateMessageAsync(text, imageId);
 
         var threadId = await GetOrCreateThreadAsync(entity, userId);
-        return ToEventMessage(await _chatInteractor.PostMessageAsync(threadId, userId, text, imageId));
+        var message = ToEventMessage(await _chatInteractor.PostMessageAsync(threadId, userId, text, imageId));
+
+        await TryNotifyAsync(eventId, () => NotifyPostedAsync(entity, threadId, message, userId));
+        return message;
     }
 
     /// <summary>Changes the member's own message.</summary>
@@ -79,6 +96,33 @@ public class EventChatInteractor
 
         var threadId = await GetThreadOfMessageAsync(eventId, messageId);
         await _chatInteractor.DeleteMessageAsync(threadId, messageId, userId);
+    }
+
+    // Best effort: a failing or slow notification is only logged, so that the chat still works.
+    private async Task TryNotifyAsync(int eventId, Func<Task> notify)
+    {
+        try
+        {
+            await notify().WaitAsync(_notifyTimeout);
+        }
+        catch (Exception ex)
+        {
+            _log.LogError(ex, "[{Class}.{Method}] Notifications about the chat of event {EventId} failed", nameof(EventChatInteractor), nameof(TryNotifyAsync), eventId);
+        }
+    }
+
+    // Tells whoever created the event, those who are or may be coming, and those who have written about it.
+    private async Task NotifyPostedAsync(Event entity, int threadId, EventMessage message, int userId)
+    {
+        var rsvps = await _rsvpDataAccess.GetRsvps(entity.ID);
+        var messages = await _chatInteractor.GetMessagesAsync(threadId);
+        var recipients = rsvps.Where(r => r.Answer is RsvpAnswers.Yes or RsvpAnswers.Maybe).Select(r => r.User.ID)
+            .Concat(messages.Select(m => m.UserID))
+            .Append(entity.InsertedBy)
+            .Where(id => id != userId);
+
+        var text = string.IsNullOrWhiteSpace(message.Text) ? PhotoOnlyText : message.Text;
+        await _notificationInteractor.NotifyEventMessageAsync(entity.ToNotice(), message.Username, text, recipients);
     }
 
     private async Task<Event> GetEventAsync(int eventId) =>

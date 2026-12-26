@@ -10,4 +10,5 @@ public static class NotificationTypes
     public const string Event = "event";
     public const string EventChanged = "event-changed";
     public const string EventToday = "event-today";
+    public const string EventChat = "event-chat";
 }

@@ -145,7 +145,7 @@ void ConfigureServices(IServiceCollection services, IConfigurationRoot config)
     services.AddSingleton<EventRsvpInteractor>();
     services.AddSingleton<IEventChatDataAccess, EventChatSqlDataAccess>();
     _ = int.TryParse(config[EventChatInteractor.CategorySetting], out var eventChatCategoryID);
-    services.AddSingleton(sp => new EventChatInteractor(sp.GetRequiredService<IEventDataAccess>(), sp.GetRequiredService<IEventChatDataAccess>(), sp.GetRequiredService<ChatInteractor>(), eventChatCategoryID, sp.GetRequiredService<ILogger<EventChatInteractor>>()));
+    services.AddSingleton(sp => new EventChatInteractor(sp.GetRequiredService<IEventDataAccess>(), sp.GetRequiredService<IEventChatDataAccess>(), sp.GetRequiredService<IEventRsvpDataAccess>(), sp.GetRequiredService<ChatInteractor>(), sp.GetRequiredService<NotificationInteractor>(), eventChatCategoryID, sp.GetRequiredService<ILogger<EventChatInteractor>>()));
 
     // Dinner Party
     services.AddSingleton<IDinnerPartyDataAccess, DinnerPartySqlDataAccess>();
