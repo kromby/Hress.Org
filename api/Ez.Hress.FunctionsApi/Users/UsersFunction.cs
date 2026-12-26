@@ -129,6 +129,31 @@ public class UsersFunction
         }
     }
 
+    [Function("usersProfile")]
+    public async Task<IActionResult> RunProfile(
+        [HttpTrigger(AuthorizationLevel.Function, "get", Route = "users/{id:int}/profile")] HttpRequest req, int id)
+    {
+        var methodName = nameof(RunProfile);
+        _log.LogInformation("[{Class}.{Method}] C# HTTP trigger function processed a request.", _function, methodName);
+
+        if (!AuthenticationUtil.GetAuthenticatedUserID(_authenticationInteractor, req.Headers, _log, out _))
+        {
+            _log.LogInformation("[{Class}.{Method}] JWT is not valid!", _function, methodName);
+            return new UnauthorizedResult();
+        }
+
+        try
+        {
+            var profile = await _userProfileInteractor.GetProfileAsync(id);
+            return profile == null ? new NotFoundResult() : new OkObjectResult(profile);
+        }
+        catch (Exception ex)
+        {
+            _log.LogError(ex, "[{Class}.{Method}] Unhandled error", _function, methodName);
+            throw;
+        }
+    }
+
     [Function("usersBalanceSheet")]
     public async Task<IActionResult> RunBalanceSheet(
         [HttpTrigger(AuthorizationLevel.Function, "get", Route = "users/{id:int}/balancesheet")] HttpRequest req,

@@ -65,6 +65,31 @@ public class UsersFunctionTests
         Assert.Equal(6, Assert.IsAssignableFrom<IList<Birthday>>(result.Value).Count);
     }
 
+    [Fact]
+    public async Task Profile_NoToken_Returns401()
+    {
+        Assert.IsType<UnauthorizedResult>(await _function.RunProfile(Request(loggedIn: false), 1));
+        _dataAccess.VerifyNoOtherCalls();
+        _users.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task Profile_UnknownUser_Returns404() =>
+        Assert.IsType<NotFoundResult>(await _function.RunProfile(Request(), 99));
+
+    [Fact]
+    public async Task Profile_ReturnsTheMember()
+    {
+        _dataAccess.Setup(x => x.GetUser(1)).ReturnsAsync(new UserBasicEntity { ID = 1, Username = "user1" });
+        _dataAccess.Setup(x => x.GetTexts(1)).ReturnsAsync(new Dictionary<string, string>());
+        _dataAccess.Setup(x => x.GetContacts(1)).ReturnsAsync([]);
+        _dataAccess.Setup(x => x.GetPhotoIds(1)).ReturnsAsync([]);
+        _users.Setup(x => x.GetUsers("US_L_HEAD")).ReturnsAsync([]);
+
+        var result = Assert.IsType<OkObjectResult>(await _function.RunProfile(Request(), 1));
+        Assert.Equal("user1", Assert.IsType<MemberProfile>(result.Value).User.Username);
+    }
+
     private static HttpRequest Request(string query = "", bool loggedIn = true)
     {
         var request = new DefaultHttpContext().Request;

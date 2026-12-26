@@ -46,7 +46,9 @@ public class UserProfileSqlDataAccess : IUserProfileDataAccess
             user.Username = reader.GetString(reader.GetOrdinal("Username"));
             user.ProfilePhotoId = SqlHelper.GetInt(reader, "ImageID");
             user.Inserted = SqlHelper.GetDateTime(reader, "Inserted");
-            user.Name = reader.GetString(reader.GetOrdinal("Name")); ;
+            // Without a name, the entity uses the username.
+            if (!reader.IsDBNull(reader.GetOrdinal("Name")))
+                user.Name = reader.GetString(reader.GetOrdinal("Name"));
             return user;
         }
         return null;
@@ -77,6 +79,70 @@ public class UserProfileSqlDataAccess : IUserProfileDataAccess
         }
 
         return birthdays;
+    }
+
+    public async Task<IDictionary<string, string>> GetTexts(int userID)
+    {
+        const string sql = @"SELECT	RTRIM(typ.Shortcode) 'Code', txt.TextValue
+                                FROM	upf_Text txt
+                                JOIN	gen_Type typ ON typ.Id = txt.TypeId
+                                WHERE	txt.UserId = @userID
+                                AND	txt.Deleted IS NULL
+                                AND	txt.TextValue IS NOT NULL
+                                AND	typ.Shortcode IS NOT NULL
+                                ORDER BY txt.Id";
+
+        var texts = new Dictionary<string, string>();
+        // Ordered by ID, so the latest row of each type wins.
+        await ReadForUserAsync(sql, userID, nameof(GetTexts), reader =>
+            texts[reader.GetString(reader.GetOrdinal("Code"))] = reader.GetString(reader.GetOrdinal("TextValue")));
+        return texts;
+    }
+
+    public async Task<IList<Contact>> GetContacts(int userID)
+    {
+        const string sql = @"SELECT	typ.Name, com.CommunicationValue
+                                FROM	upf_Communication com
+                                JOIN	gen_Type typ ON typ.Id = com.TypeId
+                                WHERE	com.UserId = @userID
+                                AND	com.Deleted IS NULL
+                                AND	LTRIM(RTRIM(com.CommunicationValue)) <> ''
+                                ORDER BY com.Id";
+
+        var contacts = new List<Contact>();
+        await ReadForUserAsync(sql, userID, nameof(GetContacts), reader =>
+            contacts.Add(new Contact(reader.GetString(reader.GetOrdinal("Name")).Trim(), reader.GetString(reader.GetOrdinal("CommunicationValue")).Trim())));
+        return contacts;
+    }
+
+    public async Task<IList<int>> GetPhotoIds(int userID)
+    {
+        const string sql = @"SELECT	img.ImageId
+                                FROM	upf_Image img
+                                WHERE	img.UserId = @userID
+                                AND	img.Deleted IS NULL
+                                AND	img.ImageId IS NOT NULL
+                                ORDER BY img.Id";
+
+        var ids = new List<int>();
+        await ReadForUserAsync(sql, userID, nameof(GetPhotoIds), reader => ids.Add(SqlHelper.GetInt(reader, "ImageId")));
+        return ids;
+    }
+
+    private async Task ReadForUserAsync(string sql, int userID, string method, Action<SqlDataReader> read)
+    {
+        _log.LogInformation("[{Class}.{Method}] userID: {userID}", _class, method, userID);
+        _log.LogInformation("[{Class}.{Method}] Executing SQL: '{SQL}'", _class, method, sql);
+
+        using var connection = new SqlConnection(_connectionString);
+        await connection.OpenAsync();
+
+        using var command = new SqlCommand(sql, connection);
+        command.Parameters.AddWithValue("userID", userID);
+
+        using var reader = await command.ExecuteReaderAsync();
+        while (await reader.ReadAsync())
+            read(reader);
     }
 
     public async Task<IList<Relation>> GetRelations(int userID)

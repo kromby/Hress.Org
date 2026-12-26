@@ -8,6 +8,7 @@ namespace Ez.Hress.UserProfile.UseCases;
 public class UserProfileInteractor
 {
     private const int MaxBirthdays = 20;
+    private const string HardheadRole = "US_L_HEAD";
 
     private readonly IUserProfileDataAccess _userDataAccess;
     private readonly IUserInteractor _userInteractor;
@@ -49,6 +50,39 @@ public class UserProfileInteractor
             .ThenBy(b => b.User.Username)
             .Take(count)
             .ToList();
+    }
+
+    public async Task<MemberProfile?> GetProfileAsync(int userID)
+    {
+        _log.LogInformation("[{Class}.{Method}] userID: {UserID}", nameof(UserProfileInteractor), nameof(GetProfileAsync), userID);
+
+        var user = await _userDataAccess.GetUser(userID);
+        if (user == null)
+            return null;
+
+        var texts = await _userDataAccess.GetTexts(userID);
+        string? Text(string code) => texts.TryGetValue(code, out var value) && !string.IsNullOrWhiteSpace(value) ? value.Trim() : null;
+
+        var fullName = string.Join(" ", new[] { Text("TXT_FNAME"), Text("TXT_SNAME") }.Where(name => name != null));
+        var birthdays = await GetKnownBirthdaysAsync();
+        var hardheads = await _userInteractor.GetUsers(HardheadRole);
+        var photoIds = await _userDataAccess.GetPhotoIds(userID);
+
+        return new MemberProfile(user)
+        {
+            FullName = fullName.Length > 0 ? fullName : user.Name,
+            Birthday = birthdays.TryGetValue(userID, out var birthday) ? birthday : null,
+            Town = Text("TXT_CITY"),
+            Motto = Text("TXT_MOTTO"),
+            AboutMe = Text("TXT_DSCPRT"),
+            Interests = Text("TXT_INTRST"),
+            IsHardhead = hardheads.Any(hardhead => hardhead.ID == userID),
+            Contacts = await _userDataAccess.GetContacts(userID),
+            Photos = photoIds.Distinct()
+                .Where(id => id != user.ProfilePhoto?.ID)
+                .Select(id => new HrefEntity { ID = id, Href = $"/api/images/{id}/content" })
+                .ToList()
+        };
     }
 
     /// <summary>The old site stored a missing birthday as year 1.</summary>
