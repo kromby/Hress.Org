@@ -1,0 +1,67 @@
+/* Most profile photos are only 100 pixels wide, so the columns are kept narrow. */
+.photo-grid {
+  display: grid;
+  gap: 1.25em 1em;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  list-style: none;
+  margin: 0 0 2em 0;
+  padding: 0;
+  text-align: center;
+}
+
+.photo-grid li {
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  padding: 0;
+}
+
+.photo-grid a {
+  border-bottom: 0;
+  display: block;
+}
+
+.photo-grid img {
+  aspect-ratio: 1;
+  display: block;
+  object-fit: cover;
+  width: 100%;
+}
+
+.photo-grid span {
+  display: block;
+  font-size: 0.85em;
+}
+
+.photo-grid .photo-grid-title {
+  font-family: "Raleway", Helvetica, sans-serif;
+  font-size: 0.7em;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  margin-top: 0.75em;
+  text-transform: uppercase;
+}
+
+/* The number of items left visible follows the number of columns. */
+.photo-grid-single-row li:nth-child(n + 7) {
+  display: none;
+}
+
+@media screen and (max-width: 980px) {
+  .photo-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .photo-grid-single-row li:nth-child(n + 5) {
+    display: none;
+  }
+}
+
+@media screen and (max-width: 736px) {
+  .photo-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .photo-grid-single-row li:nth-child(n + 4) {
+    display: none;
+  }
+}
