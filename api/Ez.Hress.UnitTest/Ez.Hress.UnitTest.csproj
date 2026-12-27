@@ -26,6 +26,7 @@
     <ProjectReference Include="..\Ez.Hress.Events\Ez.Hress.Events.csproj" />
     <ProjectReference Include="..\Ez.Hress.FunctionsApi\Ez.Hress.FunctionsApi.csproj" />
     <ProjectReference Include="..\Ez.Hress.Hardhead\Ez.Hress.Hardhead.csproj" />
+    <ProjectReference Include="..\Ez.Hress.MajorEvents\Ez.Hress.MajorEvents.csproj" />
     <ProjectReference Include="..\Ez.Hress.Notifications\Ez.Hress.Notifications.csproj" />
     <ProjectReference Include="..\Ez.Hress.Scripts\Ez.Hress.Scripts.csproj" />
     <ProjectReference Include="..\Ez.Hress.Shared\Ez.Hress.Shared.csproj" />
