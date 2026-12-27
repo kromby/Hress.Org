@@ -41,6 +41,8 @@ import HistorySidebar from "./news/historySidebar";
 import DinnerParties from "./dinnerparties";
 import DinnerParty from "./dinnerparties/dinnerparty";
 import { gangRoutes } from "./gang/routes";
+import { hressGameRoutes } from "./hressgames/routes";
+import HressGameSidebar from "./hressgames/sidebar";
 import { missionRoutes } from "./mission/routes";
 import Profile from "./profile";
 import Albums from "./albums";
@@ -188,7 +190,7 @@ const Pages = () => (
       {/* <Route path="dinnerparties/courses/:typeID" element={<Election2022/>} /> */}
     </Route>
     {gangRoutes}
-    <Route path="hressgames" element={<LegacyFrame />} />
+    {hressGameRoutes}
     {missionRoutes}
     <Route path="events">
       <Route
@@ -236,6 +238,7 @@ const Sidebars = () => {
       <Route path="hardhead" element={<HardheadSidebar />} />
       <Route path="hardhead/awards" element={<AwardsSidebar />} />
       <Route path="hardhead/users/:id" element={<HHUserSidebar />} />
+      <Route path="hressgames/*" element={<HressGameSidebar />} />
       <Route path="news/history" element={<HistorySidebar />} />
     </Routes>
   );

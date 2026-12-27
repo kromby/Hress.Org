@@ -171,6 +171,10 @@ void ConfigureServices(IServiceCollection services, IConfigurationRoot config)
     services.AddSingleton<IMissionDataAccess, MissionSqlAccess>();
     services.AddSingleton<MissionInteractor>();
 
+    // Hressleikur
+    services.AddSingleton<IHressGameDataAccess, HressGameSqlAccess>();
+    services.AddSingleton<HressGameInteractor>();
+
     // Image
     services.AddSingleton<IImageInfoDataAccess, ImageInfoSqlDataAccess>();
     services.AddSingleton<IImageContentDataAccess, ImageContentHttpDataAccess>();

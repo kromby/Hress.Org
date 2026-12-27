@@ -1,0 +1,19 @@
+### Log in on the site, copy "token" from "tokens" in the browser's local storage, and put it in _http/.env as API_TOKEN=...
+@apiToken = {{$dotenv API_TOKEN}}
+
+
+### Get all years
+GET {{host}}/api/hressgames
+X-Custom-Authorization: token {{apiToken}}
+
+### Get a single year
+GET {{host}}/api/hressgames/5138
+X-Custom-Authorization: token {{apiToken}}
+
+### Get all challenges
+GET {{host}}/api/hressgames/challenges
+X-Custom-Authorization: token {{apiToken}}
+
+### Get a single challenge with its winners
+GET {{host}}/api/hressgames/challenges/4798
+X-Custom-Authorization: token {{apiToken}}
