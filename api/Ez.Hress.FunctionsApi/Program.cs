@@ -71,12 +71,11 @@ var host = new HostBuilder()
 
        ConfigureServices(services, config);
     })
-.ConfigureAppConfiguration((hostContext, config) => //This is for facilitating the logging functionality.
-{
-    config.AddJsonFile("host.json", optional: true)
-    .AddEnvironmentVariables()
-    .Add(new HressConfigurationSource(configurationDataAccess));
-})
+    // This is for facilitating the logging functionality.
+    .ConfigureAppConfiguration((hostContext, config) => config
+        .AddJsonFile("host.json", optional: true)
+        .AddEnvironmentVariables()
+        .Add(new HressConfigurationSource(configurationDataAccess)))
     .ConfigureLogging((hostingContext, logging) =>
     {
         logging.AddConfiguration(hostingContext.Configuration.GetSection("Logging"));
