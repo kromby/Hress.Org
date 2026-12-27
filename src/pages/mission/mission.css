@@ -29,3 +29,43 @@
   flex-wrap: wrap;
   gap: 0.25em 1em;
 }
+
+.mission-table td {
+  vertical-align: middle;
+}
+
+.mission-nowrap {
+  white-space: nowrap;
+}
+
+/* The theme styles every button, so everything it sets is undone here. */
+.mission-table .mission-sort {
+  background: none;
+  box-shadow: none;
+  color: inherit !important;
+  font-family: inherit;
+  font-size: 1em;
+  font-weight: inherit;
+  height: auto;
+  letter-spacing: normal;
+  line-height: inherit;
+  padding: 0;
+  text-transform: none;
+  white-space: nowrap;
+}
+
+.mission-table .mission-sort::after {
+  content: "▲";
+  font-size: 0.7em;
+  margin-left: 0.4em;
+  visibility: hidden;
+}
+
+.mission-table .mission-sort.ascending::after,
+.mission-table .mission-sort.descending::after {
+  visibility: visible;
+}
+
+.mission-table .mission-sort.descending::after {
+  content: "▼";
+}
