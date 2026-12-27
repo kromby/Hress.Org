@@ -11,6 +11,13 @@ import "./mission.css";
 export const missionTitle = ({ number, location }: Mission): string =>
   location ? `${number}. ${location}` : `${number}.`;
 
+// Line breaks are the only markup in the old texts. Anything else is shown as it is.
+const Text = ({ children }: { children: string }) => (
+  <p className="mission-text">
+    {children.replace(/<br\s*\/?>(\r?\n)?/gi, "\n")}
+  </p>
+);
+
 const UserLink = ({ user }: { user: UserBasicEntity }) => (
   <Link to={`/gang/${user.id}`}>{user.username}</Link>
 );
@@ -40,7 +47,7 @@ const Comments = ({ comments }: { comments: MissionComment[] }) => (
             <span>{dateString}</span>
             <MissionRating rating={rating} />
           </div>
-          <p className="mission-text">{text}</p>
+          <Text>{text}</Text>
         </li>
       ))}
     </ul>
@@ -75,9 +82,7 @@ const MissionPost = ({ details, label, href }: MissionPostProps) => {
       }
       body={
         <>
-          {mission.description ? (
-            <p className="mission-text">{mission.description}</p>
-          ) : null}
+          {mission.description ? <Text>{mission.description}</Text> : null}
           {attendees.length > 0 ? <Attendees users={attendees} /> : null}
           {photos.length > 0 ? (
             <>

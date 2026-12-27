@@ -107,6 +107,22 @@ it("shows each comment with that person's rating", async () => {
   expect(unrated.queryByRole("img")).not.toBeInTheDocument();
 });
 
+it("shows <br> in the old texts as line breaks", async () => {
+  await renderMission({
+    ...full,
+    mission: {
+      ...full.mission,
+      description: "Eitt<BR>tvö<br/>\r\nþrjú<br />.",
+    },
+    comments: [{ ...full.comments[0], text: "Já<br>nei" }],
+  });
+
+  const text = (start: string) =>
+    screen.getByText((content) => content.startsWith(start)).textContent;
+  expect(text("Eitt")).toBe("Eitt\ntvö\nþrjú\n.");
+  expect(text("Já")).toBe("Já\nnei");
+});
+
 it("opens photos in full size in a new tab", async () => {
   await renderMission(full);
 
