@@ -28,27 +28,21 @@ const Winners = ({ winners }: { winners: HressGameWinner[] }) => {
   const hasResults = winners.some(({ result }) => result);
 
   return (
-    <div className="table-wrapper">
-      <table aria-label="Sigurvegarar">
-        <thead>
-          <tr>
-            <th scope="col">Ár</th>
-            <th scope="col">Sæti</th>
-            <th scope="col">Nafn</th>
-            {hasResults ? <th scope="col">Árangur</th> : null}
-          </tr>
-        </thead>
-        <tbody>
-          {winners.map((winner) => (
-            <WinnerRow
-              key={winner.id}
-              winner={winner}
-              showResult={hasResults}
-            />
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <table aria-label="Sigurvegarar">
+      <thead>
+        <tr>
+          <th scope="col">Ár</th>
+          <th scope="col">Sæti</th>
+          <th scope="col">Nafn</th>
+          {hasResults ? <th scope="col">Árangur</th> : null}
+        </tr>
+      </thead>
+      <tbody>
+        {winners.map((winner) => (
+          <WinnerRow key={winner.id} winner={winner} showResult={hasResults} />
+        ))}
+      </tbody>
+    </table>
   );
 };
 
@@ -65,7 +59,9 @@ const Details = ({ challenge }: { challenge: HressGameChallenge }) => (
     {challenge.winners?.length ? (
       <>
         <h3>Sigurvegarar</h3>
-        <Winners winners={challenge.winners} />
+        <div className="table-wrapper">
+          <Winners winners={challenge.winners} />
+        </div>
       </>
     ) : null}
   </>
