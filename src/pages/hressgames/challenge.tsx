@@ -7,6 +7,23 @@ import HtmlText from "./htmlText";
 import { isNotFound, parseId } from "./utils";
 import "./hressgames.css";
 
+const WinnerRow = ({
+  winner: { year, position, user, result },
+  showResult,
+}: {
+  winner: HressGameWinner;
+  showResult: boolean;
+}) => (
+  <tr>
+    <td>{year}</td>
+    <td>{position ? `${position}.` : null}</td>
+    <td>
+      <Link to={`/gang/${user.id}`}>{user.username}</Link>
+    </td>
+    {showResult ? <td>{result}</td> : null}
+  </tr>
+);
+
 const Winners = ({ winners }: { winners: HressGameWinner[] }) => {
   const hasResults = winners.some(({ result }) => result);
 
@@ -22,15 +39,12 @@ const Winners = ({ winners }: { winners: HressGameWinner[] }) => {
           </tr>
         </thead>
         <tbody>
-          {winners.map(({ id, year, position, user, result }) => (
-            <tr key={id}>
-              <td>{year}</td>
-              <td>{position ? `${position}.` : null}</td>
-              <td>
-                <Link to={`/gang/${user.id}`}>{user.username}</Link>
-              </td>
-              {hasResults ? <td>{result}</td> : null}
-            </tr>
+          {winners.map((winner) => (
+            <WinnerRow
+              key={winner.id}
+              winner={winner}
+              showResult={hasResults}
+            />
           ))}
         </tbody>
       </table>
