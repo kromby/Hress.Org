@@ -45,7 +45,7 @@ const latest = {
   comments: [],
 };
 
-const answer = (list: unknown, visit: unknown) =>
+const answer = (list?: unknown, visit?: unknown) =>
   mockedAxios.get.mockImplementation((url) => {
     const data = url === "/api/missions" ? list : visit;
     return data ? Promise.resolve({ data }) : Promise.reject(new Error());
@@ -153,7 +153,7 @@ it("reverses the numbers on the first click", async () => {
 });
 
 it("shows the rest when the latest visit can't be loaded", async () => {
-  answer(missions, undefined);
+  answer(missions);
   renderList();
 
   expect(
@@ -164,7 +164,7 @@ it("shows the rest when the latest visit can't be loaded", async () => {
 });
 
 it("shows the story when the list can't be loaded", async () => {
-  answer(undefined, undefined);
+  answer();
   renderList();
 
   expect(

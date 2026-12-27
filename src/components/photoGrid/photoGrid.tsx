@@ -27,7 +27,7 @@ const ItemLink = ({
 }: {
   item: PhotoGridItem;
   children: ReactNode;
-}) => {
+}): ReactNode => {
   if (to) {
     return <Link to={to}>{children}</Link>;
   }
@@ -38,7 +38,7 @@ const ItemLink = ({
       </a>
     );
   }
-  return <>{children}</>;
+  return children;
 };
 
 interface PhotoGridProps {
