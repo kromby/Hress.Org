@@ -4,6 +4,7 @@ using Ez.Hress.Shared.DataAccess;
 using Ez.Hress.Shared.Entities;
 using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Logging;
+using System.Data;
 
 namespace Ez.Hress.MajorEvents.DataAccess;
 
@@ -11,6 +12,7 @@ public class MissionSqlAccess : IMissionDataAccess
 {
     private const string _class = nameof(MissionSqlAccess);
 
+    // All visits, or one when @id is given. Only a single visit gets its description.
     // Texts are picked one at a time, so that a visit with two of the same type isn't returned twice.
     private const string SelectMissions = @"SELECT	mission.Id, mission.Number, mission.Date, location.TextValue 'Location', description.TextValue 'Description',
                                         comments.CommentCount, ratings.AverageRating
@@ -24,7 +26,7 @@ public class MissionSqlAccess : IMissionDataAccess
                                 OUTER APPLY (SELECT TOP 1 txt.TextValue
                                         FROM rep_Text txt
                                         JOIN gen_Type txtType ON txtType.Id = txt.TypeId AND RTRIM(txtType.Shortcode) = 'TXT_DSCPRT'
-                                        WHERE txt.EventId = mission.Id AND txt.ParentId IS NULL
+                                        WHERE @id IS NOT NULL AND txt.EventId = mission.Id AND txt.ParentId IS NULL
                                         ORDER BY txt.Inserted, txt.Id) description
                                 OUTER APPLY (SELECT COUNT(*) CommentCount
                                         FROM rep_Text txt
@@ -33,7 +35,9 @@ public class MissionSqlAccess : IMissionDataAccess
                                 OUTER APPLY (SELECT AVG(CAST(rating.[Count] AS float)) AverageRating
                                         FROM rep_Count rating
                                         JOIN gen_Type ratingType ON ratingType.Id = rating.TypeId AND RTRIM(ratingType.Shortcode) = 'REP_C_RTNG'
-                                        WHERE rating.EventId = mission.Id) ratings";
+                                        WHERE rating.EventId = mission.Id) ratings
+                                WHERE	mission.ParentId IS NULL
+                                AND	(@id IS NULL OR mission.Id = @id)";
 
     private const string UserPhoto = @"OUTER APPLY (SELECT TOP 1 photo.ImageId
                                         FROM upf_Image photo
@@ -52,20 +56,14 @@ public class MissionSqlAccess : IMissionDataAccess
     public async Task<IList<Mission>> GetAllAsync()
     {
         var missions = new List<Mission>();
-        await ReadAsync(SelectMissions, null, nameof(GetAllAsync), reader =>
-        {
-            var mission = ReadMission(reader);
-            // The descriptions are only shown with a single visit.
-            mission.Description = null;
-            missions.Add(mission);
-        });
+        await ReadAsync(SelectMissions, null, nameof(GetAllAsync), reader => missions.Add(ReadMission(reader)));
         return missions;
     }
 
     public async Task<Mission?> GetByIdAsync(int id)
     {
         Mission? mission = null;
-        await ReadAsync($"{SelectMissions} WHERE mission.Id = @id", id, nameof(GetByIdAsync), reader => mission = ReadMission(reader));
+        await ReadAsync(SelectMissions, id, nameof(GetByIdAsync), reader => mission = ReadMission(reader));
         return mission;
     }
 
@@ -86,9 +84,9 @@ public class MissionSqlAccess : IMissionDataAccess
     {
         const string sql = @"SELECT	img.ImageId
                                 FROM	rep_Image img
+                                JOIN	gen_Image photo ON photo.Id = img.ImageId AND photo.Deleted IS NULL
                                 WHERE	img.EventId = @id
                                 AND	img.Deleted IS NULL
-                                AND	img.ImageId IS NOT NULL
                                 ORDER BY img.Id";
 
         var ids = new List<int>();
@@ -165,8 +163,7 @@ public class MissionSqlAccess : IMissionDataAccess
         await connection.OpenAsync();
 
         using var command = new SqlCommand(sql, connection);
-        if (id.HasValue)
-            command.Parameters.AddWithValue("@id", id.Value);
+        command.Parameters.Add("@id", SqlDbType.Int).Value = (object?)id ?? DBNull.Value;
 
         using var reader = await command.ExecuteReaderAsync();
         while (await reader.ReadAsync())

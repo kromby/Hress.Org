@@ -33,8 +33,8 @@ const missions = [
   {
     id: 4865,
     number: 42,
-    date: "2007-01-01T00:00:00",
-    dateString: "1. janúar 2007",
+    date: "2010-01-01T00:00:00",
+    dateString: "1. janúar 2010",
   },
 ] as Mission[];
 
@@ -132,10 +132,12 @@ it("sorts by the clicked column, and reverses on the next click", async () => {
 
   sortBy("Dagsetning");
   expect(header("Dagsetning")).toHaveAttribute("aria-sort", "descending");
-  expect(rowNumbers()).toEqual(["43", "44", "42"]);
+  expect(rowNumbers()).toEqual(["42", "43", "44"]);
   sortBy("Athugasemdir");
+  expect(header("Athugasemdir")).toHaveAttribute("aria-sort", "descending");
   expect(rowNumbers()).toEqual(["43", "44", "42"]);
   sortBy("Einkunn");
+  expect(header("Einkunn")).toHaveAttribute("aria-sort", "descending");
   expect(rowNumbers()).toEqual(["44", "43", "42"]);
 });
 

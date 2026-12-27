@@ -54,10 +54,17 @@
   white-space: nowrap;
 }
 
+.mission-table .mission-sort:hover:active {
+  background: none;
+}
+
 .mission-table .mission-sort::after {
+  color: inherit;
   content: "▲";
   font-size: 0.7em;
   margin-left: 0.4em;
+  padding: 0;
+  position: static;
   visibility: hidden;
 }
 
