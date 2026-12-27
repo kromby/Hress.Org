@@ -29,6 +29,8 @@ it.each([
     "challenge",
   ],
   ["/HressGames/Challenge.aspx?Id=abc", "/hressgames", "game"],
+  ["/HressGames/Challenge.aspx", "/hressgames", "game"],
+  ["/HressGames/?Id=abc", "/hressgames", "game"],
 ])("opens %s at %s", (path, expected, page) => {
   render(
     <MemoryRouter initialEntries={[path]}>

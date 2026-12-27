@@ -55,6 +55,10 @@ const answers: Record<string, unknown> = {
   },
 };
 
+const notFound = Object.assign(new Error("Not found"), {
+  response: { status: 404 },
+});
+
 const renderAt = (path: string) =>
   render(
     <AuthContext.Provider value={{ authTokens: { token: "t" } }}>
@@ -73,7 +77,7 @@ beforeEach(() => {
   mockedAxios.get.mockImplementation((url) =>
     url in answers
       ? Promise.resolve({ data: answers[url] })
-      : Promise.reject({ response: { status: 404 } })
+      : Promise.reject(notFound)
   );
 });
 
