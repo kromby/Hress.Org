@@ -1,7 +1,11 @@
 import { render, screen, within } from "@testing-library/react";
 import axios from "axios";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  onlineManager,
+  QueryClient,
+  QueryClientProvider,
+} from "@tanstack/react-query";
 import { MissionDetails } from "../../types/mission";
 import SingleMission from "./singleMission";
 
@@ -178,6 +182,17 @@ it("says so when the request fails", async () => {
   expect(
     await screen.findByText("Ekki tókst að sækja síðuna.")
   ).toBeInTheDocument();
+});
+
+it("doesn't say the visit is missing when the browser is offline", () => {
+  onlineManager.setOnline(false);
+  try {
+    renderAt();
+
+    expect(screen.getByText("Ekki tókst að sækja síðuna.")).toBeInTheDocument();
+  } finally {
+    onlineManager.setOnline(true);
+  }
 });
 
 it("doesn't ask for a visit with an invalid ID", () => {

@@ -17,9 +17,9 @@ const SingleMission = () => {
   const status = (error as { response?: { status?: number } } | null)?.response
     ?.status;
   const failure =
-    error && status !== 404
-      ? "Ekki tókst að sækja síðuna."
-      : "Þetta mission fannst ekki.";
+    id === undefined || status === 404
+      ? "Þetta mission fannst ekki."
+      : "Ekki tókst að sækja síðuna.";
 
   return (
     <div id="main">
