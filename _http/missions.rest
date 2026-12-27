@@ -1,0 +1,11 @@
+### Log in on the site, copy "token" from "tokens" in the browser's local storage, and put it in _http/.env as API_TOKEN=...
+@apiToken = {{$dotenv API_TOKEN}}
+
+
+### Get all missions
+GET {{host}}/api/missions
+X-Custom-Authorization: token {{apiToken}}
+
+### Get a single mission
+GET {{host}}/api/missions/4821
+X-Custom-Authorization: token {{apiToken}}
