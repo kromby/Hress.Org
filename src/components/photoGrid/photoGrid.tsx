@@ -1,3 +1,4 @@
+import { ReactNode } from "react";
 import config from "react-global-configuration";
 import { Link } from "react-router-dom";
 import "./photoGrid.css";
@@ -14,8 +15,31 @@ export interface PhotoGridItem {
   photoHref?: string;
   title?: string;
   text?: string;
+  /** A page on this site. */
   to?: string;
+  /** Any other address. Opens in a new tab, and is ignored when there is a page. */
+  href?: string;
 }
+
+const ItemLink = ({
+  item: { to, href },
+  children,
+}: {
+  item: PhotoGridItem;
+  children: ReactNode;
+}) => {
+  if (to) {
+    return <Link to={to}>{children}</Link>;
+  }
+  if (href) {
+    return (
+      <a href={href} target="_blank" rel="noopener noreferrer">
+        {children}
+      </a>
+    );
+  }
+  return <>{children}</>;
+};
 
 interface PhotoGridProps {
   items: PhotoGridItem[];
@@ -25,9 +49,9 @@ interface PhotoGridProps {
 
 const PhotoGrid = ({ items, singleRow = false }: PhotoGridProps) => (
   <ul className={`photo-grid${singleRow ? " photo-grid-single-row" : ""}`}>
-    {items.map((item) => {
-      const content = (
-        <>
+    {items.map((item) => (
+      <li key={item.id}>
+        <ItemLink item={item}>
           <img
             src={photoUrl(item.photoHref, PHOTO_SIZE)}
             alt={item.alt}
@@ -37,14 +61,9 @@ const PhotoGrid = ({ items, singleRow = false }: PhotoGridProps) => (
             <span className="photo-grid-title">{item.title}</span>
           ) : null}
           {item.text ? <span>{item.text}</span> : null}
-        </>
-      );
-      return (
-        <li key={item.id}>
-          {item.to ? <Link to={item.to}>{content}</Link> : content}
-        </li>
-      );
-    })}
+        </ItemLink>
+      </li>
+    ))}
   </ul>
 );
 
