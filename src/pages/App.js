@@ -41,6 +41,7 @@ import HistorySidebar from "./news/historySidebar";
 import DinnerParties from "./dinnerparties";
 import DinnerParty from "./dinnerparties/dinnerparty";
 import { gangRoutes } from "./gang/routes";
+import { missionRoutes } from "./mission/routes";
 import Profile from "./profile";
 import Albums from "./albums";
 import Album from "./albums/album";
@@ -188,7 +189,7 @@ const Pages = () => (
     </Route>
     {gangRoutes}
     <Route path="hressgames" element={<LegacyFrame />} />
-    <Route path="mission" element={<LegacyFrame />} />
+    {missionRoutes}
     <Route path="events">
       <Route
         path=""

@@ -1,0 +1,78 @@
+.mission-text {
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.mission-comments {
+  list-style: none;
+  margin: 0 0 2em 0;
+  padding: 0;
+}
+
+.mission-comments li {
+  border-top: solid 1px rgba(160, 160, 160, 0.3);
+  padding: 1em 0;
+}
+
+.mission-comments li:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.mission-comments p {
+  margin: 0;
+}
+
+.mission-comment-header {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25em 1em;
+}
+
+.mission-table td {
+  vertical-align: middle;
+}
+
+.mission-nowrap {
+  white-space: nowrap;
+}
+
+/* The theme styles every button, so everything it sets is undone here. */
+.mission-table .mission-sort {
+  background: none;
+  box-shadow: none;
+  color: inherit !important;
+  font-family: inherit;
+  font-size: 1em;
+  font-weight: inherit;
+  height: auto;
+  letter-spacing: normal;
+  line-height: inherit;
+  padding: 0;
+  text-transform: none;
+  white-space: nowrap;
+}
+
+.mission-table .mission-sort:hover:active {
+  background: none;
+}
+
+.mission-table .mission-sort::after {
+  color: inherit;
+  content: "▲";
+  font-size: 0.7em;
+  margin-left: 0.4em;
+  padding: 0;
+  position: static;
+  visibility: hidden;
+}
+
+.mission-table .mission-sort.ascending::after,
+.mission-table .mission-sort.descending::after {
+  visibility: visible;
+}
+
+.mission-table .mission-sort.descending::after {
+  content: "▼";
+}

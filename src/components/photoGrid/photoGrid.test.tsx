@@ -25,6 +25,21 @@ it("links to the item's page", () => {
   expect(link).toHaveTextContent("Guðjón");
 });
 
+it("links to an address in a new tab", () => {
+  renderGrid({ href: "/api/images/5/content" });
+
+  const link = screen.getByRole("link", { name: "Kromby" });
+  expect(link).toHaveAttribute("href", "/api/images/5/content");
+  expect(link).toHaveAttribute("target", "_blank");
+  expect(link).toHaveAttribute("rel", "noopener noreferrer");
+});
+
+it("prefers the item's page to its address", () => {
+  renderGrid({ to: "/gang/2630", href: "/api/images/5/content" });
+
+  expect(screen.getByRole("link")).toHaveAttribute("href", "/gang/2630");
+});
+
 it("has no link when the item has no page", () => {
   renderGrid({ photoHref: "/api/images/5/content" });
 

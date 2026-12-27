@@ -167,6 +167,10 @@ void ConfigureServices(IServiceCollection services, IConfigurationRoot config)
     services.AddSingleton<IDinnerPartyDataAccess, DinnerPartySqlDataAccess>();
     services.AddSingleton<DinnerPartyInteractor>();
 
+    // Mission
+    services.AddSingleton<IMissionDataAccess, MissionSqlAccess>();
+    services.AddSingleton<MissionInteractor>();
+
     // Image
     services.AddSingleton<IImageInfoDataAccess, ImageInfoSqlDataAccess>();
     services.AddSingleton<IImageContentDataAccess, ImageContentHttpDataAccess>();
