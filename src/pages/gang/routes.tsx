@@ -15,7 +15,6 @@ export const gangRoutes = (
         </RequireLogin>
       }
     />
-    {/* Not behind the login itself, because the login page would drop the ID. */}
     <Route path="single.aspx" element={<OldAddress />} />
     {/* Profiles are still edited on the old site. */}
     <Route path="profile/*" element={<LegacyFrame />} />

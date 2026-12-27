@@ -1,19 +1,18 @@
 import * as Sentry from "@sentry/react";
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { BrowserRouter, Link, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route } from "react-router-dom";
 import jwt from "jsonwebtoken";
 import ReactGA from "react-ga4";
 
-import { AuthContext } from "./../context/auth";
+import { AuthContext, useAuth } from "../context/auth";
 import Hardhead from "./hardhead";
 import HardheadSidebar from "./hardhead/sidebar";
 import Awards from "./hardhead/awards";
 import Rules from "./hardhead/rules";
 import Statistics from "./hardhead/statistics";
-import Login from "./frame/login";
-import Magic from "./frame/magic";
-import LoginCallback from "./frame/loginCallback";
+import LoginGate from "./frame/loginGate";
+import SiteHeader from "./frame/siteHeader";
 import Menu from "./frame/menu";
 import HardheadEdit from "./hardhead/hardheadEdit";
 import Election from "./hardhead/awards/election";
@@ -25,7 +24,6 @@ import HHUserSidebar from "./hardhead/hhusers/hhUserSidebar";
 import Nominations from "./hardhead/awards/nominations";
 import LegacyFrame from "./frame/legacyFrame";
 // import LegacyRedirect from "./frame/legacyRedirect";
-import Navigation from "./frame/navigation";
 import News from "./news";
 import MainSidebar from "./news/mainSidebar";
 import SingleNews from "./news/singleNews";
@@ -59,11 +57,199 @@ import MyRatingsPage from "./beer/myRatings";
 import RegisterBeerPage from "./beer/register";
 import BeerSidebar from "./beer/components/BeerSidebar";
 import NotificationsPage from "./notifications";
-import NotificationBell from "./frame/notificationBell";
 import { clearNotificationCache } from "./notifications/clearNotificationCache";
 import { clearEventsCache } from "../hooks/useEvents";
+import { useApiToken } from "../hooks/useApiToken";
 import { useLoginEnded } from "../hooks/useLoginEnded";
 import { clearChatsCache } from "../hooks/useChatThreads";
+
+const Pages = () => (
+  <Routes>
+    <Route path="/" element={<News />} />
+    <Route path="album">
+      <Route path="" element={<Albums />} />
+      <Route path="edit" element={<AlbumEdit />} />
+      <Route path=":id" element={<Album />}>
+        <Route path="edit" element={<AlbumEdit />} />
+      </Route>
+      <Route path=":id/upload" element={<AlbumImageUpload />} />
+    </Route>
+    <Route path="hardhead">
+      <Route path="" element={<Hardhead />} />
+      <Route path=":hardheadID" element={<Hardhead />} />
+      <Route path=":hardheadID/edit" element={<HardheadEdit />} />
+      <Route path="awards">
+        <Route path="" element={<Awards />} />
+        <Route path=":id" element={<AwardsByType />} />
+        <Route path="election" element={<Election />} />
+        <Route path="nominations" element={<Nominations />} />
+        <Route path="year/:id" element={<AwardsByYear />} />
+      </Route>
+      <Route path="list" element={<MovieList />} />
+      <Route path="rules">
+        <Route path="" element={<Rules />} />
+        <Route path="change" element={<RuleChange />} />
+      </Route>
+      <Route path="stats" element={<Statistics />} />
+      <Route path="users">
+        <Route path=":id" element={<HHUsers />} />
+      </Route>
+      <Route path="films.aspx" element={<LegacyFrame />} />
+      <Route path="defaultold.aspx" element={<LegacyFrame />} />
+    </Route>
+    <Route path="beer">
+      <Route
+        path=""
+        element={
+          <RequireLogin>
+            <BeerHome />
+          </RequireLogin>
+        }
+      />
+      <Route
+        path="register"
+        element={
+          <RequireLogin>
+            <RegisterBeerPage />
+          </RequireLogin>
+        }
+      />
+      <Route
+        path="leaderboard"
+        element={
+          <RequireLogin>
+            <LeaderboardPage />
+          </RequireLogin>
+        }
+      />
+      <Route
+        path="my-ratings"
+        element={
+          <RequireLogin>
+            <MyRatingsPage />
+          </RequireLogin>
+        }
+      />
+      <Route
+        path=":beerID"
+        element={
+          <RequireLogin>
+            <BeerPage />
+          </RequireLogin>
+        }
+      />
+    </Route>
+    <Route
+      path="notifications"
+      element={
+        <RequireLogin>
+          <NotificationsPage />
+        </RequireLogin>
+      }
+    />
+    <Route path="chat">
+      <Route
+        path=""
+        element={
+          <RequireLogin>
+            <Chats />
+          </RequireLogin>
+        }
+      />
+      <Route
+        path="new"
+        element={
+          <RequireLogin>
+            <NewChat />
+          </RequireLogin>
+        }
+      />
+      {/* "Spurðu Ingvar" and "Svara Ingvar" are still on the old site. */}
+      <Route path="askingvar/*" element={<LegacyFrame />} />
+      <Route
+        path=":id"
+        element={
+          <RequireLogin>
+            <SingleChat />
+          </RequireLogin>
+        }
+      />
+    </Route>
+    <Route path="comic" element={<LegacyFrame />} />
+    <Route path="default">
+      <Route path="*" element={<LegacyFrame />} />
+    </Route>
+    <Route path="feed" element={<LegacyFrame />} />
+    <Route path="foodandredwine" element={<LegacyFrame />} />
+    <Route path="dinnerparties">
+      <Route path="" element={<DinnerParties />} />
+      <Route path=":id" element={<DinnerParty />} />
+      {/* <Route path="dinnerparties/courses/:typeID" element={<Election2022/>} /> */}
+    </Route>
+    {gangRoutes}
+    <Route path="hressgames" element={<LegacyFrame />} />
+    <Route path="mission" element={<LegacyFrame />} />
+    <Route path="events">
+      <Route
+        path=""
+        element={
+          <RequireLogin>
+            <Events />
+          </RequireLogin>
+        }
+      />
+      <Route
+        path=":id"
+        element={
+          <RequireLogin>
+            <SingleEvent />
+          </RequireLogin>
+        }
+      />
+      <Route path="new" element={<EventEdit />} />
+      <Route path=":id/edit" element={<EventEdit />} />
+    </Route>
+    <Route path="news">
+      <Route path="mine" element={<MyNews />} />
+      <Route path="new" element={<NewsEdit />} />
+      <Route path=":id/edit" element={<NewsEdit />} />
+      <Route path=":id" element={<SingleNews />} />
+      <Route path="history" element={<HistoryNews />} />
+    </Route>
+    <Route path="profile">
+      <Route path="" element={<Profile />} />
+    </Route>
+    <Route path="yearly" element={<LegacyFrame />} />
+  </Routes>
+);
+
+const Sidebars = () => {
+  const { authTokens } = useAuth();
+  return (
+    <Routes>
+      <Route path="/" element={<MainSidebar />} />
+      <Route path="beer" element={<BeerSidebar />} />
+      <Route path="chat/*" element={authTokens && <ChatSidebar />} />
+      <Route path="chat/askingvar/*" element={null} />
+      <Route path="dinnerparties" element={<DinnerPartySidebar />} />
+      <Route path="hardhead" element={<HardheadSidebar />} />
+      <Route path="hardhead/awards" element={<AwardsSidebar />} />
+      <Route path="hardhead/users/:id" element={<HHUserSidebar />} />
+      <Route path="news/history" element={<HistorySidebar />} />
+    </Routes>
+  );
+};
+
+const Site = ({ menuVisible, toggleMenu }) => (
+  <LoginGate>
+    <div id="wrapper">
+      <SiteHeader toggleMenu={toggleMenu} />
+      <Pages />
+      <Sidebars />
+    </div>
+    <Menu visible={menuVisible} onClick={() => toggleMenu()} />
+  </LoginGate>
+);
 
 function App() {
   const queryClient = useQueryClient();
@@ -88,6 +274,7 @@ function App() {
     }
   };
 
+  useApiToken(authTokens?.token);
   useLoginEnded(setAuthTokens, () => {
     clearNotificationCache(queryClient);
     clearEventsCache(queryClient);
@@ -135,215 +322,9 @@ function App() {
 
   return (
     <AuthContext.Provider value={{ authTokens, setAuthTokens: setTokens }}>
-      <div className={data.class}>
+      <div className={authTokens && data.class}>
         <BrowserRouter>
-          <div id="wrapper">
-            <header id="header">
-              <h1>
-                <Link to="/">Hress.Org</Link>
-              </h1>
-              <Navigation />
-              <nav className="main">
-                <ul>
-                  <NotificationBell />
-                  <li className="search" onClick={() => toggleMenu()}>
-                    <a className="fa-search" href="#search">
-                      Search
-                    </a>
-                    {/* <form id="search" method="get" action="#">
-                    <input type="text" name="query" placeholder="Search" />
-                  </form> */}
-                  </li>
-                  <li className="menu" onClick={() => toggleMenu()}>
-                    <a className="fa-bars" href="#menu">
-                      Menu
-                    </a>
-                  </li>
-                </ul>
-              </nav>
-            </header>
-
-            {/* Main section */}
-            <Routes>
-              <Route path="/" element={<News />} />
-              <Route path="album">
-                <Route path="" element={<Albums />} />
-                <Route path="edit" element={<AlbumEdit />} />
-                <Route path=":id" element={<Album />}>
-                  <Route path="edit" element={<AlbumEdit />} />
-                </Route>
-                <Route path=":id/upload" element={<AlbumImageUpload />} />
-              </Route>
-              <Route path="hardhead">
-                <Route path="" element={<Hardhead />} />
-                <Route path=":hardheadID" element={<Hardhead />} />
-                <Route path=":hardheadID/edit" element={<HardheadEdit />} />
-                <Route path="awards">
-                  <Route path="" element={<Awards />} />
-                  <Route path=":id" element={<AwardsByType />} />
-                  <Route path="election" element={<Election />} />
-                  <Route path="nominations" element={<Nominations />} />
-                  <Route path="year">
-                    <Route path=":id" element={<AwardsByYear />} />
-                  </Route>
-                </Route>
-                <Route path="list" element={<MovieList />} />
-                <Route path="rules">
-                  <Route path="" element={<Rules />} />
-                  <Route path="change" element={<RuleChange />} />
-                </Route>
-                <Route path="stats" element={<Statistics />} />
-                <Route path="users">
-                  <Route path=":id" element={<HHUsers />} />
-                </Route>
-                <Route path="films.aspx" element={<LegacyFrame />} />
-                <Route path="defaultold.aspx" element={<LegacyFrame />} />
-              </Route>
-              <Route path="beer">
-                <Route
-                  path=""
-                  element={
-                    <RequireLogin>
-                      <BeerHome />
-                    </RequireLogin>
-                  }
-                />
-                <Route
-                  path="register"
-                  element={
-                    <RequireLogin>
-                      <RegisterBeerPage />
-                    </RequireLogin>
-                  }
-                />
-                <Route
-                  path="leaderboard"
-                  element={
-                    <RequireLogin>
-                      <LeaderboardPage />
-                    </RequireLogin>
-                  }
-                />
-                <Route
-                  path="my-ratings"
-                  element={
-                    <RequireLogin>
-                      <MyRatingsPage />
-                    </RequireLogin>
-                  }
-                />
-                <Route
-                  path=":beerID"
-                  element={
-                    <RequireLogin>
-                      <BeerPage />
-                    </RequireLogin>
-                  }
-                />
-              </Route>
-              <Route
-                path="notifications"
-                element={
-                  <RequireLogin>
-                    <NotificationsPage />
-                  </RequireLogin>
-                }
-              />
-              <Route path="login">
-                <Route path="" element={<Login />} />
-                <Route path="magic" element={<Magic />} />
-                <Route path="callback" element={<LoginCallback />} />
-              </Route>
-              <Route path="chat">
-                <Route
-                  path=""
-                  element={
-                    <RequireLogin>
-                      <Chats />
-                    </RequireLogin>
-                  }
-                />
-                <Route
-                  path="new"
-                  element={
-                    <RequireLogin>
-                      <NewChat />
-                    </RequireLogin>
-                  }
-                />
-                {/* "Spurðu Ingvar" and "Svara Ingvar" are still on the old site. */}
-                <Route path="askingvar/*" element={<LegacyFrame />} />
-                <Route
-                  path=":id"
-                  element={
-                    <RequireLogin>
-                      <SingleChat />
-                    </RequireLogin>
-                  }
-                />
-              </Route>
-              <Route path="comic" element={<LegacyFrame />} />
-              <Route path="default">
-                <Route path="*" element={<LegacyFrame />} />
-              </Route>
-              <Route path="feed" element={<LegacyFrame />} />
-              <Route path="foodandredwine" element={<LegacyFrame />} />
-              <Route path="dinnerparties">
-                <Route path="" element={<DinnerParties />} />
-                <Route path=":id" element={<DinnerParty />} />
-                {/* <Route path="dinnerparties/courses/:typeID" element={<Election2022/>} /> */}
-              </Route>
-              {gangRoutes}
-              <Route path="hressgames" element={<LegacyFrame />} />
-              <Route path="mission" element={<LegacyFrame />} />
-              <Route path="events">
-                <Route
-                  path=""
-                  element={
-                    <RequireLogin>
-                      <Events />
-                    </RequireLogin>
-                  }
-                />
-                <Route
-                  path=":id"
-                  element={
-                    <RequireLogin>
-                      <SingleEvent />
-                    </RequireLogin>
-                  }
-                />
-                <Route path="new" element={<EventEdit />} />
-                <Route path=":id/edit" element={<EventEdit />} />
-              </Route>
-              <Route path="news">
-                <Route path="mine" element={<MyNews />} />
-                <Route path="new" element={<NewsEdit />} />
-                <Route path=":id/edit" element={<NewsEdit />} />
-                <Route path=":id" element={<SingleNews />} />
-                <Route path="history" element={<HistoryNews />} />
-              </Route>
-              <Route path="profile">
-                <Route path="" element={<Profile />} />
-              </Route>
-              <Route path="rss" element={<LegacyFrame />} />
-              <Route path="yearly" element={<LegacyFrame />} />
-            </Routes>
-
-            {/* Sidebar */}
-            <Routes>
-              <Route path="/" element={<MainSidebar />} />
-              <Route path="beer" element={<BeerSidebar />} />
-              <Route path="chat/*" element={authTokens && <ChatSidebar />} />
-              <Route path="chat/askingvar/*" element={null} />
-              <Route path="dinnerparties" element={<DinnerPartySidebar />} />
-              <Route path="hardhead" element={<HardheadSidebar />} />
-              <Route path="hardhead/awards" element={<AwardsSidebar />} />
-              <Route path="hardhead/users/:id" element={<HHUserSidebar />} />
-              <Route path="news/history" element={<HistorySidebar />} />
-            </Routes>
-          </div>
-          <Menu visible={data.showMenu} onClick={() => toggleMenu()} />
+          <Site menuVisible={data.showMenu} toggleMenu={toggleMenu} />
         </BrowserRouter>
       </div>
     </AuthContext.Provider>

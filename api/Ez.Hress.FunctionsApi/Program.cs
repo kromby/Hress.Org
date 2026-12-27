@@ -55,7 +55,10 @@ config = new ConfigurationBuilder()
     .Build();
 
 var host = new HostBuilder()
-    .ConfigureFunctionsWebApplication(builder => builder.UseMiddleware<LoginEndedMiddleware>())
+    // LoginEnded runs first, so that the web app learns when a login has been ended.
+    .ConfigureFunctionsWebApplication(builder => builder
+        .UseMiddleware<LoginEndedMiddleware>()
+        .UseMiddleware<LoginRequiredMiddleware>())
     .ConfigureServices(services =>
     {
         services.AddApplicationInsightsTelemetryWorkerService();
@@ -68,12 +71,11 @@ var host = new HostBuilder()
 
        ConfigureServices(services, config);
     })
-.ConfigureAppConfiguration((hostContext, config) => //This is for facilitating the logging functionality.
-{
-    config.AddJsonFile("host.json", optional: true)
-    .AddEnvironmentVariables()
-    .Add(new HressConfigurationSource(configurationDataAccess));
-})
+    // This is for facilitating the logging functionality.
+    .ConfigureAppConfiguration((hostContext, config) => config
+        .AddJsonFile("host.json", optional: true)
+        .AddEnvironmentVariables()
+        .Add(new HressConfigurationSource(configurationDataAccess)))
     .ConfigureLogging((hostingContext, logging) =>
     {
         logging.AddConfiguration(hostingContext.Configuration.GetSection("Logging"));
