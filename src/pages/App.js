@@ -5,7 +5,7 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import jwt from "jsonwebtoken";
 import ReactGA from "react-ga4";
 
-import { AuthContext, useAuth } from "./../context/auth";
+import { AuthContext, useAuth } from "../context/auth";
 import Hardhead from "./hardhead";
 import HardheadSidebar from "./hardhead/sidebar";
 import Awards from "./hardhead/awards";
