@@ -213,8 +213,10 @@ const AlbumImageUpload = () => {
                             : `${selectedFiles.length} myndir valdar`}
                         </p>
                         <ul className="album-selected-files-list">
-                          {Array.from(selectedFiles).map((file, index) => (
-                            <li key={`${file.name}-${file.size}-${index}`}>
+                          {Array.from(selectedFiles).map((file) => (
+                            <li
+                              key={`${file.name}-${file.size}-${file.lastModified}`}
+                            >
                               {file.name}
                             </li>
                           ))}

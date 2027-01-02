@@ -37,11 +37,11 @@ const TypeAheadDropDown = ({
         }
     }
 
-    const onSelect = (id, name) => {
+    const onSelect = (selectedId, name) => {
         setText(name);
         setSuggestions(null);
 
-        callback(id);
+        callback(selectedId);
     }
 
     const renderSuggestion = () => {
