@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import config from "react-global-configuration";
 import { useHardheadUsers } from "../../../../hooks/hardhead/useHardheadUsers";
 import StalloneNomination from "./stalloneNomination";
 import DisappointmentNomination from "./disappointmentNomination";
@@ -18,7 +19,7 @@ const Nominations = () => {
   }, [authTokens, navigate, location.pathname]);
 
   const { users, loading, error } = useHardheadUsers(
-    Number(process.env.REACT_APP_NOMINATIONS_YEAR_ID) || 5437,
+    Number(config.get("nominationsYearId")) || 5437,
     Number(userID) || undefined
   );
 

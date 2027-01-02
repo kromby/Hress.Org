@@ -7,7 +7,7 @@ describe("registerPushServiceWorker", () => {
     if (original) {
       Object.defineProperty(navigator, "serviceWorker", original);
     } else {
-      delete (navigator as Partial<Navigator>).serviceWorker;
+      Reflect.deleteProperty(navigator, "serviceWorker");
     }
     jest.restoreAllMocks();
   });
@@ -25,7 +25,7 @@ describe("registerPushServiceWorker", () => {
   });
 
   it("does nothing when unsupported", async () => {
-    delete (navigator as Partial<Navigator>).serviceWorker;
+    Reflect.deleteProperty(navigator, "serviceWorker");
 
     await expect(registerPushServiceWorker()).resolves.toBeUndefined();
   });
