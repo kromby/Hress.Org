@@ -46,11 +46,32 @@ const Movie = ({ movie, id, dateShown }: MovieProps) => {
 
     const hardheadDate = new Date(dateShown);
     const hardheadYear = hardheadDate.getFullYear();
+    if (Number.isNaN(hardheadYear)) return null;
 
-    return hardheadYear - movieInfo.year;
+    const age = hardheadYear - movieInfo.year;
+    return age >= 0 ? age : null;
+  };
+
+  const formatMovieAge = (age: number | null): string => {
+    if (age === null) {
+      return "";
+    }
+    if (age === 0) {
+      return ", glæný";
+    }
+    const unit = age % 10 === 1 && age % 100 !== 11 ? "árs" : "ára";
+    return `, ${age} ${unit} gömul`;
   };
 
   const movieAge = calculateMovieAge();
+  const yearAndAgeText = movieInfo?.year
+    ? `frá ${movieInfo.year}${formatMovieAge(movieAge)}`
+    : null;
+
+  const runtimeText = movieInfo?.runtime ? `${movieInfo.runtime} mín` : null;
+  const movieMetadata = [yearAndAgeText, runtimeText]
+    .filter(Boolean)
+    .join(" - ");
 
   return movie ? (
     <section>
@@ -60,24 +81,19 @@ const Movie = ({ movie, id, dateShown }: MovieProps) => {
           {movie.name}
         </a>
       </h4>
-      <span
-        key="movie0"
-        style={{
-          color: "#999999",
-          fontSize: "0.9em",
-          display: "block",
-          marginTop: "-0.5rem",
-        }}
-      >
-        {movieInfo?.year ? `frá ${movieInfo.year}` : null}
-        {movieAge !== null &&
-          (movieAge === 0
-            ? ", glæný"
-            : `, ${movieAge} ${
-                movieAge % 10 === 1 && movieAge % 100 !== 11 ? "árs" : "ára"
-              } gömul`)}
-        {movieInfo?.runtime ? ` - ${movieInfo?.runtime} mín` : null}
-      </span>
+      {movieMetadata ? (
+        <span
+          key="movie0"
+          style={{
+            color: "#999999",
+            fontSize: "0.9em",
+            display: "block",
+            marginTop: "-0.5rem",
+          }}
+        >
+          {movieMetadata}
+        </span>
+      ) : null}
       <p key="movie1">
         {movie.actor}
         {movie.hardheadKillCount || movie.movieKillCount ? " (" : null}
