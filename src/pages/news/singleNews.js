@@ -1,5 +1,6 @@
 import { Link, useParams } from "react-router-dom";
 import { useNews } from "../../hooks/useNews";
+import NewsComments from "./components/newsComments";
 import NewsPost from "./components/newsPost";
 
 const isAuthor = (news) =>
@@ -11,7 +12,8 @@ const SingleNews = () => {
 
     return (
         <div id="main">
-            {news ?
+            {news ? (
+                <>
                     <NewsPost key={news.id}
                         singleNews={news}
                         linked={false}
@@ -21,7 +23,13 @@ const SingleNews = () => {
                             </ul>
                             : <p />}
                     />
-                :null}
+                    <NewsComments
+                        key={`comments-${news.id}`}
+                        newsId={news.id}
+                        commentCount={news.commentCount}
+                    />
+                </>
+            ) : null}
         </div>
     )
 }

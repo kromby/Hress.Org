@@ -10,6 +10,7 @@ public class PushInteractor(
     ILogger<PushInteractor> log)
 {
     public const string NewsPushTitle = "Ný frétt";
+    public const string NewsCommentPushTitle = "Ný athugasemd";
     public const string BeerPushTitle = "Nýr bjór í Ölrýni";
     public const string BeerChatPushTitle = "Ölrýnir";
     public const string EventPushTitle = "Viðburður á næstunni";
@@ -37,6 +38,7 @@ public class PushInteractor(
 
         var pushTitle = notification.Type switch
         {
+            NotificationTypes.NewsComment => NewsCommentPushTitle,
             NotificationTypes.Beer => BeerPushTitle,
             NotificationTypes.BeerChat => BeerChatPushTitle,
             NotificationTypes.BeerRated => BeerChatPushTitle,

@@ -142,6 +142,8 @@ void ConfigureServices(IServiceCollection services, IConfigurationRoot config)
     // News
     services.AddSingleton<INewsDataAccess, NewsSqlDataAccess>();
     services.AddSingleton<NewsInteractor>();
+    services.AddSingleton<INewsCommentDataAccess, NewsCommentSqlDataAccess>();
+    services.AddSingleton<NewsCommentInteractor>();
 
     // Chat
     services.AddSingleton<IChatDataAccess, ChatSqlDataAccess>();
