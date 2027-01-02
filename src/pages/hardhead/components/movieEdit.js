@@ -4,6 +4,7 @@ import axios from "axios";
 import { useAuth } from "../../../context/auth";
 import TypeAheadDropDown from "../../../components/typeAheadDropDown";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
+import "./movieEdit.css";
 
 const MovieEdit = ({ id }) => {
   const { authTokens } = useAuth();
@@ -236,24 +237,27 @@ const MovieEdit = ({ id }) => {
       ) : null}
       <form onSubmit={handleSubmit}>
         <div className="row gtr-uniform">
-          <div className="col-6 col-12-xsmall">
+          <div className="col-6 col-12-small">
+            <label htmlFor="movie-name">Nafn myndar</label>
             <TypeAheadDropDown
+              id="movie-name"
               defaultValue={movieName}
-              placeholder="Nafn myndar"
+              placeholder=""
               callback={(newId) => movieCallback(newId)}
             />
           </div>
-          <div className="col-6 col-12-xsmall">
+          <div className="col-6 col-12-small">
+            <label htmlFor="actor">Harðhaus</label>
             <input
               id="actor"
               type="text"
               name="actor"
               onChange={(ev) => handleActorChange(ev)}
               defaultValue={actor}
-              placeholder="Harðhaus"
             />
           </div>
-          <div className="col-6 col-12-xsmall">
+          <div className="col-6 col-12-small">
+            <label htmlFor="movieKills">Heildardráp (valfrjálst)</label>
             <input
               id="movieKills"
               type="text"
@@ -262,10 +266,10 @@ const MovieEdit = ({ id }) => {
               name="movieKills"
               onChange={(ev) => handleMovieKillsChange(ev)}
               defaultValue={movieKills}
-              placeholder="Heildardráp"
             />
           </div>
-          <div className="col-6 col-12-xsmall">
+          <div className="col-6 col-12-small">
+            <label htmlFor="hardheadKills">Harðhausadráp (valfrjálst)</label>
             <input
               id="hardheadKills"
               type="text"
@@ -274,50 +278,59 @@ const MovieEdit = ({ id }) => {
               name="hardheadKills"
               onChange={(ev) => handleHardhaedKillsChanges(ev)}
               defaultValue={hardheadKills}
-              placeholder="Harðhausadráp"
             />
           </div>
           <div className="col-12">
+            <label htmlFor="imdb">Slóð á IMDB (valfrjálst)</label>
             <input
               id="imdb"
               type="text"
+              inputMode="url"
               name="imdb"
               onChange={(ev) => handleImdbChange(ev)}
               defaultValue={imdbUrl}
-              placeholder="Slóð á IMDB"
+              placeholder="https://www.imdb.com/title/…"
             />
           </div>
           <div className="col-12">
+            <label htmlFor="youtube">
+              Slóð á trailer á Youtube (valfrjálst)
+            </label>
             <input
               id="youtube"
               type="text"
+              inputMode="url"
               name="youtube"
               onChange={(ev) => handleYoutubeChange(ev)}
               defaultValue={youtubeUrl}
-              placeholder="Slóð á trailer á Youtube"
+              placeholder="https://www.youtube.com/watch?v=…"
             />
           </div>
           <div className="col-12">
+            <label htmlFor="reason">Ástæða fyrir mynd? (valfrjálst)</label>
             <textarea
+              id="reason"
               name="reason"
               rows="3"
               onChange={(ev) => handleReasonChange(ev)}
               defaultValue={reason}
-              placeholder="Ástæða fyrir mynd?"
             />
           </div>
-          <div className="col-8 col-12-xsmall">
+          <div className="col-8 col-12-small">
+            <label htmlFor="poster">Slóð á poster (valfrjálst)</label>
             <input
               id="poster"
               type="text"
+              inputMode="url"
               name="poster"
               onChange={(ev) => handlePosterChange(ev)}
               defaultValue={imagePath}
-              placeholder="Slóð á poster"
+              placeholder="https://…"
             />
           </div>
-          <div className="col-4 col-12-xsmall">
+          <div className="col-4 col-12-small movie-poster-action">
             <button
+              type="button"
               className="button small"
               disabled={!imageGetEnabled}
               onClick={(ev) => getPostImage(ev)}

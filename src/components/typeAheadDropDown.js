@@ -3,23 +3,25 @@ import config from 'react-global-configuration';
 import axios from "axios";
 import './typeAheadDropDown.css';
 
-const TypeAheadDropDown = ({minimum, defaultValue, placeholder, callback}) => {
-    const [text, setText] = useState("");
-    const [minLength, setMinLength] = useState(3);
-    const [suggestions, setSuggestions] = useState();
-    const [placeholderText, setPlaceholderText] = useState("Sláðu inn gildi");    
+const TypeAheadDropDown = ({
+  id = "name",
+  minimum,
+  defaultValue,
+  placeholder = "Sláðu inn gildi",
+  callback,
+}) => {
+  const [text, setText] = useState("");
+  const [minLength, setMinLength] = useState(3);
+  const [suggestions, setSuggestions] = useState();
 
-    useEffect(() => {
-        if (placeholder) {
-            setPlaceholderText(placeholder);
-        }
-        if (!minLength && minimum) {
-            setMinLength(minimum);
-        }
-        if (!text && defaultValue) {
-            setText(defaultValue);
-        }
-    })
+  useEffect(() => {
+    if (!minLength && minimum) {
+      setMinLength(minimum);
+    }
+    if (!text && defaultValue) {
+      setText(defaultValue);
+    }
+  });
 
     const onTextChange = async (e) => {
         const value = e.target.value;
@@ -62,12 +64,19 @@ const TypeAheadDropDown = ({minimum, defaultValue, placeholder, callback}) => {
         }
     }
 
-    return (
-        <div className={suggestions ? "TypeAheadDropDown" : null}>
-            <input id="name" type="text" name="name" onChange={(ev) => onTextChange(ev)} value={text} placeholder={placeholderText} />
-            {renderSuggestion()}
-        </div>
-    );
+  return (
+    <div className={suggestions ? "TypeAheadDropDown" : null}>
+      <input
+        id={id}
+        type="text"
+        name="name"
+        onChange={(ev) => onTextChange(ev)}
+        value={text}
+        placeholder={placeholder || undefined}
+      />
+      {renderSuggestion()}
+    </div>
+  );
 }
 
 export default TypeAheadDropDown;

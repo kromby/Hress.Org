@@ -54,17 +54,20 @@ const AlbumEdit: React.FC = () => {
           <section key="create">
             <form onSubmit={handleSubmit}>
               <div className="row gtr-uniform">
-                <div className="col-6">
+                <div className="col-6 col-12-small">
+                  <label htmlFor="album-name">Nafn</label>
                   <input
+                    id="album-name"
                     type="text"
-                    placeholder="Nafn"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     required
                   />
                 </div>
-                <div className="col-6 col-12-xsmall">
+                <div className="col-6 col-12-small">
+                  <label htmlFor="album-date">Dagsetning</label>
                   <DatePicker
+                    id="album-date"
                     selected={toValidDate(albumDate)}
                     onChange={(date: Date | null) => {
                       const valid = toValidDate(date);
@@ -75,11 +78,12 @@ const AlbumEdit: React.FC = () => {
                   />
                 </div>
                 <div className="col-12">
+                  <label htmlFor="album-description">Lýsing</label>
                   <textarea
+                    id="album-description"
                     rows={3}
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
-                    placeholder="Lýsing"
                   />
                 </div>
                 <div className="col-12">
