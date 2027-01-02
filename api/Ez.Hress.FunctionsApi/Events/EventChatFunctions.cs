@@ -13,13 +13,13 @@ public class EventChatFunctions
 {
     private static readonly JsonSerializerOptions RequestJsonOptions = new() { PropertyNameCaseInsensitive = true };
 
-    private readonly AuthenticationInteractor _authenticationInteractor;
+    private readonly TokenValidator _tokenValidator;
     private readonly EventChatInteractor _chatInteractor;
     private readonly ILogger<EventChatFunctions> _log;
 
-    public EventChatFunctions(AuthenticationInteractor authenticationInteractor, EventChatInteractor chatInteractor, ILogger<EventChatFunctions> log)
+    public EventChatFunctions(TokenValidator tokenValidator, EventChatInteractor chatInteractor, ILogger<EventChatFunctions> log)
     {
-        _authenticationInteractor = authenticationInteractor;
+        _tokenValidator = tokenValidator;
         _chatInteractor = chatInteractor;
         _log = log;
     }
@@ -60,7 +60,7 @@ public class EventChatFunctions
     {
         _log.LogInformation("[{Class}.{Method}] C# HTTP trigger function processed a request.", nameof(EventChatFunctions), method);
 
-        if (!AuthenticationUtil.GetAuthenticatedUserID(_authenticationInteractor, req.Headers, _log, out var userId))
+        if (!AuthenticationUtil.GetAuthenticatedUserID(_tokenValidator, req.Headers, _log, out var userId))
             return new UnauthorizedResult();
 
         try

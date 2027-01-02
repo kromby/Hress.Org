@@ -16,14 +16,14 @@ public class UsersFunction
 {
     private readonly string _function = nameof(UsersFunction);
     private readonly UserProfileInteractor _userProfileInteractor;
-    private readonly AuthenticationInteractor _authenticationInteractor;
+    private readonly TokenValidator _tokenValidator;
     private readonly IUserInteractor _userInteractor;
     private readonly ILogger<UsersFunction> _log;
 
-    public UsersFunction(AuthenticationInteractor authenticationInteractor, UserProfileInteractor userProfileInteractor, IUserInteractor userInteractor, ILogger<UsersFunction> log)
+    public UsersFunction(TokenValidator tokenValidator, UserProfileInteractor userProfileInteractor, IUserInteractor userInteractor, ILogger<UsersFunction> log)
     {
         _userProfileInteractor = userProfileInteractor;
-        _authenticationInteractor = authenticationInteractor;
+        _tokenValidator = tokenValidator;
         _userInteractor = userInteractor;
         _log = log;
     }
@@ -100,7 +100,7 @@ public class UsersFunction
         var methodName = nameof(RunBirthdaysAsync);
         _log.LogInformation("[{Class}.{Method}] C# HTTP trigger function processed a request.", _function, methodName);
 
-        if (!AuthenticationUtil.GetAuthenticatedUserID(_authenticationInteractor, req.Headers, _log, out _))
+        if (!AuthenticationUtil.GetAuthenticatedUserID(_tokenValidator, req.Headers, _log, out _))
         {
             _log.LogInformation("[{Class}.{Method}] JWT is not valid!", _function, methodName);
             return new UnauthorizedResult();
@@ -136,7 +136,7 @@ public class UsersFunction
         var methodName = nameof(RunProfileAsync);
         _log.LogInformation("[{Class}.{Method}] C# HTTP trigger function processed a request.", _function, methodName);
 
-        if (!AuthenticationUtil.GetAuthenticatedUserID(_authenticationInteractor, req.Headers, _log, out _))
+        if (!AuthenticationUtil.GetAuthenticatedUserID(_tokenValidator, req.Headers, _log, out _))
         {
             _log.LogInformation("[{Class}.{Method}] JWT is not valid!", _function, methodName);
             return new UnauthorizedResult();
@@ -162,7 +162,7 @@ public class UsersFunction
         var methodName = nameof(RunBalanceSheet);
         _log.LogInformation("[{Class}.{Method}] C# HTTP trigger function processed a request.", _function, methodName);
 
-        if (!AuthenticationUtil.GetAuthenticatedUserID(_authenticationInteractor, req.Headers, _log, out int userID))
+        if (!AuthenticationUtil.GetAuthenticatedUserID(_tokenValidator, req.Headers, _log, out int userID))
         {
             _log.LogInformation("[{Function}]  JWT is not valid!", nameof(RunBalanceSheet));
             return new UnauthorizedResult();
@@ -188,7 +188,7 @@ public class UsersFunction
         var methodName = nameof(RunLookup);
         _log.LogInformation("[{Class}.{Method}] C# HTTP trigger function processed a request.", _function, methodName);
 
-        if (!AuthenticationUtil.GetAuthenticatedUserID(_authenticationInteractor, req.Headers, _log, out int authenticatedUserID))
+        if (!AuthenticationUtil.GetAuthenticatedUserID(_tokenValidator, req.Headers, _log, out int authenticatedUserID))
         {
             _log.LogInformation("[{Class}.{Method}] JWT is not valid!", _function, methodName);
             return new UnauthorizedResult();

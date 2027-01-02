@@ -13,13 +13,13 @@ public class BeerChatFunctions
     private const string _class = nameof(BeerChatFunctions);
     private static readonly JsonSerializerOptions RequestJsonOptions = new() { PropertyNameCaseInsensitive = true };
 
-    private readonly AuthenticationInteractor _authenticationInteractor;
+    private readonly TokenValidator _tokenValidator;
     private readonly BeerChatInteractor _chatInteractor;
     private readonly ILogger<BeerChatFunctions> _log;
 
-    public BeerChatFunctions(AuthenticationInteractor authenticationInteractor, BeerChatInteractor chatInteractor, ILogger<BeerChatFunctions> log)
+    public BeerChatFunctions(TokenValidator tokenValidator, BeerChatInteractor chatInteractor, ILogger<BeerChatFunctions> log)
     {
-        _authenticationInteractor = authenticationInteractor;
+        _tokenValidator = tokenValidator;
         _chatInteractor = chatInteractor;
         _log = log;
     }
@@ -31,7 +31,7 @@ public class BeerChatFunctions
 
         _log.LogInformation("[{Class}.{Method}] C# HTTP trigger function processed a request.", _class, method);
 
-        var isJWTValid = AuthenticationUtil.GetAuthenticatedUserID(_authenticationInteractor, req.Headers, _log, out int userID);
+        var isJWTValid = AuthenticationUtil.GetAuthenticatedUserID(_tokenValidator, req.Headers, _log, out int userID);
         if (!isJWTValid)
         {
             _log.LogInformation("[{Class}.{Method}] JWT is not valid!", _class, method);
@@ -69,7 +69,7 @@ public class BeerChatFunctions
 
         _log.LogInformation("[{Class}.{Method}] C# HTTP trigger function processed a request.", _class, method);
 
-        var isJWTValid = AuthenticationUtil.GetAuthenticatedUserID(_authenticationInteractor, req.Headers, _log, out int userID);
+        var isJWTValid = AuthenticationUtil.GetAuthenticatedUserID(_tokenValidator, req.Headers, _log, out int userID);
         if (!isJWTValid)
         {
             _log.LogInformation("[{Class}.{Method}] JWT is not valid!", _class, method);
@@ -110,7 +110,7 @@ public class BeerChatFunctions
 
         _log.LogInformation("[{Class}.{Method}] C# HTTP trigger function processed a request.", _class, method);
 
-        var isJWTValid = AuthenticationUtil.GetAuthenticatedUserID(_authenticationInteractor, req.Headers, _log, out int _);
+        var isJWTValid = AuthenticationUtil.GetAuthenticatedUserID(_tokenValidator, req.Headers, _log, out int _);
         if (!isJWTValid)
         {
             _log.LogInformation("[{Class}.{Method}] JWT is not valid!", _class, method);

@@ -17,12 +17,12 @@ namespace Ez.Hress.FunctionsApi.Elections;
 
 public class ElectionsFunction
 {
-    private readonly AuthenticationInteractor _authenticationInteractor;
+    private readonly TokenValidator _tokenValidator;
     private readonly HardheadElectionInteractor _hardheadElectionInteractor;
     private readonly ILogger<ElectionsFunction> _log;
-    public ElectionsFunction(AuthenticationInteractor authenticationInteractor, HardheadElectionInteractor hardheadElectionInteractor, ILogger<ElectionsFunction> log)
+    public ElectionsFunction(TokenValidator tokenValidator, HardheadElectionInteractor hardheadElectionInteractor, ILogger<ElectionsFunction> log)
     {
-        _authenticationInteractor = authenticationInteractor;
+        _tokenValidator = tokenValidator;
         _hardheadElectionInteractor = hardheadElectionInteractor;
         _log = log;
     }
@@ -34,7 +34,7 @@ public class ElectionsFunction
     {
         _log.LogInformation("[{Function}] C# HTTP trigger function processed a request.", nameof(RunStatus));
 
-        var isJWTValid = AuthenticationUtil.GetAuthenticatedUserID(_authenticationInteractor, req.Headers, _log, out _);
+        var isJWTValid = AuthenticationUtil.GetAuthenticatedUserID(_tokenValidator, req.Headers, _log, out _);
         if (!isJWTValid)
         {
             _log.LogInformation("[{Function}]  JWT is not valid!", nameof(RunStatus));
@@ -51,7 +51,7 @@ public class ElectionsFunction
     {
         _log.LogInformation("[{Function}] C# HTTP trigger function processed a request.", nameof(RunAccess));
 
-        var isJWTValid = AuthenticationUtil.GetAuthenticatedUserID(_authenticationInteractor, req.Headers, _log, out int userID);
+        var isJWTValid = AuthenticationUtil.GetAuthenticatedUserID(_tokenValidator, req.Headers, _log, out int userID);
         if (!isJWTValid)
         {
             _log.LogInformation("[{Function}]  JWT is not valid!", nameof(RunAccess));
@@ -77,7 +77,7 @@ public class ElectionsFunction
     {
         _log.LogInformation("[{Function}] C# HTTP trigger function processed a request.", nameof(RunVote));
 
-        var isJWTValid = AuthenticationUtil.GetAuthenticatedUserID(_authenticationInteractor, req.Headers, _log, out int userID);
+        var isJWTValid = AuthenticationUtil.GetAuthenticatedUserID(_tokenValidator, req.Headers, _log, out int userID);
         if (!isJWTValid)
         {
             _log.LogInformation("[{Function}]  JWT is not valid!", nameof(RunVote));

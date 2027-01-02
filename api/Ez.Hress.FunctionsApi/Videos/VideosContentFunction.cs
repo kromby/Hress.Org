@@ -14,13 +14,13 @@ namespace Ez.Hress.FunctionsApi.Videos;
 
 public class VideosContentFunction
 {
-    private readonly AuthenticationInteractor _authenticationInteractor;
+    private readonly TokenValidator _tokenValidator;
     private readonly VideoInteractor _videoInteractor;
     private readonly ILogger<VideosContentFunction> _log;
 
-    public VideosContentFunction(AuthenticationInteractor authenticationInteractor, VideoInteractor videoInteractor, ILogger<VideosContentFunction> log)
+    public VideosContentFunction(TokenValidator tokenValidator, VideoInteractor videoInteractor, ILogger<VideosContentFunction> log)
     {
-        _authenticationInteractor = authenticationInteractor;
+        _tokenValidator = tokenValidator;
         _videoInteractor = videoInteractor;
         _log = log;
     }

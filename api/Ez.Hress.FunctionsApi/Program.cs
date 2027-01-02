@@ -41,11 +41,9 @@ string dbConnectionString = config["Ez.Hress.Database.ConnectionString"];
 DbConnectionInfo dbConnectionInfo = new(dbConnectionString);
 string contentStorageConnectionString = config["Ez.Hress.Shared.ContentStorage.ConnectionString"];
 
-string key = config["Ez.Hress.Shared.Authentication.Key"];
-string issuer = config["Ez.Hress.Shared.Authentication.Issuer"];
-string audience = config["Ez.Hress.Shared.Authentication.Audience"];
-string salt = config["Ez.Hress.Shared.Authentication.Salt"];
-string? authServiceKey = config["Ez.Hress.Shared.Authentication.AuthServiceKey"];
+string authServiceKey = config["Ez.Hress.Shared.Authentication.AuthServiceKey"] ?? string.Empty;
+string issuer = config["Ez.Hress.Shared.Authentication.Issuer"] ?? string.Empty;
+string audience = config["Ez.Hress.Shared.Authentication.Audience"] ?? string.Empty;
 string? authServiceUrl = config["Ez.Hress.Shared.Authentication.AuthServiceUrl"];
 
 IConfigurationDataAccess configurationDataAccess = new ConfigurationSqlAccess(dbConnectionInfo);
@@ -110,8 +108,8 @@ void ConfigureServices(IServiceCollection services, IConfigurationRoot config)
         sp.GetServices<TableClient>().ToList());
 
     // Authentication
-    services.AddSingleton(new AuthenticationInfo(key, issuer, audience, salt, authServiceKey));
-    services.AddSingleton<AuthenticationInteractor>();
+    services.AddSingleton(new AuthenticationInfo(authServiceKey, issuer, audience));
+    services.AddSingleton<TokenValidator>();
     services.AddMemoryCache();
     services.AddSingleton<LoginStatusInteractor>();
     // Without the address, logins that have been ended work until the token expires.
