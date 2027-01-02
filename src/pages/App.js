@@ -5,7 +5,7 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import jwt from "jsonwebtoken";
 import ReactGA from "react-ga4";
 
-import { AuthContext, useAuth } from "../context/auth";
+import { AuthContext } from "../context/auth";
 import Hardhead from "./hardhead";
 import HardheadSidebar from "./hardhead/sidebar";
 import Awards from "./hardhead/awards";
@@ -23,7 +23,6 @@ import HHUsers from "./hardhead/hhusers";
 import HHUserSidebar from "./hardhead/hhusers/hhUserSidebar";
 import Nominations from "./hardhead/awards/nominations";
 import LegacyFrame from "./frame/legacyFrame";
-// import LegacyRedirect from "./frame/legacyRedirect";
 import News from "./news";
 import MainSidebar from "./news/mainSidebar";
 import SingleNews from "./news/singleNews";
@@ -52,7 +51,6 @@ import RuleChange from "./hardhead/rules/change";
 import DinnerPartySidebar from "./dinnerparties/sidebar";
 import MovieList from "./hardhead/list";
 import AlbumImageUpload from "./albums/albumImageUpload";
-import RequireLogin from "./beer/RequireLogin";
 import BeerHome from "./beer";
 import BeerPage from "./beer/beer";
 import LeaderboardPage from "./beer/leaderboard";
@@ -101,82 +99,19 @@ const Pages = () => (
       <Route path="defaultold.aspx" element={<LegacyFrame />} />
     </Route>
     <Route path="beer">
-      <Route
-        path=""
-        element={
-          <RequireLogin>
-            <BeerHome />
-          </RequireLogin>
-        }
-      />
-      <Route
-        path="register"
-        element={
-          <RequireLogin>
-            <RegisterBeerPage />
-          </RequireLogin>
-        }
-      />
-      <Route
-        path="leaderboard"
-        element={
-          <RequireLogin>
-            <LeaderboardPage />
-          </RequireLogin>
-        }
-      />
-      <Route
-        path="my-ratings"
-        element={
-          <RequireLogin>
-            <MyRatingsPage />
-          </RequireLogin>
-        }
-      />
-      <Route
-        path=":beerID"
-        element={
-          <RequireLogin>
-            <BeerPage />
-          </RequireLogin>
-        }
-      />
+      <Route path="" element={<BeerHome />} />
+      <Route path="register" element={<RegisterBeerPage />} />
+      <Route path="leaderboard" element={<LeaderboardPage />} />
+      <Route path="my-ratings" element={<MyRatingsPage />} />
+      <Route path=":beerID" element={<BeerPage />} />
     </Route>
-    <Route
-      path="notifications"
-      element={
-        <RequireLogin>
-          <NotificationsPage />
-        </RequireLogin>
-      }
-    />
+    <Route path="notifications" element={<NotificationsPage />} />
     <Route path="chat">
-      <Route
-        path=""
-        element={
-          <RequireLogin>
-            <Chats />
-          </RequireLogin>
-        }
-      />
-      <Route
-        path="new"
-        element={
-          <RequireLogin>
-            <NewChat />
-          </RequireLogin>
-        }
-      />
+      <Route path="" element={<Chats />} />
+      <Route path="new" element={<NewChat />} />
       {/* "Spurðu Ingvar" and "Svara Ingvar" are still on the old site. */}
       <Route path="askingvar/*" element={<LegacyFrame />} />
-      <Route
-        path=":id"
-        element={
-          <RequireLogin>
-            <SingleChat />
-          </RequireLogin>
-        }
-      />
+      <Route path=":id" element={<SingleChat />} />
     </Route>
     <Route path="comic" element={<LegacyFrame />} />
     <Route path="default">
@@ -193,22 +128,8 @@ const Pages = () => (
     {hressGameRoutes}
     {missionRoutes}
     <Route path="events">
-      <Route
-        path=""
-        element={
-          <RequireLogin>
-            <Events />
-          </RequireLogin>
-        }
-      />
-      <Route
-        path=":id"
-        element={
-          <RequireLogin>
-            <SingleEvent />
-          </RequireLogin>
-        }
-      />
+      <Route path="" element={<Events />} />
+      <Route path=":id" element={<SingleEvent />} />
       <Route path="new" element={<EventEdit />} />
       <Route path=":id/edit" element={<EventEdit />} />
     </Route>
@@ -226,23 +147,20 @@ const Pages = () => (
   </Routes>
 );
 
-const Sidebars = () => {
-  const { authTokens } = useAuth();
-  return (
-    <Routes>
-      <Route path="/" element={<MainSidebar />} />
-      <Route path="beer" element={<BeerSidebar />} />
-      <Route path="chat/*" element={authTokens && <ChatSidebar />} />
-      <Route path="chat/askingvar/*" element={null} />
-      <Route path="dinnerparties" element={<DinnerPartySidebar />} />
-      <Route path="hardhead" element={<HardheadSidebar />} />
-      <Route path="hardhead/awards" element={<AwardsSidebar />} />
-      <Route path="hardhead/users/:id" element={<HHUserSidebar />} />
-      <Route path="hressgames/*" element={<HressGameSidebar />} />
-      <Route path="news/history" element={<HistorySidebar />} />
-    </Routes>
-  );
-};
+const Sidebars = () => (
+  <Routes>
+    <Route path="/" element={<MainSidebar />} />
+    <Route path="beer" element={<BeerSidebar />} />
+    <Route path="chat/*" element={<ChatSidebar />} />
+    <Route path="chat/askingvar/*" element={null} />
+    <Route path="dinnerparties" element={<DinnerPartySidebar />} />
+    <Route path="hardhead" element={<HardheadSidebar />} />
+    <Route path="hardhead/awards" element={<AwardsSidebar />} />
+    <Route path="hardhead/users/:id" element={<HHUserSidebar />} />
+    <Route path="hressgames/*" element={<HressGameSidebar />} />
+    <Route path="news/history" element={<HistorySidebar />} />
+  </Routes>
+);
 
 const Site = ({ menuVisible, toggleMenu }) => (
   <LoginGate>
