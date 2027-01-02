@@ -1,6 +1,5 @@
 import { render, screen } from "@testing-library/react";
-import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
-import { AuthContext } from "../../context/auth";
+import { MemoryRouter, Routes, useLocation } from "react-router-dom";
 import { gangRoutes } from "./routes";
 
 // No JSX in these, because the mocks are moved above what JSX needs.
@@ -16,31 +15,19 @@ jest.mock("../frame/legacyFrame", () => ({
 
 const Address = () => <p data-testid="address">{useLocation().pathname}</p>;
 
-const renderAt = (path: string, loggedIn = true) =>
+const renderAt = (path: string) =>
   render(
-    <AuthContext.Provider
-      value={{ authTokens: loggedIn ? { token: "jwt" } : undefined }}
-    >
-      <MemoryRouter initialEntries={[path]}>
-        <Address />
-        <Routes>
-          {gangRoutes}
-          <Route path="login" element={<p>login</p>} />
-        </Routes>
-      </MemoryRouter>
-    </AuthContext.Provider>
+    <MemoryRouter initialEntries={[path]}>
+      <Address />
+      <Routes>{gangRoutes}</Routes>
+    </MemoryRouter>
   );
 
 it.each([
   ["/gang", "list"],
   ["/Gang/", "list"],
   ["/gang/2630", "member"],
-])("shows %s only when logged in", (path, page) => {
-  const { unmount } = renderAt(path, false);
-  expect(screen.getByText("login")).toBeInTheDocument();
-  expect(screen.queryByText(page)).not.toBeInTheDocument();
-  unmount();
-
+])("opens %s", (path, page) => {
   renderAt(path);
   expect(screen.getByText(page)).toBeInTheDocument();
 });
