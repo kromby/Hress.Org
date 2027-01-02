@@ -75,7 +75,7 @@ describe("Movie", () => {
     expect(screen.getByText("Die Hard")).toBeInTheDocument();
     expect(screen.getByText("Jólamyndin sjálf.")).toBeInTheDocument();
 
-    await act(async () => {
+    act(() => {
       jest.advanceTimersByTime(500);
     });
 
@@ -99,7 +99,7 @@ describe("Movie", () => {
 
     render(<Movie movie={sampleMovie} id={42} />);
 
-    await act(async () => {
+    act(() => {
       jest.advanceTimersByTime(500);
     });
 
