@@ -57,8 +57,18 @@ public class TokenValidator
                 return new Tuple<bool, int>(false, -1);
             }
 
-            // skipcq: CS-R1004
-            return new Tuple<bool, int>(true, int.Parse(userIdString, CultureInfo.CurrentCulture));
+            if (!int.TryParse(userIdString, NumberStyles.Integer, CultureInfo.InvariantCulture, out var userId))
+            {
+                _log.LogInformation("[{Class}.{Method}] UserId is not a valid integer.", _class, nameof(GetUserIdFromToken));
+                return new Tuple<bool, int>(false, -1);
+            }
+
+            return new Tuple<bool, int>(true, userId);
+        }
+        catch (SecurityTokenExpiredException ex)
+        {
+            _log.LogInformation(ex, "[{Class}.{Method}] Token expired.", _class, nameof(GetUserIdFromToken));
+            return new Tuple<bool, int>(false, -1);
         }
         catch (Exception ex)
         {
@@ -94,19 +104,11 @@ public class TokenValidator
         _log.LogInformation("[{Class}.{Method}] Validating token.", _class, nameof(ValidateAndReadUserId));
         var handler = new JwtSecurityTokenHandler();
 
-        try
+        if (handler.ValidateToken(token, _validationParameters, out _).Identity is not ClaimsIdentity identity)
         {
-            if (handler.ValidateToken(token, _validationParameters, out _).Identity is not ClaimsIdentity identity)
-            {
-                throw new SystemException("Identity is not valid.");
-            }
+            throw new SystemException("Identity is not valid.");
+        }
 
-            return identity.Claims.FirstOrDefault(c => c.Type == ClaimTypes.NameIdentifier)?.Value ?? string.Empty;
-        }
-        catch (SecurityTokenExpiredException ex)
-        {
-            _log.LogInformation(ex, "[{Class}.{Method}] Token expired.", _class, nameof(ValidateAndReadUserId));
-            return string.Empty;
-        }
+        return identity.Claims.FirstOrDefault(c => c.Type == ClaimTypes.NameIdentifier)?.Value ?? string.Empty;
     }
 }

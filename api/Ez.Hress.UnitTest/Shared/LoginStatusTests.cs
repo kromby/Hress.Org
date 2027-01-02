@@ -18,7 +18,7 @@ namespace Ez.Hress.UnitTest.Shared;
 
 public class LoginStatusTests
 {
-    private static readonly string OwnKey = RandomNumberGenerator.GetHexString(64);
+    private static readonly string OldKey = RandomNumberGenerator.GetHexString(64);
     private static readonly string AuthServiceKey = RandomNumberGenerator.GetHexString(64);
 
     private readonly Mock<ILoginStatusDataAccess> _dataAccess = new();
@@ -97,7 +97,7 @@ public class LoginStatusTests
     public async Task HasEnded_OtherTokens_AreNotSentToTheAuthService()
     {
         // Tokens signed with an old/unknown key, expired tokens, or garbage must never be sent to the auth service.
-        foreach (var token in new[] { Token(OwnKey), Token(RandomNumberGenerator.GetHexString(64)), Token(AuthServiceKey, DateTime.UtcNow.AddHours(-1)), "garbage", "a.b.c" })
+        foreach (var token in new[] { Token(OldKey), Token(RandomNumberGenerator.GetHexString(64)), Token(AuthServiceKey, DateTime.UtcNow.AddHours(-1)), "garbage", "a.b.c" })
             Assert.False(await _interactor.HasEndedAsync(token));
         _dataAccess.VerifyNoOtherCalls();
     }
@@ -138,7 +138,7 @@ public class LoginStatusTests
         foreach (var header in new[] { $"token {token}", $"TOKEN {token}", $"token {token} more", $"\ttoken {token}" })
         {
             var headers = new HeaderDictionary { ["X-Custom-Authorization"] = header };
-            Assert.True(AuthenticationUtil.GetAuthenticatedUserID(Authentication(), headers, Mock.Of<ILogger>(), out _));
+            Assert.True(AuthenticationUtil.GetAuthenticatedUserID(Validator(), headers, Mock.Of<ILogger>(), out _));
             Assert.False((await RunMiddlewareAsync(header)).Ran);
         }
     }
@@ -174,11 +174,11 @@ public class LoginStatusTests
         return (context, ran);
     }
 
-    private static TokenValidator Authentication() =>
+    private static TokenValidator Validator() =>
         new(new AuthenticationInfo(AuthServiceKey, "issuer", "audience"), Mock.Of<ILogger<TokenValidator>>());
 
     private LoginStatusInteractor Create(ILoginStatusDataAccess? dataAccess) =>
-        new(Authentication(), new MemoryCache(new MemoryCacheOptions { Clock = _clock }), Mock.Of<ILogger<LoginStatusInteractor>>(), dataAccess);
+        new(Validator(), new MemoryCache(new MemoryCacheOptions { Clock = _clock }), Mock.Of<ILogger<LoginStatusInteractor>>(), dataAccess);
 
     private static string Token(string key, DateTime? expires = null)
     {

@@ -43,6 +43,37 @@ public class TokenValidatorTests
         AssertRefused(validator, CreateToken(AuthServiceKey, expires: DateTime.UtcNow.AddHours(-1)));
     }
 
+    [Fact]
+    public void GetUserIdFromToken_UnsignedOrMissingExpiry_IsRefused()
+    {
+        var validator = CreateValidator();
+        var unsignedToken = new JwtSecurityTokenHandler().WriteToken(
+            new JwtSecurityToken("issuer", "audience", [new Claim("sub", "220")], expires: DateTime.UtcNow.AddDays(7)));
+        var noExpiryCredentials = new SigningCredentials(new SymmetricSecurityKey(Encoding.UTF8.GetBytes(AuthServiceKey)), SecurityAlgorithms.HmacSha256);
+        var noExpiryToken = new JwtSecurityTokenHandler().WriteToken(
+            new JwtSecurityToken("issuer", "audience", [new Claim("sub", "220")], signingCredentials: noExpiryCredentials));
+
+        AssertRefused(validator, unsignedToken);
+        AssertRefused(validator, noExpiryToken);
+        Assert.False(validator.IsValidToken(unsignedToken));
+        Assert.False(validator.IsValidToken(noExpiryToken));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("not-a-number")]
+    public void GetUserIdFromToken_MissingOrNonNumericSub_IsRefused(string? sub)
+    {
+        var validator = CreateValidator();
+        var claims = sub == null ? Array.Empty<Claim>() : new[] { new Claim("sub", sub) };
+        var credentials = new SigningCredentials(new SymmetricSecurityKey(Encoding.UTF8.GetBytes(AuthServiceKey)), SecurityAlgorithms.HmacSha256);
+        var token = new JwtSecurityTokenHandler().WriteToken(
+            new JwtSecurityToken("issuer", "audience", claims, expires: DateTime.UtcNow.AddDays(7), signingCredentials: credentials));
+
+        AssertRefused(validator, token);
+    }
+
     [Theory]
     [InlineData("", "something")]
     [InlineData("bearer", "something")]
