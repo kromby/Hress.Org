@@ -107,7 +107,7 @@ describe("getPushState", () => {
   });
 
   it("returns unsupported without serviceWorker", async () => {
-    delete (window.navigator as Partial<Navigator>).serviceWorker;
+    Reflect.deleteProperty(window.navigator, "serviceWorker");
     expect(await getPushState("jwt")).toBe("unsupported");
   });
 
@@ -258,7 +258,7 @@ describe("disablePush", () => {
   });
 
   it("resolves without service worker support", async () => {
-    delete (window.navigator as Partial<Navigator>).serviceWorker;
+    Reflect.deleteProperty(window.navigator, "serviceWorker");
     await expect(disablePush("jwt")).resolves.toBeUndefined();
     expect(mockedAxios.delete).not.toHaveBeenCalled();
   });
