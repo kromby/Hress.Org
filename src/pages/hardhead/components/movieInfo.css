@@ -1,0 +1,145 @@
+/* Detailed movie information section inside a Hardhead post. */
+
+.movie-info {
+  margin: 1.5em 0 2em 0;
+}
+
+.movie-info-section {
+  margin-bottom: 1.5em;
+}
+
+.movie-info-section:last-child {
+  margin-bottom: 0;
+}
+
+.movie-info-details-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.9em 1.25em;
+}
+
+.movie-info-detail {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+.movie-info-label {
+  margin-bottom: 0.15em;
+}
+
+.movie-info-value {
+  overflow-wrap: break-word;
+}
+
+.movie-info-ratings-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75em;
+}
+
+.movie-info-rating-card {
+  background: rgba(160, 160, 160, 0.04);
+  border: solid 1px rgba(160, 160, 160, 0.3);
+  display: flex;
+  flex-direction: column;
+  gap: 0.35em;
+  min-width: 0;
+  padding: 0.75em 0.9em;
+}
+
+.movie-info-rating-header {
+  align-items: center;
+  display: flex;
+  gap: 0.5em;
+  min-width: 0;
+}
+
+.movie-info-rating-icon {
+  display: block;
+  flex-shrink: 0;
+  height: 20px;
+  width: 20px;
+}
+
+.movie-info-rating-icon--imdb {
+  height: 20px;
+  width: 36px;
+}
+
+.movie-info-rating-source {
+  line-height: 1.3;
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+.movie-info-rating-value {
+  align-items: baseline;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35em;
+}
+
+.movie-info-rating-score {
+  color: #3c3b3b;
+  font-size: 1.05em;
+  font-weight: 700;
+}
+
+.movie-info-rating-votes {
+  color: #888888;
+  font-size: 0.85em;
+}
+
+.movie-info-description {
+  margin-bottom: 0;
+}
+
+.movie-info-crew-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.45em 1.25em;
+}
+
+.movie-info-crew-item {
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+.movie-info-crew-role {
+  color: #888888;
+}
+
+@media screen and (max-width: 980px) {
+  .movie-info-details-grid,
+  .movie-info-ratings-grid,
+  .movie-info-crew-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media screen and (max-width: 736px) {
+  .movie-info {
+    clear: both;
+  }
+
+  .movie-info-ratings-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media screen and (max-width: 480px) {
+  .movie-info-details-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75em 1em;
+  }
+
+  .movie-info-detail--wide {
+    grid-column: 1 / -1;
+  }
+
+  .movie-info-crew-grid {
+    grid-template-columns: 1fr;
+  }
+}
