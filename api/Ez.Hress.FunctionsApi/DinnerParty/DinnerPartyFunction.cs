@@ -16,13 +16,13 @@ namespace Ez.Hress.FunctionsApi.DinnerParty;
 
 public class DinnerPartyFunction
 {
-    private readonly AuthenticationInteractor _authenticationInteractor;
+    private readonly TokenValidator _tokenValidator;
     private readonly DinnerPartyInteractor _dinnerPartyInteractor;
     private readonly ILogger<DinnerPartyFunction> _log;
 
-    public DinnerPartyFunction(AuthenticationInteractor authenticationInteractor, DinnerPartyInteractor dinnerPartyInteractor, ILogger<DinnerPartyFunction> log)
+    public DinnerPartyFunction(TokenValidator tokenValidator, DinnerPartyInteractor dinnerPartyInteractor, ILogger<DinnerPartyFunction> log)
     {
-        _authenticationInteractor = authenticationInteractor;
+        _tokenValidator = tokenValidator;
         _dinnerPartyInteractor = dinnerPartyInteractor;
         _log = log;
     }
@@ -121,7 +121,7 @@ public class DinnerPartyFunction
                 return new OkObjectResult(courses);
             }
 
-            var isJWTValid = AuthenticationUtil.GetAuthenticatedUserID(_authenticationInteractor, req.Headers, _log, out int userID);
+            var isJWTValid = AuthenticationUtil.GetAuthenticatedUserID(_tokenValidator, req.Headers, _log, out int userID);
             if (!isJWTValid)
             {
                 _log.LogInformation("[{Function}]  JWT is not valid!", nameof(RunCoursesByType));

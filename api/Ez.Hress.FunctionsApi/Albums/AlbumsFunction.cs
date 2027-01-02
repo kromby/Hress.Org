@@ -27,12 +27,12 @@ public class AddImageToAlbumRequest
 public class AlbumsFunction
 {
     private readonly AlbumInteractor _albumInteractor;
-    private readonly AuthenticationInteractor _authenticationInteractor;
+    private readonly TokenValidator _tokenValidator;
     private readonly ILogger<AlbumsFunction> _log;
 
-    public AlbumsFunction(AuthenticationInteractor authenticationInteractor, AlbumInteractor albumInteractor, ILogger<AlbumsFunction> log)
+    public AlbumsFunction(TokenValidator tokenValidator, AlbumInteractor albumInteractor, ILogger<AlbumsFunction> log)
     {
-        _authenticationInteractor = authenticationInteractor;
+        _tokenValidator = tokenValidator;
         _albumInteractor = albumInteractor;
         _log = log;
     }
@@ -44,7 +44,7 @@ public class AlbumsFunction
     {
         _log.LogInformation("[{Function}] C# HTTP trigger function processed a request.", nameof(RunAlbums));
 
-        var isJWTValid = AuthenticationUtil.GetAuthenticatedUserID(_authenticationInteractor, req.Headers, _log, out int userID);
+        var isJWTValid = AuthenticationUtil.GetAuthenticatedUserID(_tokenValidator, req.Headers, _log, out int userID);
         if (!isJWTValid)
         {
             _log.LogInformation("[{Function}] JWT is not valid!", nameof(RunAlbums));
@@ -73,7 +73,7 @@ public class AlbumsFunction
     {
         _log.LogInformation("[{Function}] C# HTTP trigger function processed a request.", nameof(RunAlbumImages));
 
-        var isJWTValid = AuthenticationUtil.GetAuthenticatedUserID(_authenticationInteractor, req.Headers, _log, out int userID);
+        var isJWTValid = AuthenticationUtil.GetAuthenticatedUserID(_tokenValidator, req.Headers, _log, out int userID);
         if (!isJWTValid)
         {
             _log.LogInformation("[{Function}] JWT is not valid!", nameof(RunAlbumImages));
@@ -90,7 +90,7 @@ public class AlbumsFunction
     {
         _log.LogInformation("[{Function}] C# HTTP trigger function processed a request.", nameof(RunAlbumCreate));
 
-        var isJWTValid = AuthenticationUtil.GetAuthenticatedUserID(_authenticationInteractor, req.Headers, _log, out int userID);
+        var isJWTValid = AuthenticationUtil.GetAuthenticatedUserID(_tokenValidator, req.Headers, _log, out int userID);
         if (!isJWTValid)
         {
             _log.LogInformation("[{Function}] JWT is not valid!", nameof(RunAlbumCreate));
@@ -130,7 +130,7 @@ public class AlbumsFunction
     {
         _log.LogInformation("[{Function}] C# HTTP trigger function processed a request.", nameof(RunAlbumImagePost));
 
-        var isJWTValid = AuthenticationUtil.GetAuthenticatedUserID(_authenticationInteractor, req.Headers, _log, out int userID);
+        var isJWTValid = AuthenticationUtil.GetAuthenticatedUserID(_tokenValidator, req.Headers, _log, out int userID);
         if (!isJWTValid)
         {
             _log.LogInformation("[{Function}] JWT is not valid!", nameof(RunAlbumImagePost));

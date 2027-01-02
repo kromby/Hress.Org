@@ -44,15 +44,15 @@ public class NewsImageRequest
 
 public class NewsFunctions
 {
-    private readonly AuthenticationInteractor _authenticationInteractor;
+    private readonly TokenValidator _tokenValidator;
     private readonly NewsInteractor _newsInteractor;
     private readonly ILogger<NewsFunctions> _log;
 
     private static readonly JsonSerializerOptions RequestJsonOptions = new() { PropertyNameCaseInsensitive = true };
 
-    public NewsFunctions(AuthenticationInteractor authenticationInteractor, NewsInteractor newsInteractor, ILogger<NewsFunctions> log)
+    public NewsFunctions(TokenValidator tokenValidator, NewsInteractor newsInteractor, ILogger<NewsFunctions> log)
     {
-        _authenticationInteractor = authenticationInteractor;
+        _tokenValidator = tokenValidator;
         _newsInteractor = newsInteractor;
         _log = log;
     }
@@ -142,7 +142,7 @@ public class NewsFunctions
 
         try
         {
-            var isJWTValid = AuthenticationUtil.GetAuthenticatedUserID(_authenticationInteractor, req.Headers, _log, out int userID);
+            var isJWTValid = AuthenticationUtil.GetAuthenticatedUserID(_tokenValidator, req.Headers, _log, out int userID);
             if (!isJWTValid)
             {
                 _log.LogInformation("[{Class}.{Method}] JWT is not valid!", nameof(NewsFunctions), methodName);
@@ -177,7 +177,7 @@ public class NewsFunctions
         var methodName = nameof(RunNewsCreateAsync);
         _log.LogInformation("[{Class}.{Method}] C# HTTP trigger function processed a request.", nameof(NewsFunctions), methodName);
 
-        var isJWTValid = AuthenticationUtil.GetAuthenticatedUserID(_authenticationInteractor, req.Headers, _log, out int userID);
+        var isJWTValid = AuthenticationUtil.GetAuthenticatedUserID(_tokenValidator, req.Headers, _log, out int userID);
         if (!isJWTValid)
         {
             _log.LogInformation("[{Class}.{Method}] JWT is not valid!", nameof(NewsFunctions), methodName);
@@ -217,7 +217,7 @@ public class NewsFunctions
         var methodName = nameof(RunNewsUpdateAsync);
         _log.LogInformation("[{Class}.{Method}] C# HTTP trigger function processed a request.", nameof(NewsFunctions), methodName);
 
-        var isJWTValid = AuthenticationUtil.GetAuthenticatedUserID(_authenticationInteractor, req.Headers, _log, out int userID);
+        var isJWTValid = AuthenticationUtil.GetAuthenticatedUserID(_tokenValidator, req.Headers, _log, out int userID);
         if (!isJWTValid)
         {
             _log.LogInformation("[{Class}.{Method}] JWT is not valid!", nameof(NewsFunctions), methodName);

@@ -12,12 +12,12 @@ namespace Ez.Hress.FunctionsApi.Administration;
 public class MenusFunctions
 {
     private readonly MenuInteractor _menuInteractor;
-    private readonly AuthenticationInteractor _authenticationInteractor;
+    private readonly TokenValidator _tokenValidator;
     private readonly ILogger<MenusFunctions> _log;
 
-    public MenusFunctions(AuthenticationInteractor authenticationInteractor, MenuInteractor menuInteractor, ILogger<MenusFunctions> log)
+    public MenusFunctions(TokenValidator tokenValidator, MenuInteractor menuInteractor, ILogger<MenusFunctions> log)
     {
-        _authenticationInteractor = authenticationInteractor;
+        _tokenValidator = tokenValidator;
         _menuInteractor = menuInteractor;
         _log = log;
     }
@@ -28,7 +28,7 @@ public class MenusFunctions
     {
         _log.LogInformation("[RunMenus] C# HTTP trigger function processed a request.");
 
-        _ = AuthenticationUtil.GetAuthenticatedUserID(_authenticationInteractor, req.Headers, _log, out int userID);
+        _ = AuthenticationUtil.GetAuthenticatedUserID(_tokenValidator, req.Headers, _log, out int userID);
 
         if (req.Query.TryGetValue("navigateUrl", out var navigateUrl))
         {

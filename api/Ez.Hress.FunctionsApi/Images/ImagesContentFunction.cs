@@ -14,13 +14,13 @@ namespace Ez.Hress.FunctionsApi.Images;
 
 public class ImagesContentFunction
 {
-    private readonly AuthenticationInteractor _authenticationInteractor;
+    private readonly TokenValidator _tokenValidator;
     private readonly ImageInteractor _imageInteractor;
     private readonly ILogger<ImagesContentFunction> _log;
 
-    public ImagesContentFunction(AuthenticationInteractor authenticationInteractor, ImageInteractor imageInteractor, ILogger<ImagesContentFunction> log)
+    public ImagesContentFunction(TokenValidator tokenValidator, ImageInteractor imageInteractor, ILogger<ImagesContentFunction> log)
     {
-        _authenticationInteractor = authenticationInteractor;
+        _tokenValidator = tokenValidator;
         _imageInteractor = imageInteractor;
         _log = log;
     }
@@ -32,7 +32,7 @@ public class ImagesContentFunction
         var methodName = nameof(RunImages);
         _log.LogInformation("[{Class}.{Method}] C# HTTP trigger function processed a request.", nameof(ImagesContentFunction), methodName);
 
-        var isJWTValid = AuthenticationUtil.GetAuthenticatedUserID(_authenticationInteractor, req.Headers, _log, out int userID);
+        var isJWTValid = AuthenticationUtil.GetAuthenticatedUserID(_tokenValidator, req.Headers, _log, out int userID);
         if (!isJWTValid)
         {
             _log.LogInformation("[{Function}]  JWT is not valid!", nameof(RunImages));

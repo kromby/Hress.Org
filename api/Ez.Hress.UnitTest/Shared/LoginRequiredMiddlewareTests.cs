@@ -77,9 +77,9 @@ public class LoginRequiredMiddlewareTests
         context.Response.Body = new MemoryStream();
         if (header != null)
             context.Request.Headers["X-Custom-Authorization"] = header;
-        var authentication = new AuthenticationInteractor(new AuthenticationInfo(Key, "issuer", "audience", "salt"), Mock.Of<ILogger<AuthenticationInteractor>>());
+        var tokenValidator = new TokenValidator(new AuthenticationInfo(Key, "issuer", "audience"), Mock.Of<ILogger<TokenValidator>>());
         var ran = false;
-        await new LoginRequiredMiddleware(authentication, Mock.Of<ILogger<LoginRequiredMiddleware>>())
+        await new LoginRequiredMiddleware(tokenValidator, Mock.Of<ILogger<LoginRequiredMiddleware>>())
             .InvokeAsync(context, function, () => { ran = true; return Task.CompletedTask; });
         return (context, ran);
     }

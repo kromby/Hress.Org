@@ -15,13 +15,13 @@ public class EventFunctions
 
     private static readonly JsonSerializerOptions RequestJsonOptions = new() { PropertyNameCaseInsensitive = true };
 
-    private readonly AuthenticationInteractor _authenticationInteractor;
+    private readonly TokenValidator _tokenValidator;
     private readonly EventInteractor _eventInteractor;
     private readonly ILogger<EventFunctions> _log;
 
-    public EventFunctions(AuthenticationInteractor authenticationInteractor, EventInteractor eventInteractor, ILogger<EventFunctions> log)
+    public EventFunctions(TokenValidator tokenValidator, EventInteractor eventInteractor, ILogger<EventFunctions> log)
     {
-        _authenticationInteractor = authenticationInteractor;
+        _tokenValidator = tokenValidator;
         _eventInteractor = eventInteractor;
         _log = log;
     }
@@ -32,7 +32,7 @@ public class EventFunctions
     {
         _log.LogInformation("[{Class}.{Method}] C# HTTP trigger function processed a request.", nameof(EventFunctions), nameof(RunEventsAsync));
 
-        if (!AuthenticationUtil.GetAuthenticatedUserID(_authenticationInteractor, req.Headers, _log, out _))
+        if (!AuthenticationUtil.GetAuthenticatedUserID(_tokenValidator, req.Headers, _log, out _))
             return new UnauthorizedResult();
 
         _ = bool.TryParse(req.Query["includeNotShown"], out var includeNotShown);
@@ -54,7 +54,7 @@ public class EventFunctions
     {
         _log.LogInformation("[{Class}.{Method}] C# HTTP trigger function processed a request.", nameof(EventFunctions), nameof(RunEventByIdAsync));
 
-        if (!AuthenticationUtil.GetAuthenticatedUserID(_authenticationInteractor, req.Headers, _log, out _))
+        if (!AuthenticationUtil.GetAuthenticatedUserID(_tokenValidator, req.Headers, _log, out _))
             return new UnauthorizedResult();
 
         try
@@ -75,7 +75,7 @@ public class EventFunctions
     {
         _log.LogInformation("[{Class}.{Method}] C# HTTP trigger function processed a request.", nameof(EventFunctions), nameof(RunEventCreateAsync));
 
-        if (!AuthenticationUtil.GetAuthenticatedUserID(_authenticationInteractor, req.Headers, _log, out var userId))
+        if (!AuthenticationUtil.GetAuthenticatedUserID(_tokenValidator, req.Headers, _log, out var userId))
             return new UnauthorizedResult();
 
         try
@@ -101,7 +101,7 @@ public class EventFunctions
     {
         _log.LogInformation("[{Class}.{Method}] C# HTTP trigger function processed a request.", nameof(EventFunctions), nameof(RunEventUpdateAsync));
 
-        if (!AuthenticationUtil.GetAuthenticatedUserID(_authenticationInteractor, req.Headers, _log, out var userId))
+        if (!AuthenticationUtil.GetAuthenticatedUserID(_tokenValidator, req.Headers, _log, out var userId))
             return new UnauthorizedResult();
 
         try

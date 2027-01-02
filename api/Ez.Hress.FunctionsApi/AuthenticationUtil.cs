@@ -15,7 +15,7 @@ internal class AuthenticationUtil
         return parts.Length < 2 || string.IsNullOrWhiteSpace(parts[1]) ? null : parts[1];
     }
 
-    public static bool GetAuthenticatedUserID(AuthenticationInteractor authenticationInteractor, IHeaderDictionary headers, ILogger log, out int userID)
+    public static bool GetAuthenticatedUserID(TokenValidator tokenValidator, IHeaderDictionary headers, ILogger log, out int userID)
     {
         log.LogInformation($"[GetAuthenticatedUserID] AUTHORIZATION_HEADER_NAME: '{AUTHORIZATION_HEADER_NAME}'");
         if (!headers.ContainsKey(AUTHORIZATION_HEADER_NAME))
@@ -37,7 +37,7 @@ internal class AuthenticationUtil
         // Logged after the check above: without a scheme, the first part would be the token itself.
         log.LogInformation($"[GetAuthenticatedUserID] authorizationHeader[0]: '{authorizationHeader[0]}'");
 
-        var authInfo = authenticationInteractor.GetUserIdFromToken(authorizationHeader[0], authorizationHeader[1]);
+        var authInfo = tokenValidator.GetUserIdFromToken(authorizationHeader[0], authorizationHeader[1]);
         userID = authInfo.Item2;
 
         return authInfo.Item1;

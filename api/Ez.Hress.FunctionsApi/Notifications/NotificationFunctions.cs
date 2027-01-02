@@ -38,7 +38,7 @@ public class UnsubscribeRequest
 }
 
 public class NotificationFunctions(
-    AuthenticationInteractor authenticationInteractor,
+    TokenValidator tokenValidator,
     NotificationInteractor notificationInteractor,
     VapidPublicKey vapidPublicKey,
     ILogger<NotificationFunctions> log)
@@ -146,7 +146,7 @@ public class NotificationFunctions(
     {
         log.LogInformation("[{Class}.{Method}] C# HTTP trigger function processed a request.", nameof(NotificationFunctions), methodName);
 
-        if (!AuthenticationUtil.GetAuthenticatedUserID(authenticationInteractor, req.Headers, log, out int userID))
+        if (!AuthenticationUtil.GetAuthenticatedUserID(tokenValidator, req.Headers, log, out int userID))
         {
             log.LogInformation("[{Class}.{Method}] JWT is not valid!", nameof(NotificationFunctions), methodName);
             return new UnauthorizedResult();

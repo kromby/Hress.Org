@@ -11,13 +11,13 @@ public class BeerFunctions
 {
     private const string _class = nameof(BeerFunctions);
 
-    private readonly AuthenticationInteractor _authenticationInteractor;
+    private readonly TokenValidator _tokenValidator;
     private readonly SummaryInteractor _summaryInteractor;
     private readonly ILogger<BeerFunctions> _log;
 
-    public BeerFunctions(AuthenticationInteractor authenticationInteractor, SummaryInteractor summaryInteractor, ILogger<BeerFunctions> log)
+    public BeerFunctions(TokenValidator tokenValidator, SummaryInteractor summaryInteractor, ILogger<BeerFunctions> log)
     {
-        _authenticationInteractor = authenticationInteractor;
+        _tokenValidator = tokenValidator;
         _summaryInteractor = summaryInteractor;
         _log = log;
     }
@@ -29,7 +29,7 @@ public class BeerFunctions
 
         _log.LogInformation("[{Class}.{Method}] C# HTTP trigger function processed a request.", _class, method);
 
-        var isJWTValid = AuthenticationUtil.GetAuthenticatedUserID(_authenticationInteractor, req.Headers, _log, out int userID);
+        var isJWTValid = AuthenticationUtil.GetAuthenticatedUserID(_tokenValidator, req.Headers, _log, out int userID);
         if (!isJWTValid)
         {
             _log.LogInformation("[{Class}.{Method}] JWT is not valid!", _class, method);

@@ -9,13 +9,13 @@ namespace Ez.Hress.FunctionsApi.Events;
 
 public class EventConnectionFunctions
 {
-    private readonly AuthenticationInteractor _authenticationInteractor;
+    private readonly TokenValidator _tokenValidator;
     private readonly EventConnectionInteractor _connectionInteractor;
     private readonly ILogger<EventConnectionFunctions> _log;
 
-    public EventConnectionFunctions(AuthenticationInteractor authenticationInteractor, EventConnectionInteractor connectionInteractor, ILogger<EventConnectionFunctions> log)
+    public EventConnectionFunctions(TokenValidator tokenValidator, EventConnectionInteractor connectionInteractor, ILogger<EventConnectionFunctions> log)
     {
-        _authenticationInteractor = authenticationInteractor;
+        _tokenValidator = tokenValidator;
         _connectionInteractor = connectionInteractor;
         _log = log;
     }
@@ -45,7 +45,7 @@ public class EventConnectionFunctions
     {
         _log.LogInformation("[{Class}.{Method}] C# HTTP trigger function processed a request.", nameof(EventConnectionFunctions), method);
 
-        if (!AuthenticationUtil.GetAuthenticatedUserID(_authenticationInteractor, req.Headers, _log, out _))
+        if (!AuthenticationUtil.GetAuthenticatedUserID(_tokenValidator, req.Headers, _log, out _))
             return new UnauthorizedResult();
 
         try

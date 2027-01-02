@@ -15,13 +15,13 @@ namespace Ez.Hress.FunctionsApi.Hardhead;
 public class HardheadGuestFunctions
 {
     private readonly HardheadInteractor _hardheadInteractor;
-    private readonly AuthenticationInteractor _authenticationInteractor;
+    private readonly TokenValidator _tokenValidator;
     private readonly ILogger<HardheadGuestFunctions> _log;
     private readonly string _class = nameof(HardheadGuestFunctions);
 
-    public HardheadGuestFunctions(AuthenticationInteractor authenticationInteractor, HardheadInteractor hardheadInteractor, ILogger<HardheadGuestFunctions> log)
+    public HardheadGuestFunctions(TokenValidator tokenValidator, HardheadInteractor hardheadInteractor, ILogger<HardheadGuestFunctions> log)
     {
-        _authenticationInteractor  = authenticationInteractor;
+        _tokenValidator  = tokenValidator;
         _hardheadInteractor = hardheadInteractor;
         _log = log;
     }
@@ -64,7 +64,7 @@ public class HardheadGuestFunctions
         stopwatch.Start();
         _log.LogInformation("[{Class}.{Method}] C# HTTP trigger function processed a request.", _class, nameof(RunPostDel), _class, nameof(RunPostDel));
 
-        var isJWTValid = AuthenticationUtil.GetAuthenticatedUserID(_authenticationInteractor, req.Headers, _log, out int userId);
+        var isJWTValid = AuthenticationUtil.GetAuthenticatedUserID(_tokenValidator, req.Headers, _log, out int userId);
         if (!isJWTValid)
         {
             _log.LogInformation("[{Class}.{Method}] JWT is not valid!", _class, nameof(RunPostDel));

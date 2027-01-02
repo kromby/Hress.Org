@@ -20,15 +20,15 @@ public class LoginStatusInteractor
     private static readonly TimeSpan EndedCacheTime = TimeSpan.FromDays(7);
 
     private const string _class = nameof(LoginStatusInteractor);
-    private readonly AuthenticationInteractor _authenticationInteractor;
+    private readonly TokenValidator _tokenValidator;
     private readonly ILoginStatusDataAccess? _dataAccess;
     private readonly IMemoryCache _cache;
     private readonly ILogger<LoginStatusInteractor> _log;
 
     /// <param name="dataAccess">Null when the address of the auth service isn't set. No login is then seen as ended.</param>
-    public LoginStatusInteractor(AuthenticationInteractor authenticationInteractor, IMemoryCache cache, ILogger<LoginStatusInteractor> log, ILoginStatusDataAccess? dataAccess = null)
+    public LoginStatusInteractor(TokenValidator tokenValidator, IMemoryCache cache, ILogger<LoginStatusInteractor> log, ILoginStatusDataAccess? dataAccess = null)
     {
-        _authenticationInteractor = authenticationInteractor;
+        _tokenValidator = tokenValidator;
         _dataAccess = dataAccess;
         _cache = cache;
         _log = log;
@@ -40,8 +40,8 @@ public class LoginStatusInteractor
     /// </summary>
     public async Task<bool> HasEndedAsync(string token)
     {
-        // The auth service doesn't know other tokens, and must not be bothered with made-up ones.
-        if (_dataAccess == null || !_authenticationInteractor.IsFromAuthService(token))
+        // Only ask the auth service about valid tokens it signed; ignore made-up or expired ones.
+        if (_dataAccess == null || !_tokenValidator.IsValidToken(token))
             return false;
 
         var key = $"{_class}:{Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token)))}";

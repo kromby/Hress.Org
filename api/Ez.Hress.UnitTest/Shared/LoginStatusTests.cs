@@ -96,7 +96,7 @@ public class LoginStatusTests
     [Fact]
     public async Task HasEnded_OtherTokens_AreNotSentToTheAuthService()
     {
-        // The auth service would call tokens from our own old login "not active", and log those users out.
+        // Tokens signed with an old/unknown key, expired tokens, or garbage must never be sent to the auth service.
         foreach (var token in new[] { Token(OwnKey), Token(RandomNumberGenerator.GetHexString(64)), Token(AuthServiceKey, DateTime.UtcNow.AddHours(-1)), "garbage", "a.b.c" })
             Assert.False(await _interactor.HasEndedAsync(token));
         _dataAccess.VerifyNoOtherCalls();
@@ -174,8 +174,8 @@ public class LoginStatusTests
         return (context, ran);
     }
 
-    private static AuthenticationInteractor Authentication() =>
-        new(new AuthenticationInfo(OwnKey, "issuer", "audience", "salt", AuthServiceKey), Mock.Of<ILogger<AuthenticationInteractor>>());
+    private static TokenValidator Authentication() =>
+        new(new AuthenticationInfo(AuthServiceKey, "issuer", "audience"), Mock.Of<ILogger<TokenValidator>>());
 
     private LoginStatusInteractor Create(ILoginStatusDataAccess? dataAccess) =>
         new(Authentication(), new MemoryCache(new MemoryCacheOptions { Clock = _clock }), Mock.Of<ILogger<LoginStatusInteractor>>(), dataAccess);
