@@ -1,29 +1,34 @@
-import { useState, useEffect } from "react";
 import config from "react-global-configuration";
 import axios from "axios";
+import { useQueryClient } from "@tanstack/react-query";
 import Post from "../../../../components/post";
 import { useAuth } from "../../../../context/auth";
 import HardheadRating from "../../components/rating";
 import HardheadBody from "../../components/hardheadbody";
 import { useNavigate, useLocation } from "react-router-dom";
-import { useHardhead } from "../../../../hooks/hardhead/useHardhead";
+import { useHardheadNightsByHref } from "../../../../hooks/hardhead/useHardhead";
 import { ElectionModuleProps } from ".";
 import { HardheadNight } from "../../../../types/hardheadNight";
+import { RatingsResponse } from "../../../../types/ratings";
 
 const NightOfTheYear = ({ ID, Name, Href, onSubmit }: ElectionModuleProps) => {
   const { authTokens } = useAuth();
-  const { fetchByHref } = useHardhead();
-  const [nights, setNights] = useState<HardheadNight[]>([]);
+  const queryClient = useQueryClient();
+  const { nights, hasData, isLoading, isError, refetch } =
+    useHardheadNightsByHref(Href);
+  const showLoadError = isError && !hasData;
   const navigate = useNavigate();
   const location = useLocation();
 
-  useEffect(() => {
-    const loadNights = async () => {
-      const result = await fetchByHref(Href || "");
-      setNights(result);
-    };
-    loadNights();
-  }, [Href]);
+  const handleRatingSaved = (nightId: number, updated: RatingsResponse) => {
+    queryClient.setQueryData<HardheadNight[]>(
+      ["hardhead", "nights", Href],
+      (existing) =>
+        existing?.map((night) =>
+          night.id === nightId ? { ...night, ratings: updated } : night
+        )
+    );
+  };
 
   const handleSubmit = async () => {
     if (authTokens === undefined) {
@@ -60,44 +65,72 @@ const NightOfTheYear = ({ ID, Name, Href, onSubmit }: ElectionModuleProps) => {
         }
       />
 
-      {nights
-        ? nights.map((hardhead) => (
-            <Post
-              key={hardhead.id}
-              id={hardhead.id}
-              title={hardhead.name}
-              description={`${hardhead.guestCount} gestir`}
-              date={hardhead.date}
-              dateFormatted={hardhead.dateString}
-              author={hardhead.host}
-              body={
-                <HardheadBody
-                  id={hardhead.id}
-                  name={hardhead.name}
-                  description={hardhead.description}
-                  viewMovie={false}
-                  viewNight
-                  viewGuests
-                  movie={hardhead.movie}
-                  imageHeight={"270px"}
-                  dateShown={hardhead.date}
-                />
-              }
-              actions={<ul className="actions" />}
-              stats={
-                <HardheadRating
-                  id={hardhead.id}
-                  nightRatingVisible
-                  movieRatingVisible={false}
-                />
-              }
-            />
-          ))
-        : null}
+      {isLoading ? (
+        <Post id="loading" title="Sæki kvöld..." />
+      ) : showLoadError ? (
+        <Post
+          id="error"
+          title="Ekki tókst að sækja kvöld"
+          body={
+            <section>
+              <p>Villa kom upp við að sækja kvöld ársins. Reyndu aftur.</p>
+              <button
+                type="button"
+                className="button"
+                onClick={() => refetch()}
+              >
+                Reyna aftur
+              </button>
+            </section>
+          }
+        />
+      ) : (
+        nights.map((hardhead) => (
+          <Post
+            key={hardhead.id}
+            id={hardhead.id}
+            title={hardhead.name}
+            description={`${hardhead.guestCount} gestir`}
+            date={hardhead.date}
+            dateFormatted={hardhead.dateString}
+            author={hardhead.host}
+            body={
+              <HardheadBody
+                id={hardhead.id}
+                name={hardhead.name}
+                description={hardhead.description}
+                viewMovie={false}
+                viewNight
+                viewGuests
+                movie={hardhead.movie}
+                imageHeight={"270px"}
+                dateShown={hardhead.date}
+                guests={hardhead.guests}
+              />
+            }
+            actions={<ul className="actions" />}
+            stats={
+              <HardheadRating
+                id={hardhead.id}
+                nightRatingVisible
+                movieRatingVisible={false}
+                initialRatings={hardhead.ratings}
+                onRatingSaved={(updated) =>
+                  handleRatingSaved(hardhead.id, updated)
+                }
+              />
+            }
+          />
+        ))
+      )}
 
       <ul className="actions pagination">
         <li>
-          <button onClick={handleSubmit} className="button large next">
+          <button
+            onClick={handleSubmit}
+            disabled={isLoading || showLoadError}
+            className="button large next"
+          >
             {`Ljúka (${Name})`}
           </button>
         </li>

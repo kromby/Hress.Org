@@ -2,14 +2,24 @@ import { useState, useEffect } from "react";
 import config from "react-global-configuration";
 import axios from "axios";
 
-const RulesSections = ({ id }) => {
+/**
+ * Pass `initialRules` when the parent already loaded them from `/api/hardhead/rules`
+ * to avoid one sub-rules request per chapter.
+ * @param {{ id: number, initialRules?: any[] }} props
+ */
+const RulesSections = ({ id, initialRules }) => {
   const [data, setData] = useState({
-    rules: null,
+    rules: initialRules ?? null,
     isLoading: false,
-    visible: false,
+    visible: initialRules !== undefined,
   });
 
   useEffect(() => {
+    if (initialRules !== undefined) {
+      setData({ rules: initialRules, isLoading: false, visible: true });
+      return;
+    }
+
     const getAwards = async () => {
       const url = `${config.get("apiPath")}/api/hardhead/rules/${id}`;
 
@@ -26,7 +36,7 @@ const RulesSections = ({ id }) => {
     if (!data.rules) {
       getAwards();
     }
-  }, [id]);
+  }, [id, initialRules]);
 
   return (
     <ol>

@@ -46,7 +46,12 @@ const NextHardhead = ({ allowEdit }: { allowEdit: boolean }) => {
               ) : null}
               <br />
               <br />
-              {editEnabled ? <HardheadActions id={hardhead.id} /> : null}
+              {editEnabled ? (
+                <HardheadActions
+                  id={hardhead.id}
+                  initialActions={hardhead.actions}
+                />
+              ) : null}
             </span>
           }
           dateString={hardhead.dateString}

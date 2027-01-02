@@ -64,7 +64,7 @@ public class HardheadSqlAccess : IHardheadDataAccess
         IList<HardheadNight> list = new List<HardheadNight>();
         using (var connection = new SqlConnection(_connectionString))
         {
-            connection.Open();
+            await connection.OpenAsync();
 
             using var command = new SqlCommand(sql, connection);
             command.Parameters.Add(new SqlParameter("typeId", 49));
@@ -431,6 +431,8 @@ public class HardheadSqlAccess : IHardheadDataAccess
         return list;
     }
 
+    private const int SqlInBatchSize = 500;
+
     public async Task<IDictionary<int, IList<UserBasicEntity>>> GetGuestsForHardheads(IList<int> hardheadIDs)
     {
         var result = new Dictionary<int, IList<UserBasicEntity>>();
@@ -440,16 +442,18 @@ public class HardheadSqlAccess : IHardheadDataAccess
         using var connection = new SqlConnection(_connectionString);
         await connection.OpenAsync();
 
-        using var command = new SqlCommand { Connection = connection };
-        var paramNames = new List<string>();
-        for (int i = 0; i < hardheadIDs.Count; i++)
+        foreach (var batch in hardheadIDs.Distinct().Chunk(SqlInBatchSize))
         {
-            var param = $"@id{i}";
-            paramNames.Add(param);
-            command.Parameters.AddWithValue(param, hardheadIDs[i]);
-        }
+            using var command = new SqlCommand { Connection = connection };
+            var paramNames = new List<string>(batch.Length);
+            for (int i = 0; i < batch.Length; i++)
+            {
+                var param = $"@id{i}";
+                paramNames.Add(param);
+                command.Parameters.AddWithValue(param, batch[i]);
+            }
 
-        command.CommandText = $@"SELECT	guest.EventId, guest.UserId, hressUser.Username, userPhoto.ImageId
+            command.CommandText = $@"SELECT	guest.EventId, guest.UserId, hressUser.Username, userPhoto.ImageId
                         FROM	rep_User guest
                         JOIN	adm_User hressUser ON guest.UserId = hressUser.Id
                         LEFT OUTER JOIN	upf_Image userPhoto ON hressUser.Id = userPhoto.UserId AND userPhoto.TypeId = 14
@@ -457,25 +461,26 @@ public class HardheadSqlAccess : IHardheadDataAccess
                             AND guest.TypeId = 52
                         ORDER BY hressUser.Username";
 
-        using var reader = await command.ExecuteReaderAsync();
-        while (await reader.ReadAsync())
-        {
-            var eventId = SqlHelper.GetInt(reader, "EventId");
-            var guest = new UserBasicEntity()
+            using var reader = await command.ExecuteReaderAsync();
+            while (await reader.ReadAsync())
             {
-                ID = SqlHelper.GetInt(reader, "UserId"),
-                Username = reader.GetString(reader.GetOrdinal("Username")),
-            };
+                var eventId = SqlHelper.GetInt(reader, "EventId");
+                var guest = new UserBasicEntity()
+                {
+                    ID = SqlHelper.GetInt(reader, "UserId"),
+                    Username = reader.GetString(reader.GetOrdinal("Username")),
+                };
 
-            if (!reader.IsDBNull(reader.GetOrdinal("ImageId")))
-                guest.ProfilePhotoId = SqlHelper.GetInt(reader, "ImageId");
+                if (!reader.IsDBNull(reader.GetOrdinal("ImageId")))
+                    guest.ProfilePhotoId = SqlHelper.GetInt(reader, "ImageId");
 
-            if (!result.TryGetValue(eventId, out var guests))
-            {
-                guests = new List<UserBasicEntity>();
-                result[eventId] = guests;
+                if (!result.TryGetValue(eventId, out var guests))
+                {
+                    guests = new List<UserBasicEntity>();
+                    result[eventId] = guests;
+                }
+                guests.Add(guest);
             }
-            guests.Add(guest);
         }
 
         return result;
@@ -663,6 +668,52 @@ public class HardheadSqlAccess : IHardheadDataAccess
         return list;
     }
 
+    public async Task<IDictionary<int, IDictionary<string, int>>> GetMyRatingsForHardheadsAsync(IList<int> hardheadIDs, int userId)
+    {
+        var result = new Dictionary<int, IDictionary<string, int>>();
+        if (hardheadIDs == null || hardheadIDs.Count == 0)
+            return result;
+
+        using var connection = new SqlConnection(_connectionString);
+        await connection.OpenAsync();
+
+        foreach (var batch in hardheadIDs.Distinct().Chunk(SqlInBatchSize))
+        {
+            using var command = new SqlCommand { Connection = connection };
+            var paramNames = new List<string>(batch.Length);
+            for (int i = 0; i < batch.Length; i++)
+            {
+                var param = $"@id{i}";
+                paramNames.Add(param);
+                command.Parameters.AddWithValue(param, batch[i]);
+            }
+            command.Parameters.Add(new SqlParameter("userId", userId));
+
+            command.CommandText = $@"SELECT	rating.EventId, t.Shortcode, rating.Count
+                        FROM	rep_Count rating
+                        JOIN	gen_Type t ON rating.TypeId = t.Id
+                        WHERE	rating.EventId IN ({string.Join(", ", paramNames)})
+                            AND rating.InsertedBy = @userId";
+
+            using var reader = await command.ExecuteReaderAsync();
+            while (await reader.ReadAsync())
+            {
+                var eventId = SqlHelper.GetInt(reader, "EventId");
+                var code = reader.GetString(reader.GetOrdinal("Shortcode"));
+                var myRating = Convert.ToInt32(reader.GetDecimal(reader.GetOrdinal("Count")));
+
+                if (!result.TryGetValue(eventId, out var ratings))
+                {
+                    ratings = new Dictionary<string, int>();
+                    result[eventId] = ratings;
+                }
+                ratings[code] = myRating;
+            }
+        }
+
+        return result;
+    }
+
     public async Task<IDictionary<string, RatingInfo>> GetAverageRatingAsync(int Id)
     {
         var sql = @"SELECT	rating.TypeId, t.Shortcode, t.Name, rating.AvgRating, rating.NrOfRatings
@@ -698,6 +749,61 @@ public class HardheadSqlAccess : IHardheadDataAccess
         }
 
         return list;
+    }
+
+    public async Task<IDictionary<int, IDictionary<string, RatingInfo>>> GetAverageRatingsForHardheadsAsync(IList<int> hardheadIDs)
+    {
+        var result = new Dictionary<int, IDictionary<string, RatingInfo>>();
+        if (hardheadIDs == null || hardheadIDs.Count == 0)
+            return result;
+
+        using var connection = new SqlConnection(_connectionString);
+        await connection.OpenAsync();
+
+        foreach (var batch in hardheadIDs.Distinct().Chunk(SqlInBatchSize))
+        {
+            using var command = new SqlCommand { Connection = connection };
+            var paramNames = new List<string>(batch.Length);
+            for (int i = 0; i < batch.Length; i++)
+            {
+                var param = $"@id{i}";
+                paramNames.Add(param);
+                command.Parameters.AddWithValue(param, batch[i]);
+            }
+
+            command.CommandText = $@"SELECT	rating.EventId, rating.TypeId, t.Shortcode, t.Name, rating.AvgRating, rating.NrOfRatings
+                        FROM
+                        (
+                            SELECT	night.EventId, AVG(night.Count) 'AvgRating', COUNT(night.ID) 'NrOfRatings', night.TypeId 'TypeId'
+                            FROM	rep_Count night
+                            WHERE	night.EventId IN ({string.Join(", ", paramNames)})
+                            GROUP BY night.EventId, night.TypeId
+                        ) rating
+                        JOIN	gen_Type t ON rating.TypeId = t.Id";
+
+            using var reader = await command.ExecuteReaderAsync();
+            while (await reader.ReadAsync())
+            {
+                var eventId = SqlHelper.GetInt(reader, "EventId");
+                var name = reader.GetString(reader.GetOrdinal("Name"));
+                var code = reader.GetString(reader.GetOrdinal("Shortcode"));
+
+                var entity = new RatingInfo(name, code)
+                {
+                    AverageRating = reader.GetDecimal(reader.GetOrdinal("AvgRating")),
+                    NumberOfRatings = reader.GetInt32(reader.GetOrdinal("NrOfRatings"))
+                };
+
+                if (!result.TryGetValue(eventId, out var ratings))
+                {
+                    ratings = new Dictionary<string, RatingInfo>();
+                    result[eventId] = ratings;
+                }
+                ratings[code] = entity;
+            }
+        }
+
+        return result;
     }
 
     public async Task<int> InsertRatingAsync(int eventId, int userId, string typeCode, int rating)

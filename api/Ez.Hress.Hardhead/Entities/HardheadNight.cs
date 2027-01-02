@@ -48,6 +48,10 @@ public class HardheadNight : EntityBase<int>
 
     public IList<UserBasicEntity>? Guests { get; set; }
 
+    public RatingEntity? Ratings { get; set; }
+
+    public IList<ComponentEntity>? Actions { get; set; }
+
     public UserBasicEntity Host
     {
         get; set;

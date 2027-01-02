@@ -19,16 +19,23 @@ const RulesSide = () => {
                 let max = response.data.length - 1;
                 const random = Math.round(min + Math.random() * (max - min));
 
-                setData({ rule: response.data[random], isLoading: false, visible: true });
-                id = response.data[random].id;
+                const selectedRule = response.data[random];
+                setData({ rule: selectedRule, isLoading: false, visible: true });
 
-                const childUrl = `${config.get('apiPath')}/api/hardhead/rules/${id}`;
-                const childResponse = await axios.get(childUrl);
+                let children = selectedRule.children;
+                if (!children) {
+                    id = selectedRule.id;
+                    const childUrl = `${config.get('apiPath')}/api/hardhead/rules/${id}`;
+                    const childResponse = await axios.get(childUrl);
+                    children = childResponse.data;
+                }
 
-                min = 0;
-                max = childResponse.data.length - 1;
-                const childRandom = Math.round(min + Math.random() * (max - min));
-                setData({ rule: response.data[random], child: childResponse.data[childRandom], isLoading: false, visible: true });
+                if (children && children.length > 0) {
+                    min = 0;
+                    max = children.length - 1;
+                    const childRandom = Math.round(min + Math.random() * (max - min));
+                    setData({ rule: selectedRule, child: children[childRandom], isLoading: false, visible: true });
+                }
             } catch (e) {
                 console.error(e);
                 setData({ isLoading: false, visible: false });

@@ -60,36 +60,39 @@ public class HardheadFunctions
         }
         else // GET
         {
+            var isJWTValid = AuthenticationUtil.GetAuthenticatedUserID(_tokenValidator, req.Headers, _log, out int authenticatedUserId);
+            int? currentUserId = isJWTValid ? authenticatedUserId : null;
+
             if (id.HasValue)
             {
-                var entity = await _hardheadInteractor.GetHardheadAsync(id.Value);
+                var entity = await _hardheadInteractor.GetHardheadAsync(id.Value, currentUserId, includeDetails: true);
                 return new OkObjectResult(entity);
             }
 
             IList<HardheadNight> list = new List<HardheadNight>();
             if (!req.QueryString.HasValue)
             {
-                list = await _hardheadInteractor.GetNextHardheadAsync();
+                list = await _hardheadInteractor.GetNextHardheadAsync(currentUserId);
             }
 
             if (req.Query.ContainsKey("dateFrom") && DateTime.TryParse(req.Query["dateFrom"], out DateTime dateFrom))
             {
-                list = await _hardheadInteractor.GetHardheadsAsync(dateFrom);
+                list = await _hardheadInteractor.GetHardheadsAsync(dateFrom, currentUserId);
             }
 
             if (req.Query.ContainsKey("parentID") && int.TryParse(req.Query["parentID"], out int parentID))
             {
-                list = await _hardheadInteractor.GetHardheadsAsync(parentID);
+                list = await _hardheadInteractor.GetHardheadsAsync(parentID, currentUserId);
             }
 
             if (req.Query.ContainsKey("userID") && int.TryParse(req.Query["userID"], out int userID))
             {
-                list = await _hardheadInteractor.GetHardheadsAsync(userID, UserType.host);
+                list = await _hardheadInteractor.GetHardheadsAsync(userID, UserType.host, currentUserId);
             }
 
             if (req.Query.ContainsKey("filter") && req.Query.TryGetValue("filter", out var value))
             {
-                list = await _hardheadInteractor.GetHardheadsByMovieAsync(value);
+                list = await _hardheadInteractor.GetHardheadsByMovieAsync(value, currentUserId);
             }
 
             return new OkObjectResult(list);

@@ -1,21 +1,35 @@
+import { AxiosError } from "axios";
 import Author from "../../../components/author";
 import { useAwardWinnersByHref } from "../../../hooks/hardhead/useAwardWinners";
+import { WinnerEntity } from "../../../types/winnerEntity";
 
 const AwardsWinners = ({
   href,
   position,
   year,
+  initialWinners,
+  loading,
+  fetchError,
 }: {
   href: string;
   position?: number;
   year?: number;
+  initialWinners?: WinnerEntity[];
+  loading?: boolean;
+  fetchError?: AxiosError | null;
 }) => {
-  const { winners, error, isLoading } = useAwardWinnersByHref(
+  const hasPreloaded = initialWinners !== undefined;
+  const fetched = useAwardWinnersByHref(
     href,
     undefined,
     position,
-    year
+    year,
+    !hasPreloaded
   );
+
+  const winners = hasPreloaded ? initialWinners : fetched.winners;
+  const error = hasPreloaded ? fetchError ?? null : fetched.error;
+  const isLoading = hasPreloaded ? Boolean(loading) : fetched.isLoading;
 
   if (error) {
     return <div>Error: {error.message}</div>;

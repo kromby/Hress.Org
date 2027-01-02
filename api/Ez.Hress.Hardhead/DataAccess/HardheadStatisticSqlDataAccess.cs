@@ -116,4 +116,49 @@ public class HardheadStatisticSqlDataAccess : IHardheadStatisticsDataAccess
 
         return list;
     }
+
+    public async Task<IList<UserAttendanceRecord>> GetUserAttendanceRecordsAsync(int userId)
+    {
+        _log.LogInformation("[{Class}.{Method}] Getting attendance records for user: {userId}", _class, nameof(GetUserAttendanceRecordsAsync), userId);
+        const string sql = @"SELECT	guest.UserId, guest.TypeId, hardhead.Date, hUser.Username, userPhoto.ImageId
+                            FROM	rep_User guest
+                            JOIN	rep_Event hardhead ON guest.EventId = hardhead.Id AND hardhead.TypeId = 49
+                            JOIN	adm_User hUser ON guest.UserId = hUser.Id
+                            OUTER APPLY (
+                                SELECT TOP 1 ImageId
+                                FROM upf_Image
+                                WHERE UserId = hUser.Id AND TypeId = 14
+                            ) userPhoto
+                            WHERE	guest.UserId = @userId
+                                AND guest.UserId != 2646
+                                AND guest.TypeId IN (52, 53)";
+
+        var list = new List<UserAttendanceRecord>();
+
+        using (var connection = new SqlConnection(_connectionString))
+        {
+            await connection.OpenAsync();
+            using var command = new SqlCommand(sql, connection);
+            command.Parameters.Add(new SqlParameter("userId", userId));
+
+            using var reader = await command.ExecuteReaderAsync();
+            while (await reader.ReadAsync())
+            {
+                var record = new UserAttendanceRecord
+                {
+                    UserID = reader.GetInt32(reader.GetOrdinal("UserId")),
+                    AttendanceTypeId = reader.GetInt32(reader.GetOrdinal("TypeId")),
+                    Date = reader.GetDateTime(reader.GetOrdinal("Date")),
+                    Username = reader.GetString(reader.GetOrdinal("Username"))
+                };
+
+                if (!reader.IsDBNull(reader.GetOrdinal("ImageId")))
+                    record.ProfilePhotoId = reader.GetInt32(reader.GetOrdinal("ImageId"));
+
+                list.Add(record);
+            }
+        }
+
+        return list;
+    }
 }

@@ -7,7 +7,7 @@ import { isMobile } from "react-device-detect";
 import { ElectionModuleProps } from ".";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useHardheadUsersByHref } from "../../../../hooks/hardhead/useHardheadUsers";
-import { useHardhead } from "../../../../hooks/hardhead/useHardhead";
+import { useHardheadNightsByHref } from "../../../../hooks/hardhead/useHardhead";
 import { HardheadNight } from "../../../../types/hardheadNight";
 import { useAwardWinnersById } from "../../../../hooks/hardhead/useAwardWinners";
 import {
@@ -76,18 +76,15 @@ const HardheadOfTheYear = ({
   const { users } = useHardheadUsersByHref(Href, userID);
   // Hardhead of the year winners; the election step ID is the award's ID.
   const { winners } = useAwardWinnersById(ID, undefined, 1);
-  const { fetchByHref } = useHardhead();
-  const [nights, setNights] = useState<HardheadNight[]>([]);
+  const { nights, error: nightsError } = useHardheadNightsByHref(
+    nightsHrefFromUsersHref(Href)
+  );
 
   useEffect(() => {
-    const nightsHref = nightsHrefFromUsersHref(Href);
-    if (!nightsHref) return;
-
-    fetchByHref(nightsHref)
-      .then(setNights)
-      .catch((e: unknown) => console.error("Failed to fetch nights:", e));
-    // fetchByHref is recreated every render; only refetch when Href changes.
-  }, [Href]);
+    if (nightsError) {
+      console.error("Failed to fetch nights:", nightsError);
+    }
+  }, [nightsError]);
 
   const handleUserChange = (event: number | undefined) => {
     setSelectedUser(event);

@@ -122,4 +122,40 @@ public class RuleInteractorTests
         Assert.Empty(result);
         _ruleDataAccessMock.Verify(r => r.GetRules(), Times.Never);
     }
+
+    [Fact]
+    public async Task GetRulesAsync_AttachesChildRulesInOneBatchedCall_TestAsync()
+    {
+        // ARRANGE
+        _ruleDataAccessMock.Setup(r => r.GetRules()).ReturnsAsync(new List<RuleParent>
+        {
+            new() { ID = 10, Name = "Kafli 1", Number = 1 },
+            new() { ID = 20, Name = "Kafli 2", Number = 2 },
+        });
+        _ruleDataAccessMock.Setup(r => r.GetAllChildRules()).ReturnsAsync(new Dictionary<int, IList<RuleChild>>
+        {
+            {
+                10,
+                new List<RuleChild>
+                {
+                    new() { ID = 101, Name = "Regla 1.1", Number = 1 },
+                    new() { ID = 102, Name = "Regla 1.2", Number = 2 },
+                }
+            }
+        });
+
+        RuleInteractor interactor = new(_ruleDataAccessMock.Object, _ruleChangeDataAccessMock.Object, _typeInteractorMock.Object, _ruleInteractorLogMock.Object);
+
+        // ACT
+        var result = await interactor.GetRulesAsync();
+
+        // ASSERT
+        Assert.Equal(2, result.Count);
+        Assert.Equal(2, result[0].Children!.Count);
+        Assert.All(result[0].Children!, child => Assert.Equal(1, child.ParentNumber));
+        Assert.NotNull(result[1].Children);
+        Assert.Empty(result[1].Children!);
+        _ruleDataAccessMock.Verify(r => r.GetAllChildRules(), Times.Once);
+        _ruleDataAccessMock.Verify(r => r.GetRules(It.IsAny<int>()), Times.Never);
+    }
 }

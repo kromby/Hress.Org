@@ -42,7 +42,11 @@ public interface IHardheadDataAccess
 
     Task<IDictionary<string, int>> GetMyRatingAsync(int id, int userId);
 
+    Task<IDictionary<int, IDictionary<string, int>>> GetMyRatingsForHardheadsAsync(IList<int> hardheadIDs, int userId);
+
     Task<IDictionary<string, RatingInfo>> GetAverageRatingAsync(int Id);
+
+    Task<IDictionary<int, IDictionary<string, RatingInfo>>> GetAverageRatingsForHardheadsAsync(IList<int> hardheadIDs);
 
     Task<int> InsertRatingAsync(int eventId, int userId, string typeCode, int rating);
 

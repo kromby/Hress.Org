@@ -97,12 +97,18 @@ const Hardhead = () => {
                   ) : null}
                 </>
               }
-              actions={<HardheadActions id={hardhead.id} />}
+              actions={
+                <HardheadActions
+                  id={hardhead.id}
+                  initialActions={hardhead.actions}
+                />
+              }
               stats={
                 <HardheadRating
                   id={hardhead.id}
                   movieRatingVisible
                   nightRatingVisible
+                  initialRatings={hardhead.ratings}
                 />
               }
             />
