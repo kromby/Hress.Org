@@ -60,7 +60,7 @@ public class HardheadFunctions
         }
         else // GET
         {
-            var isJWTValid = AuthenticationUtil.GetAuthenticatedUserID(_authenticationInteractor, req.Headers, _log, out int authenticatedUserId);
+            var isJWTValid = AuthenticationUtil.GetAuthenticatedUserID(_tokenValidator, req.Headers, _log, out int authenticatedUserId);
             int? currentUserId = isJWTValid ? authenticatedUserId : null;
 
             if (id.HasValue)
