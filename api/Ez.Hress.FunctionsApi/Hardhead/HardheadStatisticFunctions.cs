@@ -107,13 +107,13 @@ public class HardheadStatisticFunctions
     }
 
     [Function("hardheadStatisticUserSummary")]
-    public async Task<IActionResult> RunUserSummary(
+    public async Task<IActionResult> RunUserSummaryAsync(
         [HttpTrigger(AuthorizationLevel.Function, "get", Route = "hardhead/statistics/users/{id:int}/summary")] HttpRequest req,
         int id)
     {
         var stopwatch = new Stopwatch();
         stopwatch.Start();
-        const string method = nameof(RunUserSummary);
+        const string method = nameof(RunUserSummaryAsync);
         _log.LogInformation("[{Class}.{Method}] C# HTTP trigger function processed a request.", _class, method);
 
         try

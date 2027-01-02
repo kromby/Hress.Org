@@ -96,7 +96,7 @@ public class HardheadInteractor
                 if (!userID.HasValue)
                     continue;
 
-                var attended = night.Guests != null && night.Guests.Any(g => g.ID == userID.Value);
+                var attended = night.Guests?.Any(g => g.ID == userID.Value) == true;
                 if (attended)
                     myRatingIds.Add(night.ID);
                 else
@@ -138,14 +138,9 @@ public class HardheadInteractor
 
         foreach (var night in list)
         {
-            if (userID.Value == night.Host.ID || userID.Value == 2630)
-            {
-                night.Actions = await _hardheadDataAccess.GetActions(night.ID) ?? new List<ComponentEntity>();
-            }
-            else
-            {
-                night.Actions = new List<ComponentEntity>();
-            }
+            night.Actions = userID.Value == night.Host.ID || userID.Value == 2630
+                ? await _hardheadDataAccess.GetActions(night.ID) ?? new List<ComponentEntity>()
+                : new List<ComponentEntity>();
         }
     }
 
@@ -178,7 +173,7 @@ public class HardheadInteractor
             if (!userID.HasValue)
                 return null;
 
-            if (guests != null && guests.Any(g => g.ID == userID.Value)) // User attended night
+            if (guests?.Any(g => g.ID == userID.Value) == true) // User attended night
             {
                 if (myRating != null)
                 {
@@ -357,7 +352,7 @@ public class HardheadInteractor
                 return null;
 
             var guests = await _hardheadDataAccess.GetGuests(ID);
-            if (guests != null && guests.Any(g => g.ID == userID.Value))
+            if (guests?.Any(g => g.ID == userID.Value) == true)
             {
                 var myRating = await _hardheadDataAccess.GetMyRatingAsync(ID, userID.Value).ConfigureAwait(false);
                 return BuildRatingEntity(night, userID, currentDate, guests, myRating, null);

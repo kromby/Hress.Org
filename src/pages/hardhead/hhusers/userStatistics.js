@@ -52,51 +52,38 @@ const UserStatistics = ({ id }) => {
     }
   };
 
+  const renderRow = (stat) => (
+    <tr key={`${stat.typeName}-${stat.periodTypeName}`}>
+      <td>{`${stat.typeName} ${getPeriodTypeName(stat.periodTypeName)}`}</td>
+      <td>{stat.list[0] ? stat.list[0].attendedCount : 0}</td>
+      <td>{stat.list[0] ? stat.list[0].firstAttendedString : null}</td>
+    </tr>
+  );
+
+  const tableHeader = (
+    <thead>
+      <tr>
+        <th>Tegund</th>
+        <th>Fjöldi</th>
+        <th>Fyrsta</th>
+      </tr>
+    </thead>
+  );
+
+  const tableBody = error ? (
+    <p>Ekki tókst að sækja tölfræði.</p>
+  ) : (
+    <div className="table-wrapper">
+      <table>
+        {tableHeader}
+        <tbody>{userStatistics.map(renderRow)}</tbody>
+      </table>
+    </div>
+  );
+
   return (
     <div id="main">
-      <Post
-        title="Tölfræðin"
-        // description="?"
-        // dateFormatted="?"
-        body={
-          error ? (
-            <p>Ekki tókst að sækja tölfræði.</p>
-          ) : (
-            <div className="table-wrapper">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Tegund</th>
-                    <th>Fjöldi</th>
-                    <th>Fyrsta</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {userStatistics
-                    ? userStatistics.map((stat) => (
-                        <tr key={`${stat.typeName}-${stat.periodTypeName}`}>
-                          <td>
-                            {`${stat.typeName} ${getPeriodTypeName(
-                              stat.periodTypeName
-                            )}`}
-                          </td>
-                          <td>
-                            {stat.list[0] ? stat.list[0].attendedCount : 0}
-                          </td>
-                          <td>
-                            {stat.list[0]
-                              ? stat.list[0].firstAttendedString
-                              : null}
-                          </td>
-                        </tr>
-                      ))
-                    : null}
-                </tbody>
-              </table>
-            </div>
-          )
-        }
-      />
+      <Post title="Tölfræðin" body={tableBody} />
     </div>
   );
 };
