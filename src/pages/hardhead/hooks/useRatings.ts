@@ -8,7 +8,8 @@ import { RatingsResponse } from "../../../types/ratings";
 // response) to avoid one ratings request per night.
 export const useRatings = (
   id: number,
-  initialRatings?: RatingsResponse | null
+  initialRatings?: RatingsResponse | null,
+  onRatingSaved?: (updated: RatingsResponse) => void
 ) => {
   const { authTokens } = useAuth();
   const [ratings, setRatings] = useState<RatingsResponse | undefined>(
@@ -22,12 +23,13 @@ export const useRatings = (
   }, [initialRatings]);
 
   const getRatingData = useCallback(async () => {
-    if (!authTokens) return;
+    if (!authTokens) return undefined;
     const url = `${config.get("apiPath")}/api/hardhead/${id}/ratings`;
     const response = await axios.get<RatingsResponse>(url, {
       headers: { "X-Custom-Authorization": `token ${authTokens.token}` },
     });
     setRatings(response.data);
+    return response.data;
   }, [id, authTokens]);
 
   const saveRating = async (rate: number, type: string) => {
@@ -38,7 +40,10 @@ export const useRatings = (
       { type, rating: rate },
       { headers: { "X-Custom-Authorization": `token ${authTokens.token}` } }
     );
-    await getRatingData();
+    const updated = await getRatingData();
+    if (updated) {
+      onRatingSaved?.(updated);
+    }
   };
 
   useEffect(() => {

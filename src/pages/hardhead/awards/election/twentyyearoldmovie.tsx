@@ -18,10 +18,12 @@ const TwentyYearOldMovie = ({
   const { authTokens } = useAuth();
   const {
     nights: movies,
+    hasData,
     isLoading,
     isError,
     refetch,
   } = useHardheadNightsByHref(Href);
+  const showLoadError = isError && !hasData;
   const [value, setValue] = useState(-1);
   const [error, setError] = useState("");
   const navigate = useNavigate();
@@ -79,7 +81,7 @@ const TwentyYearOldMovie = ({
       />
       {isLoading ? (
         <Post id="loading" title="Sæki myndir..." />
-      ) : isError ? (
+      ) : showLoadError ? (
         <Post
           id="error"
           title="Ekki tókst að sækja myndir"

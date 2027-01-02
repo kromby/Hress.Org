@@ -124,7 +124,11 @@ public class HardheadStatisticSqlDataAccess : IHardheadStatisticsDataAccess
                             FROM	rep_User guest
                             JOIN	rep_Event hardhead ON guest.EventId = hardhead.Id AND hardhead.TypeId = 49
                             JOIN	adm_User hUser ON guest.UserId = hUser.Id
-                            LEFT OUTER JOIN	upf_Image userPhoto ON hUser.Id = userPhoto.UserId AND userPhoto.TypeId = 14
+                            OUTER APPLY (
+                                SELECT TOP 1 ImageId
+                                FROM upf_Image
+                                WHERE UserId = hUser.Id AND TypeId = 14
+                            ) userPhoto
                             WHERE	guest.UserId = @userId
                                 AND guest.UserId != 2646
                                 AND guest.TypeId IN (52, 53)";

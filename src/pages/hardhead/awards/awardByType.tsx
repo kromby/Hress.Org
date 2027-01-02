@@ -56,7 +56,10 @@ const AwardsByType = () => {
                   year={year.id}
                   position={undefined}
                   initialWinners={winnersByYear.get(Number(year.name)) ?? []}
-                  loading={winnersLoading}
+                  loading={
+                    winnersLoading ||
+                    (allWinners === undefined && !winnersError)
+                  }
                   fetchError={winnersError}
                 />
               }

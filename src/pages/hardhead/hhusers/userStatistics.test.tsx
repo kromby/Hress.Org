@@ -60,13 +60,15 @@ describe("UserStatistics", () => {
     expect(screen.getAllByRole("row")).toHaveLength(5);
   });
 
-  it("renders an empty table without crashing when the summary request fails", async () => {
+  it("shows an error message without crashing when the summary request fails", async () => {
     jest.spyOn(console, "error").mockImplementation(() => undefined);
     mockedGet.mockRejectedValueOnce(new Error("Request aborted"));
 
     render(<UserStatistics id={2637} />);
 
+    expect(
+      await screen.findByText("Ekki tókst að sækja tölfræði.")
+    ).toBeInTheDocument();
     await waitFor(() => expect(mockedGet).toHaveBeenCalledTimes(1));
-    expect(screen.getAllByRole("row")).toHaveLength(1);
   });
 });

@@ -3,7 +3,6 @@ import config from "react-global-configuration";
 import { useQuery } from "@tanstack/react-query";
 import { HardheadNight } from "../../types/hardheadNight";
 
-const HARDHEAD_REQUEST_TIMEOUT_MS = 30000;
 const MAX_TRANSIENT_RETRIES = 2;
 
 const TRANSIENT_ERROR_CODES = new Set([
@@ -15,6 +14,7 @@ const TRANSIENT_ERROR_CODES = new Set([
 /** Returns true for timeouts, network drops, and 5xx responses that are safe to retry. */
 export const isTransientNetworkError = (error: unknown): boolean => {
   if (!axios.isAxiosError(error)) return false;
+  if (axios.isCancel(error) || error.code === "ERR_CANCELED") return false;
   if (error.code && TRANSIENT_ERROR_CODES.has(error.code)) return true;
   if (!error.response) return true;
   return error.response.status >= 500;
@@ -28,9 +28,7 @@ export const useHardheadNightsByHref = (href?: string) => {
     enabled: Boolean(href),
     queryFn: async () => {
       const url = `${config.get("apiPath")}${href}`;
-      const response = await axios.get<HardheadNight[]>(url, {
-        timeout: HARDHEAD_REQUEST_TIMEOUT_MS,
-      });
+      const response = await axios.get<HardheadNight[]>(url);
       return Array.isArray(response.data) ? response.data : [];
     },
     retry: (failureCount, err) =>
@@ -40,6 +38,7 @@ export const useHardheadNightsByHref = (href?: string) => {
 
   return {
     nights: data ?? [],
+    hasData: data !== undefined,
     isLoading,
     isError,
     error,
@@ -50,9 +49,7 @@ export const useHardheadNightsByHref = (href?: string) => {
 export const useHardhead = () => {
   const fetchByHref = async (href: string) => {
     const url = `${config.get("apiPath")}${href}`;
-    const response = await axios.get(url, {
-      timeout: HARDHEAD_REQUEST_TIMEOUT_MS,
-    });
+    const response = await axios.get(url);
     return response.data;
   };
 

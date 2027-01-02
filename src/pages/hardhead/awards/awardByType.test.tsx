@@ -70,4 +70,32 @@ describe("AwardsByType", () => {
     expect(screen.getByText("Predator")).toBeInTheDocument();
     await waitFor(() => expect(mockedGet).toHaveBeenCalledTimes(2));
   });
+
+  it("displays an error when the winners request fails", async () => {
+    jest.spyOn(console, "error").mockImplementation(() => undefined);
+    mockedGet.mockImplementation((url: string) => {
+      if (url === "http://localhost:7072/api/hardhead/awards/361") {
+        return Promise.resolve({
+          data: {
+            id: 361,
+            name: "Mynd ársins",
+            winners: { id: 361, href: "/api/hardhead/awards/361/winners" },
+            years: [{ id: 1002, name: "2026", guestCount: 14 }],
+          },
+        });
+      }
+
+      return Promise.reject(new Error("Server unavailable"));
+    });
+
+    render(
+      <MemoryRouter initialEntries={["/hardhead/awards/361"]}>
+        <Routes>
+          <Route path="/hardhead/awards/:id" element={<AwardsByType />} />
+        </Routes>
+      </MemoryRouter>
+    );
+
+    expect(await screen.findByText(/Error:/)).toBeInTheDocument();
+  });
 });

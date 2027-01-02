@@ -70,4 +70,34 @@ public class HardheadStatisticsInteractorTests
         Assert.Equal(("gestgjafi", "Last2", 1), (summary[8].TypeName, summary[8].PeriodTypeName, ((StatisticUserEntity)summary[8].List[0]).AttendedCount));
         Assert.Equal(("gestgjafi", "ThisYear", 1), (summary[9].TypeName, summary[9].PeriodTypeName, ((StatisticUserEntity)summary[9].List[0]).AttendedCount));
     }
+
+    [Fact]
+    public async Task GetUserStatisticsSummaryAsync_NoAttendances_ReturnsTenEmptyPeriodRows()
+    {
+        // ARRANGE
+        const int userId = 9999;
+        _statsDataAccess
+            .Setup(d => d.GetUserAttendanceRecordsAsync(userId))
+            .ReturnsAsync(new List<UserAttendanceRecord>());
+        _typeInteractor
+            .Setup(t => t.GetEzType(52))
+            .ReturnsAsync(new TypeEntity(52, "Gestur", "REP_U_GUEST"));
+        _typeInteractor
+            .Setup(t => t.GetEzType(53))
+            .ReturnsAsync(new TypeEntity(53, "Gestgjafi", "REP_U_HOST"));
+
+        var interactor = new HardheadStatisticsInteractor(
+            _statsDataAccess.Object,
+            _hardheadDataAccess.Object,
+            _typeInteractor.Object,
+            _log.Object);
+
+        // ACT
+        var summary = await interactor.GetUserStatisticsSummaryAsync(userId);
+
+        // ASSERT
+        Assert.Equal(10, summary.Count);
+        Assert.All(summary, item => Assert.Empty(item.List));
+        _statsDataAccess.Verify(d => d.GetUserAttendanceRecordsAsync(userId), Times.Once);
+    }
 }

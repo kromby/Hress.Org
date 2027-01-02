@@ -65,7 +65,7 @@ public class HardheadFunctions
 
             if (id.HasValue)
             {
-                var entity = await _hardheadInteractor.GetHardheadAsync(id.Value, currentUserId);
+                var entity = await _hardheadInteractor.GetHardheadAsync(id.Value, currentUserId, includeDetails: true);
                 return new OkObjectResult(entity);
             }
 

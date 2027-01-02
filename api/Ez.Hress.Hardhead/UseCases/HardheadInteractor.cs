@@ -15,11 +15,11 @@ public class HardheadInteractor
         _log = log;
     }
 
-    public async Task<HardheadNight> GetHardheadAsync(int id, int? userID = null)
+    public async Task<HardheadNight> GetHardheadAsync(int id, int? userID = null, bool includeDetails = false)
     {
         _log.LogInformation("[{Class}] Getting Hardhead '{ID}'", _class, id);
         var night = await _hardheadDataAccess.GetHardhead(id);
-        if (night != null && night.ID > 0)
+        if (includeDetails && night != null && night.ID > 0)
         {
             await EnrichHardheadsAsync(new List<HardheadNight> { night }, userID);
         }
@@ -32,10 +32,10 @@ public class HardheadInteractor
         return await EnrichHardheadsAsync(await _hardheadDataAccess.GetHardheads(fromDate, DateTime.UtcNow.AddDays(-1)), userID);
     }
 
-    public async Task<IList<HardheadNight>> GetHardheadsAsync(int parentID, int? userID = null)
+    public async Task<IList<HardheadNight>> GetHardheadsAsync(int parentID, int? userID = null, DateTime? date = null)
     {
         _log.LogInformation("[{Class}] Getting all Hardheads for parent '{ParentID}'", _class, parentID);
-        return await EnrichHardheadsAsync(await _hardheadDataAccess.GetHardheads(parentID), userID);
+        return await EnrichHardheadsAsync(await _hardheadDataAccess.GetHardheads(parentID), userID, date);
     }
 
     public async Task<IList<HardheadNight>> GetHardheadsByMovieAsync(string nameAndActorFilter, int? userID = null)

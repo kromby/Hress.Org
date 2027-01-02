@@ -1,5 +1,6 @@
 import config from "react-global-configuration";
 import axios from "axios";
+import { useQueryClient } from "@tanstack/react-query";
 import Post from "../../../../components/post";
 import { useAuth } from "../../../../context/auth";
 import HardheadRating from "../../components/rating";
@@ -8,13 +9,26 @@ import { useNavigate, useLocation } from "react-router-dom";
 import { useHardheadNightsByHref } from "../../../../hooks/hardhead/useHardhead";
 import { ElectionModuleProps } from ".";
 import { HardheadNight } from "../../../../types/hardheadNight";
+import { RatingsResponse } from "../../../../types/ratings";
 
 const MovieOfTheYear = ({ ID, Name, Href, onSubmit }: ElectionModuleProps) => {
   const { authTokens } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const { nights, isLoading, isError, refetch } =
+  const queryClient = useQueryClient();
+  const { nights, hasData, isLoading, isError, refetch } =
     useHardheadNightsByHref(Href);
+  const showLoadError = isError && !hasData;
+
+  const handleRatingSaved = (nightId: number, updated: RatingsResponse) => {
+    queryClient.setQueryData<HardheadNight[]>(
+      ["hardhead", "nights", Href],
+      (existing) =>
+        existing?.map((night) =>
+          night.id === nightId ? { ...night, ratings: updated } : night
+        )
+    );
+  };
 
   const handleSubmit = async () => {
     if (authTokens === undefined) {
@@ -53,7 +67,7 @@ const MovieOfTheYear = ({ ID, Name, Href, onSubmit }: ElectionModuleProps) => {
 
       {isLoading ? (
         <Post id="loading" title="Sæki myndir..." />
-      ) : isError ? (
+      ) : showLoadError ? (
         <Post
           id="error"
           title="Ekki tókst að sækja myndir"
@@ -98,6 +112,9 @@ const MovieOfTheYear = ({ ID, Name, Href, onSubmit }: ElectionModuleProps) => {
                 nightRatingVisible={false}
                 movieRatingVisible
                 initialRatings={hardhead.ratings}
+                onRatingSaved={(updated) =>
+                  handleRatingSaved(hardhead.id, updated)
+                }
               />
             }
           />
@@ -108,7 +125,7 @@ const MovieOfTheYear = ({ ID, Name, Href, onSubmit }: ElectionModuleProps) => {
         <li>
           <button
             onClick={handleSubmit}
-            disabled={isLoading || isError}
+            disabled={isLoading || showLoadError}
             className="button large next"
           >
             {`Ljúka (${Name})`}

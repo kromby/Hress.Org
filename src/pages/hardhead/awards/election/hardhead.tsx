@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import config from "react-global-configuration";
 import axios from "axios";
 import Post from "../../../../components/post";
@@ -76,7 +76,15 @@ const HardheadOfTheYear = ({
   const { users } = useHardheadUsersByHref(Href, userID);
   // Hardhead of the year winners; the election step ID is the award's ID.
   const { winners } = useAwardWinnersById(ID, undefined, 1);
-  const { nights } = useHardheadNightsByHref(nightsHrefFromUsersHref(Href));
+  const { nights, error: nightsError } = useHardheadNightsByHref(
+    nightsHrefFromUsersHref(Href)
+  );
+
+  useEffect(() => {
+    if (nightsError) {
+      console.error("Failed to fetch nights:", nightsError);
+    }
+  }, [nightsError]);
 
   const handleUserChange = (event: number | undefined) => {
     setSelectedUser(event);

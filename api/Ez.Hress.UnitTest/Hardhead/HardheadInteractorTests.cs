@@ -323,11 +323,103 @@ public class HardheadInteractorTests
             });
 
         // ACT
-        var result = await _interactor.GetHardheadAsync(nightId, userId);
+        var result = await _interactor.GetHardheadAsync(nightId, userId, includeDetails: true);
 
         // ASSERT
         Assert.Single(result.Guests!);
         Assert.NotNull(result.Ratings);
         Assert.Single(result.Actions!);
+    }
+
+    [Fact]
+    public async Task GetHardheadAsync_DefaultWithoutDetails_SkipsEnrichmentQueries()
+    {
+        // ARRANGE
+        const int nightId = 501;
+        var night = new HardheadNight(nightId, 151, new UserBasicEntity { ID = 10 })
+        {
+            Date = new DateTime(2020, 4, 1)
+        };
+        _hardheadDataAccess.Setup(d => d.GetHardhead(nightId)).ReturnsAsync(night);
+
+        // ACT
+        var result = await _interactor.GetHardheadAsync(nightId);
+
+        // ASSERT
+        Assert.Equal(nightId, result.ID);
+        _hardheadDataAccess.Verify(d => d.GetGuestsForHardheads(It.IsAny<IList<int>>()), Times.Never);
+        _hardheadDataAccess.Verify(d => d.GetAverageRatingsForHardheadsAsync(It.IsAny<IList<int>>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task GetHardheadsAsync_UnauthenticatedUser_SkipsCurrentYearRatingsAndActions()
+    {
+        // ARRANGE
+        var now = new DateTime(2026, 6, 15);
+        var currentNight = new HardheadNight(201, 310, new UserBasicEntity { ID = 1 }) { Date = new DateTime(2026, 5, 1) };
+        var pastNight = new HardheadNight(202, 290, new UserBasicEntity { ID = 2 }) { Date = new DateTime(2024, 5, 1) };
+
+        _hardheadDataAccess
+            .Setup(d => d.GetHardheads(42))
+            .ReturnsAsync(new List<HardheadNight> { currentNight, pastNight });
+        _hardheadDataAccess
+            .Setup(d => d.GetAverageRatingsForHardheadsAsync(It.IsAny<IList<int>>()))
+            .ReturnsAsync(new Dictionary<int, IDictionary<string, RatingInfo>>
+            {
+                {
+                    202,
+                    new Dictionary<string, RatingInfo>
+                    {
+                        { "REP_C_RTNG", new RatingInfo("Einkunn", "REP_C_RTNG") { AverageRating = 4.25m, NumberOfRatings = 8 } }
+                    }
+                }
+            });
+
+        // ACT
+        var result = await _interactor.GetHardheadsAsync(42, userID: null, date: now);
+
+        // ASSERT
+        Assert.Null(result[0].Ratings);
+        Assert.Null(result[0].Actions);
+        Assert.NotNull(result[1].Ratings);
+        Assert.True(result[1].Ratings!.Readonly);
+        Assert.Equal(4.2m, result[1].Ratings!.Ratings.First(r => r.Code == "REP_C_RTNG").AverageRating);
+        Assert.Null(result[1].Actions);
+        _hardheadDataAccess.Verify(d => d.GetMyRatingsForHardheadsAsync(It.IsAny<IList<int>>(), It.IsAny<int>()), Times.Never);
+        _hardheadDataAccess.Verify(d => d.GetAverageRatingsForHardheadsAsync(
+            It.Is<IList<int>>(ids => ids.Count == 1 && ids.Contains(202))), Times.Once);
+    }
+
+    [Fact]
+    public async Task GetHardheadsAsync_JanuaryRollover_TreatsPreviousYearAsCurrentRatingPeriod()
+    {
+        // ARRANGE
+        const int userId = 7;
+        var januaryDate = new DateTime(2027, 1, 10);
+        var decPreviousYear = new HardheadNight(301, 320, new UserBasicEntity { ID = 1 }) { Date = new DateTime(2026, 12, 12) };
+
+        _hardheadDataAccess
+            .Setup(d => d.GetHardheads(42))
+            .ReturnsAsync(new List<HardheadNight> { decPreviousYear });
+        _hardheadDataAccess
+            .Setup(d => d.GetGuestsForHardheads(It.IsAny<IList<int>>()))
+            .ReturnsAsync(new Dictionary<int, IList<UserBasicEntity>>
+            {
+                { 301, new List<UserBasicEntity> { new() { ID = userId, Username = "tester" } } }
+            });
+        _hardheadDataAccess
+            .Setup(d => d.GetMyRatingsForHardheadsAsync(It.IsAny<IList<int>>(), userId))
+            .ReturnsAsync(new Dictionary<int, IDictionary<string, int>>
+            {
+                { 301, new Dictionary<string, int> { { "REP_C_RTNG", 5 } } }
+            });
+
+        // ACT
+        var result = await _interactor.GetHardheadsAsync(42, userId, date: januaryDate);
+
+        // ASSERT
+        Assert.False(result[0].Ratings!.Readonly);
+        Assert.Equal(5, result[0].Ratings!.Ratings.First(r => r.Code == "REP_C_RTNG").MyRating);
+        _hardheadDataAccess.Verify(d => d.GetAverageRatingsForHardheadsAsync(It.IsAny<IList<int>>()), Times.Never);
     }
 }

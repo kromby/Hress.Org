@@ -5,6 +5,7 @@ import { Post } from "../../../components";
 
 const UserStatistics = ({ id }) => {
   const [userStatistics, setUserStatistics] = useState([]);
+  const [error, setError] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -14,6 +15,7 @@ const UserStatistics = ({ id }) => {
         "apiPath"
       )}/api/hardhead/statistics/users/${id}/summary`;
       try {
+        setError(false);
         const response = await axios.get(url);
         if (!cancelled) {
           setUserStatistics(Array.isArray(response.data) ? response.data : []);
@@ -22,6 +24,7 @@ const UserStatistics = ({ id }) => {
         console.error(e);
         if (!cancelled) {
           setUserStatistics([]);
+          setError(true);
         }
       }
     };
@@ -56,36 +59,42 @@ const UserStatistics = ({ id }) => {
         // description="?"
         // dateFormatted="?"
         body={
-          <div className="table-wrapper">
-            <table>
-              <thead>
-                <tr>
-                  <th>Tegund</th>
-                  <th>Fjöldi</th>
-                  <th>Fyrsta</th>
-                </tr>
-              </thead>
-              <tbody>
-                {userStatistics
-                  ? userStatistics.map((stat) => (
-                      <tr key={`${stat.typeName}-${stat.periodTypeName}`}>
-                        <td>
-                          {`${stat.typeName} ${getPeriodTypeName(
-                            stat.periodTypeName
-                          )}`}
-                        </td>
-                        <td>{stat.list[0] ? stat.list[0].attendedCount : 0}</td>
-                        <td>
-                          {stat.list[0]
-                            ? stat.list[0].firstAttendedString
-                            : null}
-                        </td>
-                      </tr>
-                    ))
-                  : null}
-              </tbody>
-            </table>
-          </div>
+          error ? (
+            <p>Ekki tókst að sækja tölfræði.</p>
+          ) : (
+            <div className="table-wrapper">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Tegund</th>
+                    <th>Fjöldi</th>
+                    <th>Fyrsta</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {userStatistics
+                    ? userStatistics.map((stat) => (
+                        <tr key={`${stat.typeName}-${stat.periodTypeName}`}>
+                          <td>
+                            {`${stat.typeName} ${getPeriodTypeName(
+                              stat.periodTypeName
+                            )}`}
+                          </td>
+                          <td>
+                            {stat.list[0] ? stat.list[0].attendedCount : 0}
+                          </td>
+                          <td>
+                            {stat.list[0]
+                              ? stat.list[0].firstAttendedString
+                              : null}
+                          </td>
+                        </tr>
+                      ))
+                    : null}
+                </tbody>
+              </table>
+            </div>
+          )
         }
       />
     </div>

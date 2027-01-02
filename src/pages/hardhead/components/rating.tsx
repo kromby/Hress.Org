@@ -9,6 +9,7 @@ interface HardheadRatingProps {
   nightRatingVisible: boolean;
   movieRatingVisible: boolean;
   initialRatings?: RatingsResponse | null;
+  onRatingSaved?: (updated: RatingsResponse) => void;
 }
 
 const HardheadRating = ({
@@ -16,9 +17,10 @@ const HardheadRating = ({
   nightRatingVisible,
   movieRatingVisible,
   initialRatings,
+  onRatingSaved,
 }: HardheadRatingProps) => {
   const { authTokens } = useAuth();
-  const { ratings, saveRating } = useRatings(id, initialRatings);
+  const { ratings, saveRating } = useRatings(id, initialRatings, onRatingSaved);
   const [hoverRatings, setHoverRatings] = useState<{ [key: string]: number }>(
     {}
   );
