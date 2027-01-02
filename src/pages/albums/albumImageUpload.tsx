@@ -30,6 +30,7 @@ const AlbumImageUpload = () => {
   const [uploadType, setUploadType] = useState<"file" | "url">("file");
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [selectedFiles, setSelectedFiles] = useState<FileList | null>(null);
+  const [fileInputFocused, setFileInputFocused] = useState(false);
   const [uploadProgress, setUploadProgress] = useState<number>(0);
   const [album, setAlbum] = useState<AlbumEntity | undefined>(undefined);
 
@@ -159,11 +160,14 @@ const AlbumImageUpload = () => {
           <section key="upload">
             <div className="row gtr-uniform">
               <div className="col-12">
+                <label htmlFor="album-upload-type">Aðferð</label>
                 <select
+                  id="album-upload-type"
                   value={uploadType}
-                  onChange={(e) =>
-                    setUploadType(e.target.value as "file" | "url")
-                  }
+                  onChange={(e) => {
+                    setUploadType(e.target.value as "file" | "url");
+                    setFileInputFocused(false);
+                  }}
                   className="form-select"
                 >
                   <option value="file">Velja myndir af tölvu</option>
@@ -176,14 +180,49 @@ const AlbumImageUpload = () => {
               <div className="row gtr-uniform">
                 {uploadType === "file" ? (
                   <div className="col-12">
-                    <input
-                      type="file"
-                      accept="image/*"
-                      multiple
-                      onChange={handleFileChange}
-                      ref={fileInputRef}
-                      className="form-input"
-                    />
+                    <label htmlFor="album-image-files">Myndir af tölvu</label>
+                    <div className="album-file-picker">
+                      <input
+                        id="album-image-files"
+                        type="file"
+                        accept="image/*"
+                        multiple
+                        onChange={handleFileChange}
+                        onFocus={() => setFileInputFocused(true)}
+                        onBlur={() => setFileInputFocused(false)}
+                        ref={fileInputRef}
+                        className="album-file-input"
+                      />
+                      <label
+                        htmlFor="album-image-files"
+                        className="button icon solid fa-upload"
+                        style={
+                          fileInputFocused
+                            ? { outline: "2px solid currentColor" }
+                            : undefined
+                        }
+                      >
+                        Velja myndir
+                      </label>
+                    </div>
+                    {selectedFiles && selectedFiles.length > 0 && (
+                      <div className="album-selected-files">
+                        <p className="album-selected-files-summary">
+                          {selectedFiles.length === 1
+                            ? "1 mynd valin"
+                            : `${selectedFiles.length} myndir valdar`}
+                        </p>
+                        <ul className="album-selected-files-list">
+                          {Array.from(selectedFiles).map((file) => (
+                            <li
+                              key={`${file.name}-${file.size}-${file.lastModified}`}
+                            >
+                              {file.name}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
                     {uploadProgress > 0 && (
                       <div className="progress-bar">
                         <div
@@ -195,11 +234,14 @@ const AlbumImageUpload = () => {
                   </div>
                 ) : (
                   <div className="col-12">
+                    <label htmlFor="album-image-url">Slóð á mynd</label>
                     <input
+                      id="album-image-url"
                       type="text"
+                      inputMode="url"
                       value={imageUrl}
                       onChange={handleImageUrlChange}
-                      placeholder="Slóð á mynd"
+                      placeholder="https://…"
                       className="form-input"
                     />
                   </div>
