@@ -15,11 +15,40 @@
 
 .form-select {
   width: 100%;
-  padding: 0.5em;
   margin-bottom: 1em;
 }
 
 .form-input {
   width: 100%;
-  padding: 0.5em;
+}
+
+.album-file-picker {
+  position: relative;
+}
+
+.album-file-picker label.button {
+  margin-bottom: 0;
+}
+
+.album-file-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  overflow: hidden;
+}
+
+.album-selected-files {
+  margin-top: 0.75em;
+}
+
+.album-selected-files-summary {
+  margin: 0 0 0.25em 0;
+  font-weight: 700;
+}
+
+.album-selected-files-list {
+  margin: 0;
+  padding-left: 1.25em;
+  overflow-wrap: anywhere;
 }
