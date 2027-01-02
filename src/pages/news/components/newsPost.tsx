@@ -1,9 +1,11 @@
 import { ReactNode } from "react";
+import { Link } from "react-router-dom";
 import Post from "../../../components/post";
 import config from "react-global-configuration";
 import { NewsEntity } from "../../../types/newsEntity";
 import { isMobile } from "react-device-detect";
 import { sanitizeNewsHtml } from "../../../utils/sanitizeHtml";
+import { formatCommentCount } from "./newsCommentCount";
 
 const MAX_IMAGE_HEIGHT = 500;
 const getImageHeight = (
@@ -84,7 +86,21 @@ const NewsPost = ({ singleNews, linked = true, actions }: NewsPostProps) => {
           ? `${config.get("apiPath") + singleNews.image.href}?width=1400`
           : null
       }
-      actions={actions ?? <p />}
+      actions={actions ?? (linked ? <ul className="actions" /> : <p />)}
+      stats={
+        linked ? (
+          <ul className="stats">
+            <li>
+              <Link
+                to={`/news/${singleNews.id}`}
+                className="icon solid fa-comment"
+              >
+                {formatCommentCount(singleNews.commentCount ?? 0)}
+              </Link>
+            </li>
+          </ul>
+        ) : undefined
+      }
     />
   );
 };

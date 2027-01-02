@@ -10,8 +10,24 @@ namespace Ez.Hress.Scripts.DataAccess;
 
 public class NewsSqlDataAccess : INewsDataAccess
 {
+    private const string NewsSelectColumns = @"news.Id, news.Name, news.Hits, news.IsPublic, news.Inserted, news.InsertedBy, author.Username, userPhoto.ImageId 'AuthorImageID', news.Updated, news.UpdatedBy, body.TextValue 'Body', img.Align, img.ImageId, gImg.Description 'ImageName', gImg.Height, gImg.Width, ISNULL(comments.CommentCount, 0) 'CommentCount'";
+
+    private const string NewsFromAndJoins = @"FROM	adm_Component news
+                        JOIN	adm_User author ON author.Id = news.InsertedBy
+                        JOIN	scr_Text body ON body.ComponentId = news.Id AND body.TypeId = 36
+                        LEFT OUTER JOIN	upf_Image userPhoto ON author.Id = userPhoto.UserId AND userPhoto.TypeId = 14
+                        LEFT OUTER JOIN	scr_Image img ON img.ComponentId = news.Id
+						LEFT OUTER JOIN gen_Image gImg ON img.ImageId = gImg.Id
+                        LEFT OUTER JOIN (
+                            SELECT ComponentId, COUNT(*) 'CommentCount'
+                            FROM scr_Text
+                            WHERE TypeId = @commentTypeId AND Deleted IS NULL
+                            GROUP BY ComponentId
+                        ) comments ON comments.ComponentId = news.Id";
+
     private readonly ILogger<NewsSqlDataAccess> _log;
     private readonly string _connectionString;
+    private int? _commentTypeId;
 
     public NewsSqlDataAccess(DbConnectionInfo dbConnection, ILogger<NewsSqlDataAccess> log)
     {
@@ -21,13 +37,8 @@ public class NewsSqlDataAccess : INewsDataAccess
 
     public async Task<IList<News>> GetLatestNews(int top)
     {
-        var sql = @"SELECT	TOP (@top) news.Id, news.Name, news.Hits, news.IsPublic, news.Inserted, news.InsertedBy, author.Username, userPhoto.ImageId 'AuthorImageID', news.Updated, news.UpdatedBy, body.TextValue 'Body', img.Align, img.ImageId, gImg.Description 'ImageName', gImg.Height, gImg.Width
-                        FROM	adm_Component news
-                        JOIN	adm_User author ON author.Id = news.InsertedBy
-                        JOIN	scr_Text body ON body.ComponentId = news.Id AND body.TypeId = 36
-                        LEFT OUTER JOIN	upf_Image userPhoto ON author.Id = userPhoto.UserId AND userPhoto.TypeId = 14
-                        LEFT OUTER JOIN	scr_Image img ON img.ComponentId = news.Id
-						LEFT OUTER JOIN gen_Image gImg ON img.ImageId = gImg.Id
+        var sql = $@"SELECT	TOP (@top) {NewsSelectColumns}
+                        {NewsFromAndJoins}
                         WHERE	news.TypeId = 9
 	                        AND	news.Deleted IS NULL
                         ORDER BY news.Inserted DESC";
@@ -37,12 +48,14 @@ public class NewsSqlDataAccess : INewsDataAccess
 
         using var connection = new SqlConnection(_connectionString);
         await connection.OpenAsync();
+        var commentTypeId = await GetCommentTypeId(connection);
 
         using var command = new SqlCommand(sql)
         {
             Connection = connection
         };
         command.Parameters.AddWithValue("top", top);
+        command.Parameters.AddWithValue("commentTypeId", commentTypeId);
 
         var list = new List<News>();
 
@@ -280,8 +293,20 @@ public class NewsSqlDataAccess : INewsDataAccess
         return result is int id ? id : throw new InvalidOperationException("Failed to get inserted news ID");
     }
 
+    private async Task<int> GetCommentTypeId(SqlConnection connection)
+    {
+        if (_commentTypeId.HasValue)
+        {
+            return _commentTypeId.Value;
+        }
+
+        var id = await GetTypeId(connection, null, NewsCommentSqlDataAccess.CommentTypeShortcode);
+        _commentTypeId = id;
+        return id;
+    }
+
     // Type ids are resolved by shortcode as the legacy NHibernate code did, rather than hardcoded.
-    private static async Task<int> GetTypeId(SqlConnection connection, SqlTransaction transaction, string shortcode)
+    private static async Task<int> GetTypeId(SqlConnection connection, SqlTransaction? transaction, string shortcode)
     {
         const string sql = "SELECT Id FROM gen_Type WHERE Shortcode = @Shortcode";
 
@@ -328,6 +353,7 @@ public class NewsSqlDataAccess : INewsDataAccess
             Hits = GetHits(reader),
             Public = SqlHelper.GetBool(reader, "IsPublic"),
             Content = reader.GetString(reader.GetOrdinal("Body")),
+            CommentCount = SqlHelper.GetInt(reader, "CommentCount"),
             Author = new UserBasicEntity()
             {
                 ID = reader.GetInt32(reader.GetOrdinal("InsertedBy")),
@@ -354,31 +380,28 @@ public class NewsSqlDataAccess : INewsDataAccess
 
     public async Task<News> GetNews(int id)
     {
-        var sql = @"SELECT	news.Id, news.Name, news.Hits, news.IsPublic, news.Inserted, news.InsertedBy, author.Username, userPhoto.ImageId 'AuthorImageID', news.Updated, news.UpdatedBy, body.TextValue 'Body', img.Align, img.ImageId, gImg.Description 'ImageName', gImg.Height, gImg.Width
-                        FROM	adm_Component news
-                        JOIN	adm_User author ON author.Id = news.InsertedBy
-                        JOIN	scr_Text body ON body.ComponentId = news.Id AND body.TypeId = 36
-                        LEFT OUTER JOIN	upf_Image userPhoto ON author.Id = userPhoto.UserId AND userPhoto.TypeId = 14
-                        LEFT OUTER JOIN	scr_Image img ON img.ComponentId = news.Id
-						LEFT OUTER JOIN gen_Image gImg ON img.ImageId = gImg.Id
+        var sql = $@"SELECT	{NewsSelectColumns}
+                        {NewsFromAndJoins}
                         WHERE	news.Id = @id
                             AND	news.TypeId = 9
 	                        AND	news.Deleted IS NULL
                         ORDER BY news.Inserted DESC";
 
-        _log.LogInformation("[{Class}] id: {id}", nameof(GetLatestNews), id);
-        _log.LogInformation("[{Class}] Executing SQL: '{SQL}'", nameof(GetLatestNews), sql);
+        _log.LogInformation("[{Class}.{Method}] id: {id}", nameof(NewsSqlDataAccess), nameof(GetNews), id);
+        _log.LogInformation("[{Class}.{Method}] Executing SQL: '{SQL}'", nameof(NewsSqlDataAccess), nameof(GetNews), sql);
 
         News entity = new();
         using (var connection = new SqlConnection(_connectionString))
         {
             await connection.OpenAsync();
+            var commentTypeId = await GetCommentTypeId(connection);
 
             using var command = new SqlCommand(sql)
             {
                 Connection = connection
             };
             command.Parameters.AddWithValue("id", id);
+            command.Parameters.AddWithValue("commentTypeId", commentTypeId);
 
             using var reader = await command.ExecuteReaderAsync();
             if (reader.HasRows)
@@ -406,13 +429,8 @@ public class NewsSqlDataAccess : INewsDataAccess
             where.Append("AND DATEPART(YEAR,	news.Inserted) = @year ");
         }
 
-        var sql = $@"SELECT	news.Id, news.Name, news.Hits, news.IsPublic, news.Inserted, news.InsertedBy, author.Username, userPhoto.ImageId 'AuthorImageID', news.Updated, news.UpdatedBy, body.TextValue 'Body', img.Align, img.ImageId, gImg.Description 'ImageName', gImg.Height, gImg.Width
-                        FROM	adm_Component news
-                        JOIN	adm_User author ON author.Id = news.InsertedBy
-                        JOIN	scr_Text body ON body.ComponentId = news.Id AND body.TypeId = 36
-                        LEFT OUTER JOIN	upf_Image userPhoto ON author.Id = userPhoto.UserId AND userPhoto.TypeId = 14
-                        LEFT OUTER JOIN	scr_Image img ON img.ComponentId = news.Id
-						LEFT OUTER JOIN gen_Image gImg ON img.ImageId = gImg.Id
+        var sql = $@"SELECT	{NewsSelectColumns}
+                        {NewsFromAndJoins}
                         WHERE	news.TypeId = 9
 	                        AND	news.Deleted IS NULL
 							{where}
@@ -420,11 +438,13 @@ public class NewsSqlDataAccess : INewsDataAccess
 
         using var connection = new SqlConnection(_connectionString);
         await connection.OpenAsync();
+        var commentTypeId = await GetCommentTypeId(connection);
 
         using var command = new SqlCommand(sql)
         {
             Connection = connection
         };
+        command.Parameters.AddWithValue("commentTypeId", commentTypeId);
 
         if (useDay)
         {

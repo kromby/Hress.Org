@@ -1,4 +1,5 @@
-﻿using Ez.Hress.Shared.Entities;
+﻿using System.ComponentModel;
+using Ez.Hress.Shared.Entities;
 
 namespace Ez.Hress.Scripts.Entities;
 
@@ -21,4 +22,8 @@ public class News : EntityBase<int>
 
     public int Hits { get; set; }
     public bool Public { get; set; }
+
+    // DefaultValue(-1) ensures Newtonsoft.Json with DefaultValueHandling.Ignore still emits "commentCount": 0.
+    [DefaultValue(-1)]
+    public int CommentCount { get; set; }
 }

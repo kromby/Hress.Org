@@ -10,4 +10,5 @@ export type NewsEntity = {
   content: string;
   hits?: number;
   public?: boolean;
+  commentCount?: number;
 };

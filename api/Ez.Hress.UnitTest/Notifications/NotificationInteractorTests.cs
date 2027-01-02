@@ -463,4 +463,84 @@ public class NotificationInteractorTests
         Assert.Equal(0, queued);
         _notifications.Verify(n => n.SaveAsync(It.IsAny<Notification>()), Times.Never);
     }
+
+    [Fact]
+    public async Task NotifyNewsComment_SavesPerDistinctRecipientWithKeyAndQueues()
+    {
+        var saved = new List<Notification>();
+        _notifications.Setup(n => n.SaveIfNewAsync(It.IsAny<Notification>()))
+            .Callback<Notification>(n => { lock (saved) saved.Add(n); })
+            .ReturnsAsync((Notification n) => { n.ID = $"id-{n.RecipientUserID}"; return n; });
+        var created = new DateTime(2026, 11, 22, 12, 30, 0, DateTimeKind.Utc);
+
+        var queued = await _sut.NotifyNewsCommentAsync(42, "Stórfrétt  dagsins", 101, "Jón", new[] { 8, 9, 8, 0, -1 }, created);
+
+        Assert.Equal(2, queued);
+        Assert.Equal(new int?[] { 8, 9 }, saved.Select(n => n.RecipientUserID).Order());
+        Assert.All(saved, n =>
+        {
+            Assert.Equal(NotificationTypes.NewsComment, n.Type);
+            Assert.Equal("Jón skrifaði athugasemd við „Stórfrétt dagsins“", n.Title);
+            Assert.Equal("/news/42", n.Link);
+            Assert.Equal("newsComment-101", n.Key);
+            Assert.Equal(created, n.Created);
+            Assert.Null(n.ExcludedUserID);
+        });
+        _queue.Verify(q => q.EnqueueAsync("id-8"), Times.Once);
+        _queue.Verify(q => q.EnqueueAsync("id-9"), Times.Once);
+    }
+
+    [Fact]
+    public async Task NotifyNewsComment_TruncatesLongTitle()
+    {
+        Notification? saved = null;
+        _notifications.Setup(n => n.SaveIfNewAsync(It.IsAny<Notification>()))
+            .Callback<Notification>(n => saved = n)
+            .ReturnsAsync((Notification n) => { n.ID = "id"; return n; });
+
+        await _sut.NotifyNewsCommentAsync(42, new string('a', 200), 101, "Jón", new[] { 8 });
+
+        Assert.NotNull(saved);
+        Assert.Equal(NotificationInteractor.TitleMaxLength, saved!.Title.Length);
+        Assert.StartsWith("Jón skrifaði athugasemd við „aaa", saved.Title);
+        Assert.EndsWith("…", saved.Title);
+    }
+
+    [Fact]
+    public async Task NotifyNewsComment_DuplicateKeySkipped_DoesNotEnqueue()
+    {
+        _notifications.Setup(n => n.SaveIfNewAsync(It.IsAny<Notification>()))
+            .ReturnsAsync((Notification?)null);
+
+        var queued = await _sut.NotifyNewsCommentAsync(42, "Frétt", 101, "Jón", new[] { 8, 9 });
+
+        Assert.Equal(0, queued);
+        _queue.Verify(q => q.EnqueueAsync(It.IsAny<string>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task NotifyNewsComment_OneRecipientFails_OthersStillQueued()
+    {
+        _notifications.Setup(n => n.SaveIfNewAsync(It.Is<Notification>(x => x.RecipientUserID == 8)))
+            .ThrowsAsync(new InvalidOperationException("storage"));
+        _notifications.Setup(n => n.SaveIfNewAsync(It.Is<Notification>(x => x.RecipientUserID != 8)))
+            .ReturnsAsync((Notification n) => { n.ID = $"id-{n.RecipientUserID}"; return n; });
+
+        var queued = await _sut.NotifyNewsCommentAsync(42, "Frétt", 101, "Jón", new[] { 8, 9, 10 });
+
+        Assert.Equal(2, queued);
+        _queue.Verify(q => q.EnqueueAsync("id-9"), Times.Once);
+        _queue.Verify(q => q.EnqueueAsync("id-10"), Times.Once);
+    }
+
+    [Theory]
+    [InlineData(0, 1)]
+    [InlineData(-1, 1)]
+    [InlineData(1, 0)]
+    [InlineData(1, -1)]
+    public async Task NotifyNewsComment_InvalidIds_Throws(int newsID, int commentID)
+    {
+        await Assert.ThrowsAsync<ArgumentException>(() => _sut.NotifyNewsCommentAsync(newsID, "Frétt", commentID, "Jón", new[] { 8 }));
+        _notifications.Verify(n => n.SaveIfNewAsync(It.IsAny<Notification>()), Times.Never);
+    }
 }

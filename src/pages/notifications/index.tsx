@@ -12,6 +12,7 @@ import "./notifications.css";
 
 const typeLabels: Record<string, string> = {
   news: "Ný frétt",
+  newsComment: "Athugasemd",
   hardhead: "Harðhausakvöld",
   beer: "Ölrýnir",
   "beer-chat": "Ölrýnir",

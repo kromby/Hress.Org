@@ -1,0 +1,26 @@
+.news-comment-composer {
+  margin-top: 1em;
+}
+
+.news-comment-composer label {
+  margin-bottom: 0.4em;
+}
+
+.news-comment-composer textarea,
+.news-comments .chat-edit-form textarea {
+  box-sizing: border-box;
+  max-width: 100%;
+  width: 100%;
+}
+
+.news-comment-composer-actions {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75em;
+  margin-top: 0.5em;
+}
+
+.news-comments-login {
+  margin: 0;
+}

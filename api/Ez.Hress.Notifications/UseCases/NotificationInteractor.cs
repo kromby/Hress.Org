@@ -36,6 +36,80 @@ public class NotificationInteractor(
     }
 
     /// <summary>
+    /// Tells each recipient that <paramref name="commenterName"/> commented on news <paramref name="newsID"/>,
+    /// titled "{commenterName} skrifaði athugasemd við „{newsTitle}“". One notification per distinct recipient,
+    /// deduplicated with Key = "newsComment-{commentID}" via SaveIfNewAsync. A recipient that fails is logged and
+    /// skipped. Returns how many notifications were queued.
+    /// </summary>
+    public async Task<int> NotifyNewsCommentAsync(
+        int newsID,
+        string newsTitle,
+        int commentID,
+        string commenterName,
+        IEnumerable<int> recipientUserIDs,
+        DateTime? created = null)
+    {
+        log.LogInformation("[{Class}.{Method}] Notifying about comment {CommentID} on news {NewsID}",
+            nameof(NotificationInteractor), nameof(NotifyNewsCommentAsync), commentID, newsID);
+
+        if (newsID <= 0)
+        {
+            throw new ArgumentException("News ID must be positive", nameof(newsID));
+        }
+
+        if (commentID <= 0)
+        {
+            throw new ArgumentException("Comment ID must be positive", nameof(commentID));
+        }
+
+        var name = CollapseWhitespace(commenterName);
+        var cleanNewsTitle = CollapseWhitespace(newsTitle);
+        var rawTitle = string.IsNullOrEmpty(name)
+            ? $"Ný athugasemd við „{cleanNewsTitle}“"
+            : $"{name} skrifaði athugasemd við „{cleanNewsTitle}“";
+        var title = Truncate(rawTitle);
+        var link = $"/news/{newsID}";
+        var key = $"{NotificationTypes.NewsComment}-{commentID}";
+        var timestamp = created.HasValue
+            ? DateTime.SpecifyKind(created.Value.ToUniversalTime(), DateTimeKind.Utc)
+            : DateTime.UtcNow;
+        var recipients = recipientUserIDs.Where(id => id > 0).Distinct().ToList();
+
+        var results = await Task.WhenAll(recipients.Select(async userID =>
+        {
+            try
+            {
+                var saved = await notifications.SaveIfNewAsync(new Notification
+                {
+                    Type = NotificationTypes.NewsComment,
+                    Title = title,
+                    Link = link,
+                    RecipientUserID = userID,
+                    Key = key,
+                    Created = timestamp
+                });
+                if (saved == null)
+                {
+                    return false;
+                }
+                await queue.EnqueueAsync(saved.ID);
+                return true;
+            }
+            catch (Exception ex)
+            {
+                log.LogWarning(ex, "[{Class}.{Method}] Notifying user {UserID} about comment {CommentID} on news {NewsID} failed",
+                    nameof(NotificationInteractor), nameof(NotifyNewsCommentAsync), userID, commentID, newsID);
+                return false;
+            }
+        }));
+
+        var queued = results.Count(r => r);
+        log.LogInformation("[{Class}.{Method}] Queued {Queued} of {Count} notifications for comment {CommentID} on news {NewsID}",
+            nameof(NotificationInteractor), nameof(NotifyNewsCommentAsync), queued, recipients.Count, commentID, newsID);
+        return queued;
+    }
+
+    /// <summary>
     /// Tells everyone except <paramref name="addedByUserID"/> that beer <paramref name="beerID"/> was added to
     /// the Ölrýnir season, titled "{name} · {producer}". One shared notification that the adder doesn't see.
     /// </summary>

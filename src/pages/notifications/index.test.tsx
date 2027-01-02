@@ -202,6 +202,27 @@ describe("NotificationsPage", () => {
     ).not.toHaveTextContent("·");
   });
 
+  it("labels a newsComment notification as Athugasemd", async () => {
+    mockList({
+      lastSeen: null,
+      notifications: [
+        {
+          id: "nc1",
+          type: "newsComment",
+          title: "Jón skrifaði athugasemd við „Stórfrétt“",
+          link: "/news/42",
+          created: "2026-03-01T13:00:00Z",
+        },
+      ],
+    });
+    renderPage();
+    const link = await screen.findByRole("link", {
+      name: /Jón skrifaði athugasemd við/,
+    });
+    expect(link).toHaveTextContent("Athugasemd ·");
+    expect(link).toHaveAttribute("href", "/news/42");
+  });
+
   it.each([
     ["event", "Viðburður á næstunni ·"],
     ["event-changed", "Breyttur viðburður ·"],

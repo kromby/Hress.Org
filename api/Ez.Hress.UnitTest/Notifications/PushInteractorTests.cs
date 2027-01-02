@@ -200,4 +200,25 @@ public class PushInteractorTests
         _sender.Verify(s => s.SendAsync(It.Is<PushSubscription>(x => x.UserID == 7), It.IsAny<PushPayload>()), Times.Never);
         Assert.Equal(new PushRunResult(1, 0, 0), result);
     }
+
+    [Fact]
+    public async Task Send_NewsCommentNotification_UsesNewCommentTitle_OnlyToRecipient()
+    {
+        _notifications.Setup(n => n.GetAsync("nc1")).ReturnsAsync(new Notification
+        {
+            ID = "nc1",
+            Type = NotificationTypes.NewsComment,
+            Title = "Jón skrifaði athugasemd við „Stórfrétt“",
+            Link = "/news/42",
+            RecipientUserID = 8
+        });
+        SetSubs(Sub("a", 7), Sub("b", 8));
+
+        var result = await _sut.SendAsync("nc1");
+
+        var expected = new PushPayload("Ný athugasemd", "Jón skrifaði athugasemd við „Stórfrétt“", "/news/42");
+        _sender.Verify(s => s.SendAsync(It.Is<PushSubscription>(x => x.UserID == 8), expected), Times.Once);
+        _sender.Verify(s => s.SendAsync(It.Is<PushSubscription>(x => x.UserID == 7), It.IsAny<PushPayload>()), Times.Never);
+        Assert.Equal(new PushRunResult(1, 0, 0), result);
+    }
 }
