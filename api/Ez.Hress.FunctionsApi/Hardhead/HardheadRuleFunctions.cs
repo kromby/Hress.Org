@@ -17,15 +17,15 @@ public class HardheadRuleFunctions
 {
     private const string _class = nameof(HardheadRuleFunctions);
 
-    private readonly AuthenticationInteractor _authenticationInteractor;
+    private readonly TokenValidator _tokenValidator;
     private readonly RuleInteractor _ruleInteractor;
     private readonly PostElectionInteractor _postElectionInteractor;
     private readonly ILogger<HardheadRuleFunctions> _log;
 
-    public HardheadRuleFunctions(AuthenticationInteractor authenticationInteractor, RuleInteractor ruleInteractor, PostElectionInteractor postElectionInteractor, ILogger<HardheadRuleFunctions> log)
+    public HardheadRuleFunctions(TokenValidator tokenValidator, RuleInteractor ruleInteractor, PostElectionInteractor postElectionInteractor, ILogger<HardheadRuleFunctions> log)
     {
         _ruleInteractor = ruleInteractor;
-        _authenticationInteractor = authenticationInteractor;
+        _tokenValidator = tokenValidator;
         _postElectionInteractor = postElectionInteractor;
         _log = log;
     }
@@ -92,7 +92,7 @@ public class HardheadRuleFunctions
         _log.LogInformation("[HardheadRuleFunctions] C# HTTP trigger function processed a request.");
         _log.LogInformation($"[HardheadRuleFunctions] Host: {req.Host.Value}");
 
-        var isJWTValid = AuthenticationUtil.GetAuthenticatedUserID(_authenticationInteractor, req.Headers, _log, out int userID);
+        var isJWTValid = AuthenticationUtil.GetAuthenticatedUserID(_tokenValidator, req.Headers, _log, out int userID);
         if (!isJWTValid)
         {
             _log.LogInformation("[HardheadRuleFunctions] JWT is not valid!");

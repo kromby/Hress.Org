@@ -13,13 +13,13 @@ public class EventRsvpFunctions
 {
     private static readonly JsonSerializerOptions RequestJsonOptions = new() { PropertyNameCaseInsensitive = true };
 
-    private readonly AuthenticationInteractor _authenticationInteractor;
+    private readonly TokenValidator _tokenValidator;
     private readonly EventRsvpInteractor _rsvpInteractor;
     private readonly ILogger<EventRsvpFunctions> _log;
 
-    public EventRsvpFunctions(AuthenticationInteractor authenticationInteractor, EventRsvpInteractor rsvpInteractor, ILogger<EventRsvpFunctions> log)
+    public EventRsvpFunctions(TokenValidator tokenValidator, EventRsvpInteractor rsvpInteractor, ILogger<EventRsvpFunctions> log)
     {
-        _authenticationInteractor = authenticationInteractor;
+        _tokenValidator = tokenValidator;
         _rsvpInteractor = rsvpInteractor;
         _log = log;
     }
@@ -30,7 +30,7 @@ public class EventRsvpFunctions
     {
         _log.LogInformation("[{Class}.{Method}] C# HTTP trigger function processed a request.", nameof(EventRsvpFunctions), nameof(RunRsvpsAsync));
 
-        if (!AuthenticationUtil.GetAuthenticatedUserID(_authenticationInteractor, req.Headers, _log, out _))
+        if (!AuthenticationUtil.GetAuthenticatedUserID(_tokenValidator, req.Headers, _log, out _))
             return new UnauthorizedResult();
 
         try
@@ -51,7 +51,7 @@ public class EventRsvpFunctions
     {
         _log.LogInformation("[{Class}.{Method}] C# HTTP trigger function processed a request.", nameof(EventRsvpFunctions), nameof(RunRsvpSaveAsync));
 
-        if (!AuthenticationUtil.GetAuthenticatedUserID(_authenticationInteractor, req.Headers, _log, out var userId))
+        if (!AuthenticationUtil.GetAuthenticatedUserID(_tokenValidator, req.Headers, _log, out var userId))
             return new UnauthorizedResult();
 
         try

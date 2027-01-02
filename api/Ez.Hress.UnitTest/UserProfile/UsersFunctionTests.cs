@@ -25,9 +25,9 @@ public class UsersFunctionTests
 
     public UsersFunctionTests()
     {
-        var authentication = new AuthenticationInteractor(new AuthenticationInfo(Key, "issuer", "audience", "salt", Key), Mock.Of<ILogger<AuthenticationInteractor>>());
+        var tokenValidator = new TokenValidator(new AuthenticationInfo(Key, "issuer", "audience"), Mock.Of<ILogger<TokenValidator>>());
         var profiles = new UserProfileInteractor(_dataAccess.Object, _users.Object, Mock.Of<ILogger<UserProfileInteractor>>());
-        _function = new UsersFunction(authentication, profiles, _users.Object, Mock.Of<ILogger<UsersFunction>>());
+        _function = new UsersFunction(tokenValidator, profiles, _users.Object, Mock.Of<ILogger<UsersFunction>>());
 
         var ids = Enumerable.Range(1, 8).ToList();
         _users.Setup(x => x.GetUsers("US_L_HRESS")).ReturnsAsync([.. ids.Select(id => new UserBasicEntity { ID = id, Username = $"user{id}" })]);

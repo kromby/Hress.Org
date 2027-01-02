@@ -20,14 +20,14 @@ public class RatingSaveRequest
 
 public class HardheadRatingFunctions
 {
-    private readonly AuthenticationInteractor _authenticationInteractor;
+    private readonly TokenValidator _tokenValidator;
     private readonly HardheadInteractor _hardheadInteractor;
     private readonly ILogger<HardheadRatingFunctions> _log;
     private readonly string _class = nameof(HardheadRatingFunctions);
 
-    public HardheadRatingFunctions(AuthenticationInteractor authenticationInteractor, HardheadInteractor hardheadInteractor, ILogger<HardheadRatingFunctions> log)
+    public HardheadRatingFunctions(TokenValidator tokenValidator, HardheadInteractor hardheadInteractor, ILogger<HardheadRatingFunctions> log)
     {
-        _authenticationInteractor = authenticationInteractor;
+        _tokenValidator = tokenValidator;
         _hardheadInteractor = hardheadInteractor;
         _log = log;
     }
@@ -40,7 +40,7 @@ public class HardheadRatingFunctions
         stopwatch.Start();
         _log.LogInformation("[{Class}.{Method}] C# HTTP trigger function processed a request.", _class, nameof(Run));
 
-        var isJWTValid = AuthenticationUtil.GetAuthenticatedUserID(_authenticationInteractor, req.Headers, _log, out int userID);
+        var isJWTValid = AuthenticationUtil.GetAuthenticatedUserID(_tokenValidator, req.Headers, _log, out int userID);
 
         try
         {

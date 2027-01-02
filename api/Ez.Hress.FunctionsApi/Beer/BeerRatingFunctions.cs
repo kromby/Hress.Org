@@ -13,13 +13,13 @@ public class BeerRatingFunctions
     private const string _class = nameof(BeerRatingFunctions);
     private static readonly JsonSerializerOptions RequestJsonOptions = new() { PropertyNameCaseInsensitive = true };
 
-    private readonly AuthenticationInteractor _authenticationInteractor;
+    private readonly TokenValidator _tokenValidator;
     private readonly RatingInteractor _ratingInteractor;
     private readonly ILogger<BeerRatingFunctions> _log;
 
-    public BeerRatingFunctions(AuthenticationInteractor authenticationInteractor, RatingInteractor ratingInteractor, ILogger<BeerRatingFunctions> log)
+    public BeerRatingFunctions(TokenValidator tokenValidator, RatingInteractor ratingInteractor, ILogger<BeerRatingFunctions> log)
     {
-        _authenticationInteractor = authenticationInteractor;
+        _tokenValidator = tokenValidator;
         _ratingInteractor = ratingInteractor;
         _log = log;
     }
@@ -31,7 +31,7 @@ public class BeerRatingFunctions
 
         _log.LogInformation("[{Class}.{Method}] C# HTTP trigger function processed a request.", _class, method);
 
-        var isJWTValid = AuthenticationUtil.GetAuthenticatedUserID(_authenticationInteractor, req.Headers, _log, out int userID);
+        var isJWTValid = AuthenticationUtil.GetAuthenticatedUserID(_tokenValidator, req.Headers, _log, out int userID);
         if (!isJWTValid)
         {
             _log.LogInformation("[{Class}.{Method}] JWT is not valid!", _class, method);

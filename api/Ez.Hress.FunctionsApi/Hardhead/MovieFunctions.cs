@@ -16,15 +16,15 @@ namespace Ez.Hress.FunctionsApi.Hardhead;
 public class MovieFunctions
 {
     private readonly string _class = nameof(HardheadFunctions);
-    private readonly AuthenticationInteractor _authenticationInteractor;
+    private readonly TokenValidator _tokenValidator;
     private readonly MovieInteractor _movieInteractor;
     private readonly HardheadInteractor _hardheadInteractor;
     private readonly HardheadParser _hardheadParser;
     private readonly ILogger<MovieFunctions> _log;
 
-    public MovieFunctions(AuthenticationInteractor authenticationInteractor, MovieInteractor movieInteractor, HardheadInteractor hardheadInteractor, HardheadParser hardheadParser, ILogger<MovieFunctions> log)
+    public MovieFunctions(TokenValidator tokenValidator, MovieInteractor movieInteractor, HardheadInteractor hardheadInteractor, HardheadParser hardheadParser, ILogger<MovieFunctions> log)
     {
-        _authenticationInteractor = authenticationInteractor;
+        _tokenValidator = tokenValidator;
         _movieInteractor = movieInteractor;
         _hardheadInteractor = hardheadInteractor;
         _hardheadParser = hardheadParser;
@@ -60,7 +60,7 @@ public class MovieFunctions
         {
             try
             {
-                var isJWTValid = AuthenticationUtil.GetAuthenticatedUserID(_authenticationInteractor, req.Headers, _log, out int userID);
+                var isJWTValid = AuthenticationUtil.GetAuthenticatedUserID(_tokenValidator, req.Headers, _log, out int userID);
                 if (!isJWTValid)
                 {
                     _log.LogInformation("[{Class}.{Function}] JWT is not valid!", _class, methodName);
@@ -119,7 +119,7 @@ public class MovieFunctions
         {
             try
             {
-                var isJWTValid = AuthenticationUtil.GetAuthenticatedUserID(_authenticationInteractor, req.Headers, _log, out int userID);
+                var isJWTValid = AuthenticationUtil.GetAuthenticatedUserID(_tokenValidator, req.Headers, _log, out int userID);
                 if (!isJWTValid)
                 {
                     _log.LogInformation("[{Class}.{Function}]  JWT is not valid!", _class, methodName);

@@ -19,12 +19,12 @@ public class LoginRequiredMiddleware : IFunctionsWorkerMiddleware
     internal static readonly IReadOnlySet<string> OpenFunctions = new HashSet<string> { "imagesContent", "videosContent" };
 
     private const string _class = nameof(LoginRequiredMiddleware);
-    private readonly AuthenticationInteractor _authenticationInteractor;
+    private readonly TokenValidator _tokenValidator;
     private readonly ILogger<LoginRequiredMiddleware> _log;
 
-    public LoginRequiredMiddleware(AuthenticationInteractor authenticationInteractor, ILogger<LoginRequiredMiddleware> log)
+    public LoginRequiredMiddleware(TokenValidator tokenValidator, ILogger<LoginRequiredMiddleware> log)
     {
-        _authenticationInteractor = authenticationInteractor;
+        _tokenValidator = tokenValidator;
         _log = log;
     }
 
@@ -37,7 +37,7 @@ public class LoginRequiredMiddleware : IFunctionsWorkerMiddleware
     internal async Task InvokeAsync(HttpContext context, string functionName, Func<Task> next)
     {
         if (OpenFunctions.Contains(functionName)
-            || AuthenticationUtil.GetAuthenticatedUserID(_authenticationInteractor, context.Request.Headers, _log, out _))
+            || AuthenticationUtil.GetAuthenticatedUserID(_tokenValidator, context.Request.Headers, _log, out _))
         {
             await next();
             return;

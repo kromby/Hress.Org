@@ -17,18 +17,18 @@ public class HardheadAwardFunctions
 {
     private readonly AwardNominateInteractor _awardWriteInteractor;
     private readonly AwardNominationInteractor _awardReadInteractor;
-    private readonly AuthenticationInteractor _authenticationInteractor;
+    private readonly TokenValidator _tokenValidator;
     private readonly HardheadAwardInteractor _hardheadAwardInteractor;
     private readonly ILogger<HardheadAwardFunctions> _log;
 
         public HardheadAwardFunctions(
-            AuthenticationInteractor authenticationInteractor, 
+            TokenValidator tokenValidator, 
         AwardNominateInteractor awardWriteInteractor, 
         AwardNominationInteractor awardReadInteractor,
         HardheadAwardInteractor hardheadAwardInteractor,
         ILogger<HardheadAwardFunctions> log)
     {
-        _authenticationInteractor = authenticationInteractor;
+        _tokenValidator = tokenValidator;
         _awardWriteInteractor = awardWriteInteractor;
         _awardReadInteractor = awardReadInteractor;
         _hardheadAwardInteractor = hardheadAwardInteractor;
@@ -45,7 +45,7 @@ public class HardheadAwardFunctions
         _log.LogInformation("[RunAwardNominations] C# HTTP trigger function processed a request.");
         _log.LogInformation($"[RunAwardNominations] Host: {req.Host.Value}");
 
-        var isJWTValid = AuthenticationUtil.GetAuthenticatedUserID(_authenticationInteractor, req.Headers, _log, out int userID);
+        var isJWTValid = AuthenticationUtil.GetAuthenticatedUserID(_tokenValidator, req.Headers, _log, out int userID);
         if (!isJWTValid)
         {
             _log.LogInformation("[RunAwardNominations] JWT is not valid!");

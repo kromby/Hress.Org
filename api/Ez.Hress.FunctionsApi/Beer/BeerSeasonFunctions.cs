@@ -11,14 +11,14 @@ public class BeerSeasonFunctions
 {
     private const string _class = nameof(BeerSeasonFunctions);
 
-    private readonly AuthenticationInteractor _authenticationInteractor;
+    private readonly TokenValidator _tokenValidator;
     private readonly SeasonInteractor _seasonInteractor;
     private readonly RankingInteractor _rankingInteractor;
     private readonly ILogger<BeerSeasonFunctions> _log;
 
-    public BeerSeasonFunctions(AuthenticationInteractor authenticationInteractor, SeasonInteractor seasonInteractor, RankingInteractor rankingInteractor, ILogger<BeerSeasonFunctions> log)
+    public BeerSeasonFunctions(TokenValidator tokenValidator, SeasonInteractor seasonInteractor, RankingInteractor rankingInteractor, ILogger<BeerSeasonFunctions> log)
     {
-        _authenticationInteractor = authenticationInteractor;
+        _tokenValidator = tokenValidator;
         _seasonInteractor = seasonInteractor;
         _rankingInteractor = rankingInteractor;
         _log = log;
@@ -31,7 +31,7 @@ public class BeerSeasonFunctions
 
         _log.LogInformation("[{Class}.{Method}] C# HTTP trigger function processed a request.", _class, method);
 
-        var isJWTValid = AuthenticationUtil.GetAuthenticatedUserID(_authenticationInteractor, req.Headers, _log, out int _);
+        var isJWTValid = AuthenticationUtil.GetAuthenticatedUserID(_tokenValidator, req.Headers, _log, out int _);
         if (!isJWTValid)
         {
             _log.LogInformation("[{Class}.{Method}] JWT is not valid!", _class, method);
@@ -57,7 +57,7 @@ public class BeerSeasonFunctions
 
         _log.LogInformation("[{Class}.{Method}] C# HTTP trigger function processed a request.", _class, method);
 
-        var isJWTValid = AuthenticationUtil.GetAuthenticatedUserID(_authenticationInteractor, req.Headers, _log, out int _);
+        var isJWTValid = AuthenticationUtil.GetAuthenticatedUserID(_tokenValidator, req.Headers, _log, out int _);
         if (!isJWTValid)
         {
             _log.LogInformation("[{Class}.{Method}] JWT is not valid!", _class, method);
@@ -83,7 +83,7 @@ public class BeerSeasonFunctions
 
         _log.LogInformation("[{Class}.{Method}] C# HTTP trigger function processed a request.", _class, method);
 
-        var isJWTValid = AuthenticationUtil.GetAuthenticatedUserID(_authenticationInteractor, req.Headers, _log, out int _);
+        var isJWTValid = AuthenticationUtil.GetAuthenticatedUserID(_tokenValidator, req.Headers, _log, out int _);
         if (!isJWTValid)
         {
             _log.LogInformation("[{Class}.{Method}] JWT is not valid!", _class, method);
