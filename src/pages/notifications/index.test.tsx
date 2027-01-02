@@ -236,7 +236,7 @@ describe("NotificationsPage", () => {
     });
     let resolveGet: (v: unknown) => void = jest.fn();
     mockedAxios.get.mockReturnValue(
-      new Promise((resolve) => {
+      new Promise<unknown>((resolve) => {
         resolveGet = resolve;
       }) as Promise<never>
     );

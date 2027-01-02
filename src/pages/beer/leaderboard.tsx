@@ -6,6 +6,7 @@ import { formatAverage } from "./components/BeerSidebar";
 import { HressPage, useHressAuth } from "./hress";
 import {
   isUnauthorized,
+  LiveQueryOptions,
   useCurrentSeason,
   useSeasonBeers,
 } from "./hooks/useBeerApi";
@@ -230,7 +231,7 @@ const LeaderboardPage = () => {
     refetchOnWindowFocus: true,
     refetchInterval: LEADERBOARD_POLL_MS,
   });
-  const liveOptions = {
+  const liveOptions: LiveQueryOptions = {
     refetchOnWindowFocus: true,
     refetchInterval: season.data?.isOpen ? LEADERBOARD_POLL_MS : false,
   };
