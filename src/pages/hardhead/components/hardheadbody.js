@@ -1,37 +1,36 @@
-import { useEffect, useState } from "react";
 import config from "react-global-configuration";
 import Guests from "./guests";
 import Movie from "./movie";
 
+/**
+ * @param {{
+ *   id: number,
+ *   name?: string,
+ *   description?: string,
+ *   viewNight?: boolean,
+ *   viewMovie?: boolean,
+ *   viewGuests?: boolean,
+ *   imageHeight?: string,
+ *   movie?: any,
+ *   dateShown?: string,
+ *   guests?: any[],
+ * }} props
+ */
 const HardheadBody = ({
   id,
   name,
   description,
-  viewNight,
-  viewMovie,
-  viewGuests,
+  viewNight = true,
+  viewMovie = true,
+  viewGuests = true,
   imageHeight,
   movie,
   dateShown,
   guests,
 }) => {
-  const [showNight, setShowNight] = useState(true);
-  const [showMovie, setShowMovie] = useState(true);
-  const [showGuests, setShowGuests] = useState(true);
-
-  useEffect(() => {
-    if (viewNight !== undefined) {
-      setShowNight(viewNight);
-    }
-
-    if (viewMovie !== undefined) {
-      setShowMovie(viewMovie);
-    }
-
-    if (viewGuests !== undefined) {
-      setShowGuests(viewGuests);
-    }
-  }, [viewNight, viewMovie, viewGuests]);
+  const showNight = viewNight ?? true;
+  const showMovie = viewMovie ?? true;
+  const showGuests = viewGuests ?? true;
 
   return [
     movie?.posterPhoto?.href ? (

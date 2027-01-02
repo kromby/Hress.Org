@@ -1,15 +1,42 @@
+import { useMemo } from "react";
 import { useParams } from "react-router-dom";
 
 import { useAward } from "../../../hooks/hardhead/useAward";
+import { useAwardWinnersByHref } from "../../../hooks/hardhead/useAwardWinners";
 import { Post } from "../../../components";
 import AwardsWinners from "./awardsWinners";
+import { WinnerEntity } from "../../../types/winnerEntity";
 
 const AwardsByType = () => {
   const params = useParams();
+  const awardId = params.id ? parseInt(params.id, 10) : 0;
+
+  const { award, error, isLoading } = useAward(awardId);
+  // Load all winners for this award in one call instead of one request per year.
+  const {
+    winners: allWinners,
+    error: winnersError,
+    isLoading: winnersLoading,
+  } = useAwardWinnersByHref(
+    award?.winners?.href ?? "",
+    undefined,
+    undefined,
+    undefined,
+    Boolean(award?.winners?.href)
+  );
+
+  const winnersByYear = useMemo(() => {
+    const map = new Map<number, WinnerEntity[]>();
+    if (!allWinners) return map;
+    for (const winner of allWinners) {
+      const list = map.get(winner.year) ?? [];
+      list.push(winner);
+      map.set(winner.year, list);
+    }
+    return map;
+  }, [allWinners]);
 
   if (!params.id) return null;
-
-  const { award, error, isLoading } = useAward(parseInt(params.id));
 
   return (
     <div id="main">
@@ -28,6 +55,9 @@ const AwardsByType = () => {
                   href={award.winners.href}
                   year={year.id}
                   position={undefined}
+                  initialWinners={winnersByYear.get(Number(year.name)) ?? []}
+                  loading={winnersLoading}
+                  fetchError={winnersError}
                 />
               }
             />

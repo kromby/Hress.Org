@@ -6,5 +6,7 @@ public interface IHardheadStatisticsDataAccess
 {
     Task<IList<StatisticBase>> GetUserStatistic(DateTime fromDate, int attendanceTypeId);
 
+    Task<IList<UserAttendanceRecord>> GetUserAttendanceRecordsAsync(int userId);
+
     Task<IList<StatisticBase>> GetAttendanceStatistic(DateTime fromDate);
 }

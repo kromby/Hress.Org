@@ -1,11 +1,10 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import config from "react-global-configuration";
 import axios from "axios";
 import { Post } from "../../../../components";
 import HardheadBody from "../../components/hardheadbody";
 import { useAuth } from "../../../../context/auth";
-import { HardheadNight } from "../../../../types/hardheadNight";
-import { useHardhead } from "../../../../hooks/hardhead/useHardhead";
+import { useHardheadNightsByHref } from "../../../../hooks/hardhead/useHardhead";
 import { ElectionModuleProps } from ".";
 import { useLocation, useNavigate } from "react-router-dom";
 import { isElectionClosed } from "./electionClosed";
@@ -17,20 +16,16 @@ const TwentyYearOldMovie = ({
   onSubmit,
 }: ElectionModuleProps) => {
   const { authTokens } = useAuth();
-  const [movies, setMovies] = useState<HardheadNight[]>([]);
+  const {
+    nights: movies,
+    isLoading,
+    isError,
+    refetch,
+  } = useHardheadNightsByHref(Href);
   const [value, setValue] = useState(-1);
   const [error, setError] = useState("");
-  const { fetchByHref } = useHardhead();
   const navigate = useNavigate();
   const location = useLocation();
-
-  useEffect(() => {
-    const loadNights = async () => {
-      const result = await fetchByHref(Href || "");
-      setMovies(result);
-    };
-    loadNights();
-  }, [Href]);
 
   const handleSubmit = async () => {
     if (authTokens === undefined) {
@@ -82,46 +77,65 @@ const TwentyYearOldMovie = ({
           </section>
         }
       />
-      {movies
-        ? movies.map((hardhead) => (
-            <Post
-              key={hardhead.id}
-              id={hardhead.id}
-              title={hardhead.name}
-              date={hardhead.date}
-              dateFormatted={hardhead.dateString}
-              body={
-                <HardheadBody
-                  id={hardhead.id}
-                  name={hardhead.name}
-                  description={hardhead.description}
-                  viewNight={false}
-                  viewGuests={false}
-                  imageHeight={"270px"}
-                  movie={hardhead.movie}
-                  viewMovie
-                  dateShown={hardhead.date}
-                />
-              }
-              actions={
-                <ul className="actions">
-                  <div
-                    key={hardhead.id}
-                    onClick={() => handleChange(hardhead.id)}
-                  >
-                    <input
-                      type="radio"
-                      radioGroup={"id_radio"}
-                      checked={hardhead.id === value}
-                      onChange={() => handleChange(hardhead.id)}
-                    />
-                    <label>Ég vil sjá þessa mynd</label>
-                  </div>
-                </ul>
-              }
-            />
-          ))
-        : null}
+      {isLoading ? (
+        <Post id="loading" title="Sæki myndir..." />
+      ) : isError ? (
+        <Post
+          id="error"
+          title="Ekki tókst að sækja myndir"
+          body={
+            <section>
+              <p>Villa kom upp við að sækja myndir. Reyndu aftur.</p>
+              <button
+                type="button"
+                className="button"
+                onClick={() => refetch()}
+              >
+                Reyna aftur
+              </button>
+            </section>
+          }
+        />
+      ) : (
+        movies.map((hardhead) => (
+          <Post
+            key={hardhead.id}
+            id={hardhead.id}
+            title={hardhead.name}
+            date={hardhead.date}
+            dateFormatted={hardhead.dateString}
+            body={
+              <HardheadBody
+                id={hardhead.id}
+                name={hardhead.name}
+                description={hardhead.description}
+                viewNight={false}
+                viewGuests={false}
+                imageHeight={"270px"}
+                movie={hardhead.movie}
+                viewMovie
+                dateShown={hardhead.date}
+              />
+            }
+            actions={
+              <ul className="actions">
+                <div
+                  key={hardhead.id}
+                  onClick={() => handleChange(hardhead.id)}
+                >
+                  <input
+                    type="radio"
+                    radioGroup={"id_radio"}
+                    checked={hardhead.id === value}
+                    onChange={() => handleChange(hardhead.id)}
+                  />
+                  <label>Ég vil sjá þessa mynd</label>
+                </div>
+              </ul>
+            }
+          />
+        ))
+      )}
 
       <ul className="actions pagination">
         {error ? (

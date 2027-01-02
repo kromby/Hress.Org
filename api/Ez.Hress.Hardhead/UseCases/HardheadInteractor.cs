@@ -15,59 +15,222 @@ public class HardheadInteractor
         _log = log;
     }
 
-    public async Task<HardheadNight> GetHardheadAsync(int id)
+    public async Task<HardheadNight> GetHardheadAsync(int id, int? userID = null)
     {
         _log.LogInformation("[{Class}] Getting Hardhead '{ID}'", _class, id);
-        return await _hardheadDataAccess.GetHardhead(id);
+        var night = await _hardheadDataAccess.GetHardhead(id);
+        if (night != null && night.ID > 0)
+        {
+            await EnrichHardheadsAsync(new List<HardheadNight> { night }, userID);
+        }
+        return night!;
     }
 
-    public async Task<IList<HardheadNight>> GetHardheadsAsync(DateTime fromDate)
+    public async Task<IList<HardheadNight>> GetHardheadsAsync(DateTime fromDate, int? userID = null)
     {
         _log.LogInformation("[{Class}] Getting all Hardheads from '{from}' until now", _class, fromDate);
-        return await IncludeGuestsAsync(await _hardheadDataAccess.GetHardheads(fromDate, DateTime.UtcNow.AddDays(-1)));
+        return await EnrichHardheadsAsync(await _hardheadDataAccess.GetHardheads(fromDate, DateTime.UtcNow.AddDays(-1)), userID);
     }
 
-    public async Task<IList<HardheadNight>> GetHardheadsAsync(int parentID)
+    public async Task<IList<HardheadNight>> GetHardheadsAsync(int parentID, int? userID = null)
     {
         _log.LogInformation("[{Class}] Getting all Hardheads for parent '{ParentID}'", _class, parentID);
-        return await IncludeGuestsAsync(await _hardheadDataAccess.GetHardheads(parentID));
+        return await EnrichHardheadsAsync(await _hardheadDataAccess.GetHardheads(parentID), userID);
     }
 
-    public async Task<IList<HardheadNight>> GetHardheadsByMovieAsync(string nameAndActorFilter)
+    public async Task<IList<HardheadNight>> GetHardheadsByMovieAsync(string nameAndActorFilter, int? userID = null)
     {
         _log.LogInformation("[{Class}] Getting all Hardheads by movie filter '{Filter}'", _class, nameAndActorFilter);
-        return await IncludeGuestsAsync(await _hardheadDataAccess.GetHardheadsByMovieFilterAsync(nameAndActorFilter));
+        return await EnrichHardheadsAsync(await _hardheadDataAccess.GetHardheadsByMovieFilterAsync(nameAndActorFilter), userID);
     }
 
-    public async Task<IList<HardheadNight>> GetNextHardheadAsync()
+    public async Task<IList<HardheadNight>> GetNextHardheadAsync(int? userID = null)
     {
         var list = await _hardheadDataAccess.GetHardheads(DateTime.UtcNow.AddDays(-1), DateTime.UtcNow.AddMonths(2));
-        return await IncludeGuestsAsync(list);
+        return await EnrichHardheadsAsync(list, userID);
     }
 
-    public async Task<IList<HardheadNight>> GetHardheadsAsync(int userID, UserType type)
+    public async Task<IList<HardheadNight>> GetHardheadsAsync(int userID, UserType type, int? currentUserID = null)
     {
         var idList = await _hardheadDataAccess.GetHardheadIDs(userID, type).ConfigureAwait(false);
 
         if (idList != null && idList.Any())
         {
-            return await IncludeGuestsAsync(await _hardheadDataAccess.GetHardheads(idList).ConfigureAwait(false));
+            return await EnrichHardheadsAsync(await _hardheadDataAccess.GetHardheads(idList).ConfigureAwait(false), currentUserID);
         }
         return new List<HardheadNight>();
     }
 
-    // Loads the guests of every night in one query so list pages don't need a guests call per night.
-    private async Task<IList<HardheadNight>> IncludeGuestsAsync(IList<HardheadNight> list)
+    // Loads guests, ratings, and actions in batched calls so list and election pages don't make per-night API calls.
+    private async Task<IList<HardheadNight>> EnrichHardheadsAsync(IList<HardheadNight> list, int? userID, DateTime? date = null)
     {
         if (list == null || list.Count == 0)
             return list ?? new List<HardheadNight>();
 
-        var guestsByNight = await _hardheadDataAccess.GetGuestsForHardheads(list.Select(n => n.ID).ToList());
+        await IncludeGuestsAsync(list);
+        await IncludeRatingsAsync(list, userID, date);
+        await IncludeActionsAsync(list, userID);
+        return list;
+    }
+
+    private async Task IncludeGuestsAsync(IList<HardheadNight> list)
+    {
+        var guestsByNight = await _hardheadDataAccess.GetGuestsForHardheads(list.Select(n => n.ID).ToList())
+            ?? new Dictionary<int, IList<UserBasicEntity>>();
         foreach (var night in list)
         {
             night.Guests = guestsByNight.TryGetValue(night.ID, out var guests) ? guests : new List<UserBasicEntity>();
         }
-        return list;
+    }
+
+    private async Task IncludeRatingsAsync(IList<HardheadNight> list, int? userID, DateTime? date = null)
+    {
+        var currentDate = date ?? DateTime.UtcNow;
+        var myRatingIds = new List<int>();
+        var avgRatingIds = new List<int>();
+
+        foreach (var night in list)
+        {
+            if (IsCurrentRatingPeriod(night.Date, currentDate))
+            {
+                if (!userID.HasValue)
+                    continue;
+
+                var attended = night.Guests != null && night.Guests.Any(g => g.ID == userID.Value);
+                if (attended)
+                    myRatingIds.Add(night.ID);
+                else
+                    avgRatingIds.Add(night.ID);
+            }
+            else
+            {
+                avgRatingIds.Add(night.ID);
+                if (userID.HasValue)
+                    myRatingIds.Add(night.ID);
+            }
+        }
+
+        Task<IDictionary<int, IDictionary<string, int>>> myRatingsTask = userID.HasValue && myRatingIds.Count > 0
+            ? _hardheadDataAccess.GetMyRatingsForHardheadsAsync(myRatingIds, userID.Value)
+            : Task.FromResult<IDictionary<int, IDictionary<string, int>>>(new Dictionary<int, IDictionary<string, int>>());
+
+        Task<IDictionary<int, IDictionary<string, RatingInfo>>> avgRatingsTask = avgRatingIds.Count > 0
+            ? _hardheadDataAccess.GetAverageRatingsForHardheadsAsync(avgRatingIds)
+            : Task.FromResult<IDictionary<int, IDictionary<string, RatingInfo>>>(new Dictionary<int, IDictionary<string, RatingInfo>>());
+
+        await Task.WhenAll(myRatingsTask, avgRatingsTask);
+
+        var myRatingsByNight = myRatingsTask.Result ?? new Dictionary<int, IDictionary<string, int>>();
+        var avgRatingsByNight = avgRatingsTask.Result ?? new Dictionary<int, IDictionary<string, RatingInfo>>();
+
+        foreach (var night in list)
+        {
+            myRatingsByNight.TryGetValue(night.ID, out var myRating);
+            avgRatingsByNight.TryGetValue(night.ID, out var avgRating);
+            night.Ratings = BuildRatingEntity(night, userID, currentDate, night.Guests, myRating, avgRating);
+        }
+    }
+
+    private async Task IncludeActionsAsync(IList<HardheadNight> list, int? userID)
+    {
+        if (!userID.HasValue)
+            return;
+
+        foreach (var night in list)
+        {
+            if (userID.Value == night.Host.ID || userID.Value == 2630)
+            {
+                night.Actions = await _hardheadDataAccess.GetActions(night.ID) ?? new List<ComponentEntity>();
+            }
+            else
+            {
+                night.Actions = new List<ComponentEntity>();
+            }
+        }
+    }
+
+    private static bool IsCurrentRatingPeriod(DateTime nightDate, DateTime currentDate)
+    {
+        return nightDate.Year == currentDate.Year || (currentDate.Month == 1 && nightDate.Year == currentDate.Year - 1);
+    }
+
+    private static RatingEntity? BuildRatingEntity(
+        HardheadNight night,
+        int? userID,
+        DateTime currentDate,
+        IList<UserBasicEntity>? guests,
+        IDictionary<string, int>? myRating,
+        IDictionary<string, RatingInfo>? avgRating)
+    {
+        var ratings = new RatingEntity
+        {
+            ID = night.ID,
+            UserID = userID,
+            Ratings = new List<RatingInfo>
+            {
+                new RatingInfo("Einkunn", "REP_C_RTNG"),
+                new RatingInfo("Einkunn myndar", "REP_C_MRTNG")
+            } // TODO Read from database GEN_TYPE table WHERE GroupType = 330
+        };
+
+        if (IsCurrentRatingPeriod(night.Date, currentDate))
+        {
+            if (!userID.HasValue)
+                return null;
+
+            if (guests != null && guests.Any(g => g.ID == userID.Value)) // User attended night
+            {
+                if (myRating != null)
+                {
+                    foreach (var rating in ratings.Ratings)
+                    {
+                        if (myRating.TryGetValue(rating.Code, out var currentMyRating))
+                            rating.MyRating = currentMyRating;
+                    }
+                }
+            }
+            else // user is host or did not attend
+            {
+                ratings.Readonly = true;
+                if (avgRating != null)
+                {
+                    foreach (var rating in ratings.Ratings)
+                    {
+                        if (avgRating.TryGetValue(rating.Code, out var ratingInfo))
+                            rating.NumberOfRatings = ratingInfo.NumberOfRatings;
+                    }
+                }
+            }
+        }
+        else
+        {
+            ratings.Readonly = true;
+
+            if (avgRating != null)
+            {
+                foreach (var rating in ratings.Ratings)
+                {
+                    if (avgRating.TryGetValue(rating.Code, out var ratingInfo))
+                    {
+                        rating.NumberOfRatings = ratingInfo.NumberOfRatings;
+                        rating.AverageRating = ratingInfo.AverageRating.HasValue
+                            ? Math.Round(ratingInfo.AverageRating.Value, 1)
+                            : ratingInfo.AverageRating;
+                    }
+                }
+            }
+
+            if (myRating != null)
+            {
+                foreach (var rating in ratings.Ratings)
+                {
+                    if (myRating.TryGetValue(rating.Code, out int currentMyRating))
+                        rating.MyRating = currentMyRating;
+                }
+            }
+        }
+
+        return ratings;
     }
 
     public async Task SaveHardheadAsync(HardheadNight night, int userID)
@@ -125,8 +288,7 @@ public class HardheadInteractor
         var hardhead = await _hardheadDataAccess.GetHardhead(hardheadID).ConfigureAwait(false);
         if (userID == hardhead.Host.ID || userID == 2630)
         {
-            actionsTask.Wait();
-            return actionsTask.Result;
+            return await actionsTask.ConfigureAwait(false);
         }
 
         return new List<ComponentEntity>();
@@ -186,82 +348,33 @@ public class HardheadInteractor
 
     public async Task<RatingEntity?> GetRatingAsync(int ID, int? userID = null, DateTime? date = null)
     {
-        var currentDate = date.HasValue ? date : DateTime.UtcNow;
-
+        var currentDate = date ?? DateTime.UtcNow;
         var night = await _hardheadDataAccess.GetHardhead(ID).ConfigureAwait(false);
 
-        var ratings = new RatingEntity
-        {
-            ID = ID,
-            UserID = userID,
-            Ratings = new List<RatingInfo>
-            {
-                new RatingInfo("Einkunn", "REP_C_RTNG"),
-                new RatingInfo("Einkunn myndar", "REP_C_MRTNG")
-            } // TODO Read from database GEN_TYPE table WHERE GroupType = 330
-        };
-
-        if (night.Date.Year == currentDate.Value.Year || (currentDate.Value.Month == 1 && night.Date.Year == currentDate.Value.Year - 1))
+        if (IsCurrentRatingPeriod(night.Date, currentDate))
         {
             if (!userID.HasValue)
                 return null;
 
-            var list = await _hardheadDataAccess.GetGuests(ID);
-            if (list != null && list.Count(g => g.ID == userID.Value) > 0) // User attended night
+            var guests = await _hardheadDataAccess.GetGuests(ID);
+            if (guests != null && guests.Any(g => g.ID == userID.Value))
             {
                 var myRating = await _hardheadDataAccess.GetMyRatingAsync(ID, userID.Value).ConfigureAwait(false);
-                foreach (var rating in ratings.Ratings)
-                {
-                    if (myRating.TryGetValue(rating.Code, out var currentMyRating))
-                        rating.MyRating = currentMyRating;
-                }
+                return BuildRatingEntity(night, userID, currentDate, guests, myRating, null);
             }
-            else // user is host or did not attend
-            {
-                var result = await _hardheadDataAccess.GetAverageRatingAsync(ID);
-                ratings.Readonly = true;
 
-                foreach (var rating in ratings.Ratings)
-                {
-                    if (result.TryGetValue(rating.Code, out var ratingInfo))
-                        rating.NumberOfRatings = ratingInfo.NumberOfRatings;
-                }
-            }
+            var avgRating = await _hardheadDataAccess.GetAverageRatingAsync(ID);
+            return BuildRatingEntity(night, userID, currentDate, guests, null, avgRating);
         }
-        else
-        {
-            ratings.Readonly = true;
 
-            Task<IDictionary<string, RatingInfo>> avgRatingsTask = _hardheadDataAccess.GetAverageRatingAsync(ID);
-            Task<IDictionary<string, int>>? myRatingTask = null;
-            if (userID.HasValue)
-            {
-                myRatingTask = _hardheadDataAccess.GetMyRatingAsync(ID, userID.Value);
-            }
-            var result = await avgRatingsTask;
+        var avgRatingsTask = _hardheadDataAccess.GetAverageRatingAsync(ID);
+        Task<IDictionary<string, int>>? myRatingTask = userID.HasValue
+            ? _hardheadDataAccess.GetMyRatingAsync(ID, userID.Value)
+            : null;
 
-            foreach (var rating in ratings.Ratings)
-            {
-                if (result.TryGetValue(rating.Code, out var ratingInfo))
-                {
-                    rating.NumberOfRatings = ratingInfo.NumberOfRatings;
-                    rating.AverageRating = ratingInfo.AverageRating.HasValue ? Math.Round(ratingInfo.AverageRating.Value, 1) : ratingInfo.AverageRating;
-                }
-
-            }
-
-            if (myRatingTask != null)
-            {
-                var myRatings = await myRatingTask;
-                foreach (var rating in ratings.Ratings)
-                {
-                    if (myRatings.TryGetValue(rating.Code, out int myRating))
-                        rating.MyRating = myRating;
-
-                }
-            }
-        }
-        return ratings;
+        var avgRatings = await avgRatingsTask;
+        var myRatings = myRatingTask != null ? await myRatingTask : null;
+        return BuildRatingEntity(night, userID, currentDate, null, myRatings, avgRatings);
     }
 
     public async Task<bool> SaveRatingAsync(int id, int userId, string typeCode, int rating)

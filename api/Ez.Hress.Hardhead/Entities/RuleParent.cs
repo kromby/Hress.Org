@@ -9,8 +9,10 @@ public class RuleParent : EntityBase<int>
     public HrefEntity SubRules
     {
         get => new()
-{
-Href = string.Format("/api/hardhead/rules/{0}", ID)
-};
+        {
+            Href = string.Format("/api/hardhead/rules/{0}", ID)
+        };
     }
+
+    public IList<RuleChild>? Children { get; set; }
 }

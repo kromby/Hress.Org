@@ -7,41 +7,29 @@ const UserStatistics = ({ id }) => {
   const [userStatistics, setUserStatistics] = useState([]);
 
   useEffect(() => {
-    const getUserStatistics = async (attendanceType, period) => {
-      const url = `${config.get(
-        "apiPath"
-      )}/api/hardhead/statistics/users/${id}?attendanceType=${attendanceType}&periodType=${period}`;
-      try {
-        const response = await axios.get(url);
-        return response.data;
-      } catch (e) {
-        console.error(e);
-        return null;
-      }
-    };
+    let cancelled = false;
 
     const getData = async () => {
-      let tempArray = [];
-      for (let i = 0; i <= 4; i++) {
-        const result = await getUserStatistics(52, i);
-        if (result) {
-          tempArray = [...tempArray, result];
+      const url = `${config.get(
+        "apiPath"
+      )}/api/hardhead/statistics/users/${id}/summary`;
+      try {
+        const response = await axios.get(url);
+        if (!cancelled) {
+          setUserStatistics(Array.isArray(response.data) ? response.data : []);
         }
-        setUserStatistics(tempArray);
-      }
-
-      for (let i = 0; i <= 4; i++) {
-        const result = await getUserStatistics(53, i);
-        if (result) {
-          tempArray = [...tempArray, result];
+      } catch (e) {
+        console.error(e);
+        if (!cancelled) {
+          setUserStatistics([]);
         }
       }
-      setUserStatistics(tempArray);
     };
 
-    if (userStatistics.length < 1) {
-      getData();
-    }
+    getData();
+    return () => {
+      cancelled = true;
+    };
   }, [id]);
 
   const getPeriodTypeName = (period) => {

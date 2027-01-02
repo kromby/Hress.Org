@@ -106,6 +106,38 @@ public class HardheadStatisticFunctions
         }
     }
 
+    [Function("hardheadStatisticUserSummary")]
+    public async Task<IActionResult> RunUserSummary(
+        [HttpTrigger(AuthorizationLevel.Function, "get", Route = "hardhead/statistics/users/{id:int}/summary")] HttpRequest req,
+        int id)
+    {
+        var stopwatch = new Stopwatch();
+        stopwatch.Start();
+        const string method = nameof(RunUserSummary);
+        _log.LogInformation("[{Class}.{Method}] C# HTTP trigger function processed a request.", _class, method);
+
+        try
+        {
+            var list = await _statisticsInteractor.GetUserStatisticsSummaryAsync(id);
+            return new OkObjectResult(list);
+        }
+        catch (ArgumentException aex)
+        {
+            _log.LogError(aex, "[{Class}.{Method}] Invalid input", _class, method);
+            return new BadRequestObjectResult(aex.Message);
+        }
+        catch (Exception ex)
+        {
+            _log.LogError(ex, "[{Class}.{Method}] Unhandled error", _class, method);
+            throw;
+        }
+        finally
+        {
+            stopwatch.Stop();
+            _log.LogInformation("[{Class}.{Method}] Elapsed: {ElapsedMilliseconds} ms.", _class, method, stopwatch.ElapsedMilliseconds);
+        }
+    }
+
     [Function("hardheadStatisticUserChallenges")]
     public async Task<IActionResult> RunUserChallenges([HttpTrigger(AuthorizationLevel.Function, "get", Route = "hardhead/statistics/users/{id:int}/challenges")] HttpRequest req, int id)
     {

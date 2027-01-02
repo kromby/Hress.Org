@@ -3,12 +3,26 @@ import config from 'react-global-configuration';
 import { useAuth } from '../../../context/auth';
 import axios from "axios";
 
-const HardheadActions = ({id}) => {
+/**
+ * Pass `initialActions` when the parent already loaded them (e.g. from the hardhead list
+ * response) to avoid one actions request per night.
+ * @param {{ id: number, initialActions?: any[] }} props
+ */
+const HardheadActions = ({ id, initialActions }) => {
     const { authTokens } = useAuth();
-    const [data, setData] = useState({ actions: [], isLoading: false, visible: false });
+    const [data, setData] = useState({
+        actions: initialActions ?? [],
+        isLoading: false,
+        visible: initialActions !== undefined,
+    });
     const [lastLoggedIn, setLastLoggedIn] = useState(false);
 
     useEffect(() => {
+        if (initialActions !== undefined) {
+            setData({ actions: initialActions, isLoading: false, visible: true });
+            return;
+        }
+
         const getActions = async () => {
             if (authTokens !== undefined) {
                 try {
@@ -20,9 +34,8 @@ const HardheadActions = ({id}) => {
                 }
                 catch (e) {
                     console.error(e);
-                    setData({ isLoading: false, visible: false });
+                    setData({ actions: [], isLoading: false, visible: false });
                 }
-                //setData({visible: true});
             }
         }
 
@@ -32,7 +45,7 @@ const HardheadActions = ({id}) => {
             getActions();
             setLastLoggedIn(loggedIn);
         }
-    }, [id, authTokens])
+    }, [id, authTokens, initialActions])
 
     return (
         <ul className="actions">

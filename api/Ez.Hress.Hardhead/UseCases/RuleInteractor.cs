@@ -143,7 +143,30 @@ public class RuleInteractor
 
     public async Task<IList<RuleParent>> GetRulesAsync()
     {
-        return await _ruleDataAccess.GetRules();
+        var parents = await _ruleDataAccess.GetRules();
+        if (parents.Count == 0)
+            return parents;
+
+        var childrenByParent = await _ruleDataAccess.GetAllChildRules()
+            ?? new Dictionary<int, IList<RuleChild>>();
+
+        foreach (var parent in parents)
+        {
+            if (childrenByParent.TryGetValue(parent.ID, out var children))
+            {
+                foreach (var child in children)
+                {
+                    child.ParentNumber = parent.Number;
+                }
+                parent.Children = children;
+            }
+            else
+            {
+                parent.Children = new List<RuleChild>();
+            }
+        }
+
+        return parents;
     }
 
     public async Task<IList<RuleChild>> GetRulesAsync(int parentID)

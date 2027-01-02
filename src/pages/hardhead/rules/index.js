@@ -36,7 +36,7 @@ const Rules = () => {
                         id={rule.id}
                         title={rule.name}
                         description={(i + 1) + ". grein"}
-                        body={<RulesSections id={rule.id} />}
+                        body={<RulesSections id={rule.id} initialRules={rule.children} />}
                     />)
                 : null}
         </div>

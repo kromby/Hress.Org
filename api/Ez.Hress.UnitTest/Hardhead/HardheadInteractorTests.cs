@@ -202,4 +202,132 @@ public class HardheadInteractorTests
         Assert.Empty(result);
         _hardheadDataAccess.Verify(d => d.GetGuestsForHardheads(It.IsAny<IList<int>>()), Times.Never);
     }
+
+    [Fact]
+    public async Task GetHardheadsAsync_AuthenticatedUser_BatchesRatingsAndActions()
+    {
+        // ARRANGE
+        const int userId = 7;
+        var now = DateTime.UtcNow;
+        var currentAttendedNight = new HardheadNight(101, 301, new UserBasicEntity { ID = 1 }) { Date = new DateTime(now.Year, 2, 1) };
+        var currentHostedNight = new HardheadNight(102, 302, new UserBasicEntity { ID = userId }) { Date = new DateTime(now.Year, 3, 1) };
+        var pastNight = new HardheadNight(103, 250, new UserBasicEntity { ID = 2 }) { Date = new DateTime(now.Year - 2, 5, 1) };
+
+        _hardheadDataAccess
+            .Setup(d => d.GetHardheads(42))
+            .ReturnsAsync(new List<HardheadNight> { currentAttendedNight, currentHostedNight, pastNight });
+
+        _hardheadDataAccess
+            .Setup(d => d.GetGuestsForHardheads(It.IsAny<IList<int>>()))
+            .ReturnsAsync(new Dictionary<int, IList<UserBasicEntity>>
+            {
+                { 101, new List<UserBasicEntity> { new() { ID = userId, Username = "tester" } } }
+            });
+
+        _hardheadDataAccess
+            .Setup(d => d.GetMyRatingsForHardheadsAsync(It.IsAny<IList<int>>(), userId))
+            .ReturnsAsync(new Dictionary<int, IDictionary<string, int>>
+            {
+                { 101, new Dictionary<string, int> { { "REP_C_MRTNG", 5 } } },
+                { 103, new Dictionary<string, int> { { "REP_C_RTNG", 4 } } }
+            });
+
+        _hardheadDataAccess
+            .Setup(d => d.GetAverageRatingsForHardheadsAsync(It.IsAny<IList<int>>()))
+            .ReturnsAsync(new Dictionary<int, IDictionary<string, RatingInfo>>
+            {
+                {
+                    102,
+                    new Dictionary<string, RatingInfo>
+                    {
+                        { "REP_C_RTNG", new RatingInfo("Einkunn", "REP_C_RTNG") { AverageRating = 4.2m, NumberOfRatings = 6 } }
+                    }
+                },
+                {
+                    103,
+                    new Dictionary<string, RatingInfo>
+                    {
+                        { "REP_C_RTNG", new RatingInfo("Einkunn", "REP_C_RTNG") { AverageRating = 3.66m, NumberOfRatings = 9 } }
+                    }
+                }
+            });
+
+        _hardheadDataAccess
+            .Setup(d => d.GetActions(102))
+            .ReturnsAsync(new List<ComponentEntity>
+            {
+                new() { ID = 9000, Name = "Breyta", Link = new HrefEntity { Href = "/hardhead/102/edit" } }
+            });
+
+        // ACT
+        var result = await _interactor.GetHardheadsAsync(42, userId);
+
+        // ASSERT
+        Assert.Equal(3, result.Count);
+
+        // Attended current-year night: editable, has myRating, no edit action
+        Assert.False(result[0].Ratings!.Readonly);
+        Assert.Equal(5, result[0].Ratings!.Ratings.First(r => r.Code == "REP_C_MRTNG").MyRating);
+        Assert.NotNull(result[0].Actions);
+        Assert.Empty(result[0].Actions!);
+
+        // Hosted current-year night: readonly, number of ratings only (no average), has edit action
+        Assert.True(result[1].Ratings!.Readonly);
+        var hostedNightRating = result[1].Ratings!.Ratings.First(r => r.Code == "REP_C_RTNG");
+        Assert.Equal(6, hostedNightRating.NumberOfRatings);
+        Assert.Null(hostedNightRating.AverageRating);
+        Assert.Single(result[1].Actions!);
+        Assert.Equal("/hardhead/102/edit", result[1].Actions![0].Link!.Href);
+
+        // Past-year night: readonly, rounded average + number of ratings + myRating
+        Assert.True(result[2].Ratings!.Readonly);
+        var pastNightRating = result[2].Ratings!.Ratings.First(r => r.Code == "REP_C_RTNG");
+        Assert.Equal(3.7m, pastNightRating.AverageRating);
+        Assert.Equal(9, pastNightRating.NumberOfRatings);
+        Assert.Equal(4, pastNightRating.MyRating);
+        Assert.Empty(result[2].Actions!);
+
+        // Batched once, never per night
+        _hardheadDataAccess.Verify(d => d.GetMyRatingsForHardheadsAsync(
+            It.Is<IList<int>>(ids => ids.Count == 2 && ids.Contains(101) && ids.Contains(103)), userId), Times.Once);
+        _hardheadDataAccess.Verify(d => d.GetAverageRatingsForHardheadsAsync(
+            It.Is<IList<int>>(ids => ids.Count == 2 && ids.Contains(102) && ids.Contains(103))), Times.Once);
+        _hardheadDataAccess.Verify(d => d.GetMyRatingAsync(It.IsAny<int>(), It.IsAny<int>()), Times.Never);
+        _hardheadDataAccess.Verify(d => d.GetAverageRatingAsync(It.IsAny<int>()), Times.Never);
+        _hardheadDataAccess.Verify(d => d.GetGuests(It.IsAny<int>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task GetHardheadAsync_IncludesGuestsRatingsAndActions()
+    {
+        // ARRANGE
+        const int nightId = 500;
+        const int userId = 2630;
+        var night = new HardheadNight(nightId, 150, new UserBasicEntity { ID = 10 })
+        {
+            Date = new DateTime(2020, 4, 1)
+        };
+
+        _hardheadDataAccess.Setup(d => d.GetHardhead(nightId)).ReturnsAsync(night);
+        _hardheadDataAccess
+            .Setup(d => d.GetGuestsForHardheads(It.IsAny<IList<int>>()))
+            .ReturnsAsync(new Dictionary<int, IList<UserBasicEntity>>
+            {
+                { nightId, new List<UserBasicEntity> { new() { ID = 11, Username = "guest" } } }
+            });
+        _hardheadDataAccess
+            .Setup(d => d.GetActions(nightId))
+            .ReturnsAsync(new List<ComponentEntity>
+            {
+                new() { ID = 9000, Name = "Breyta", Link = new HrefEntity { Href = "/hardhead/500/edit" } }
+            });
+
+        // ACT
+        var result = await _interactor.GetHardheadAsync(nightId, userId);
+
+        // ASSERT
+        Assert.Single(result.Guests!);
+        Assert.NotNull(result.Ratings);
+        Assert.Single(result.Actions!);
+    }
 }

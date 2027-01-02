@@ -2,6 +2,10 @@
 
 public class RatingInfo //: ICloneable
 {
+    public RatingInfo() : this(string.Empty, string.Empty)
+    {
+    }
+
     public RatingInfo(string name, string code)
     {
         Name = name;

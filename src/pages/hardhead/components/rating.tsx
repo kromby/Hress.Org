@@ -1,22 +1,24 @@
 import { useState } from "react";
 import { useAuth } from "../../../context/auth";
 import { useRatings } from "../hooks/useRatings";
-import { RatingEntity } from "../../../types/ratings";
+import { RatingEntity, RatingsResponse } from "../../../types/ratings";
 import StarRating from "../../../components/StarRating";
 
 interface HardheadRatingProps {
   id: number;
   nightRatingVisible: boolean;
   movieRatingVisible: boolean;
+  initialRatings?: RatingsResponse | null;
 }
 
 const HardheadRating = ({
   id,
   nightRatingVisible,
   movieRatingVisible,
+  initialRatings,
 }: HardheadRatingProps) => {
   const { authTokens } = useAuth();
-  const { ratings, saveRating } = useRatings(id);
+  const { ratings, saveRating } = useRatings(id, initialRatings);
   const [hoverRatings, setHoverRatings] = useState<{ [key: string]: number }>(
     {}
   );

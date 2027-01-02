@@ -33,12 +33,12 @@ public class RuleSqlDataAccess : IRuleDataAccess
 
         using (var connection = new SqlConnection(_connectionString))
         {
-            connection.Open();
+            await connection.OpenAsync();
 
             using var command = new SqlCommand(sql, connection);
-            var reader = await command.ExecuteReaderAsync();
+            using var reader = await command.ExecuteReaderAsync();
             int i = 1;
-            while (reader.Read())
+            while (await reader.ReadAsync())
             {
                 var entity = new RuleParent()
                 {
@@ -54,6 +54,47 @@ public class RuleSqlDataAccess : IRuleDataAccess
         }
 
         return list;
+    }
+
+    public async Task<IDictionary<int, IList<RuleChild>>> GetAllChildRules()
+    {
+        var sql = @"SELECT	t.Id, t.ParentId, t.TextValue, t.Inserted, t.InsertedBy
+                        FROM	rep_Text t
+                        WHERE	t.ParentId IS NOT NULL AND t.TypeId = 70 AND t.Deleted IS NULL
+                        GROUP BY t.Id, t.ParentId, t.TextValue, t.Inserted, t.InsertedBy
+                        ORDER BY t.ParentId, t.Inserted";
+
+        string method = nameof(GetAllChildRules);
+        _log.LogInformation("[{Class}.{Method}] {SQL}", _class, method, sql);
+
+        var result = new Dictionary<int, IList<RuleChild>>();
+
+        using (var connection = new SqlConnection(_connectionString))
+        {
+            await connection.OpenAsync();
+
+            using var command = new SqlCommand(sql, connection);
+            using var reader = await command.ExecuteReaderAsync();
+            while (await reader.ReadAsync())
+            {
+                var parentId = reader.GetInt32(reader.GetOrdinal("ParentId"));
+                if (!result.TryGetValue(parentId, out var children))
+                {
+                    children = new List<RuleChild>();
+                    result[parentId] = children;
+                }
+
+                children.Add(new RuleChild()
+                {
+                    ID = reader.GetInt32(reader.GetOrdinal("Id")),
+                    Name = reader.GetString(reader.GetOrdinal("TextValue")),
+                    Inserted = reader.GetDateTime(reader.GetOrdinal("Inserted")),
+                    Number = children.Count + 1
+                });
+            }
+        }
+
+        return result;
     }
 
     public async Task<IList<RuleChild>> GetRules(int parentId)

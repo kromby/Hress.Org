@@ -45,6 +45,78 @@ public class HardheadStatisticsInteractor
         return entity;
     }
 
+    public async Task<IList<StatsEntity>> GetUserStatisticsSummaryAsync(int userID)
+    {
+        _log.LogInformation("[{Class}.{Method}] Getting user statistics summary for user: {UserID}", nameof(HardheadStatisticsInteractor), nameof(GetUserStatisticsSummaryAsync), userID);
+
+        var recordsTask = _hardheadStatisticsDataAccess.GetUserAttendanceRecordsAsync(userID);
+        var guestTypeTask = _typeInteractor.GetEzType(52);
+        var hostTypeTask = _typeInteractor.GetEzType(53);
+
+        await Task.WhenAll(recordsTask, guestTypeTask, hostTypeTask);
+
+        var records = recordsTask.Result ?? new List<UserAttendanceRecord>();
+        var attendanceTypes = new[]
+        {
+            (Id: 52, Name: guestTypeTask.Result?.Name?.ToLower() ?? "gestur"),
+            (Id: 53, Name: hostTypeTask.Result?.Name?.ToLower() ?? "gestgjafi"),
+        };
+        var periods = new[]
+        {
+            PeriodType.All,
+            PeriodType.Last10,
+            PeriodType.Last5,
+            PeriodType.Last2,
+            PeriodType.ThisYear,
+        };
+
+        var summary = new List<StatsEntity>(attendanceTypes.Length * periods.Length);
+
+        foreach (var (attendanceTypeId, typeName) in attendanceTypes)
+        {
+            foreach (var period in periods)
+            {
+                var dateFrom = Utility.GetDateFromPeriodType(period);
+                var matching = records
+                    .Where(r => (attendanceTypeId > 52
+                        ? r.AttendanceTypeId == attendanceTypeId
+                        : (r.AttendanceTypeId == 52 || r.AttendanceTypeId == 53))
+                        && r.Date > dateFrom)
+                    .ToList();
+
+                var entity = new StatsEntity(typeName)
+                {
+                    PeriodType = period,
+                    DateFrom = dateFrom
+                };
+
+                if (matching.Count > 0)
+                {
+                    var sample = matching[0];
+                    var user = new UserBasicEntity
+                    {
+                        ID = sample.UserID,
+                        Username = sample.Username
+                    };
+                    if (sample.ProfilePhotoId.HasValue)
+                        user.ProfilePhotoId = sample.ProfilePhotoId.Value;
+
+                    entity.List.Add(new StatisticUserEntity
+                    {
+                        AttendedCount = matching.Count,
+                        FirstAttended = matching.Min(r => r.Date),
+                        LastAttended = matching.Max(r => r.Date),
+                        User = user
+                    });
+                }
+
+                summary.Add(entity);
+            }
+        }
+
+        return summary;
+    }
+
     public async Task<StatsEntity> GetAttendanceStatisticsAsync(PeriodType periodType)
     {
         _log.LogInformation("[{Class}] Getting attendance statistics for type: {PeriodType}", nameof(HardheadStatisticsInteractor), periodType);
