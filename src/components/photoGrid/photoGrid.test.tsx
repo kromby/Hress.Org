@@ -2,8 +2,10 @@ import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import PhotoGrid, { PhotoGridItem } from "./photoGrid";
 
-jest.mock("react-global-configuration", () => ({
+vi.mock("react-global-configuration", () => ({
+  default: {
   get: () => "http://localhost:7072",
+},
 }));
 
 const renderGrid = (item: Partial<PhotoGridItem>, singleRow?: boolean) =>

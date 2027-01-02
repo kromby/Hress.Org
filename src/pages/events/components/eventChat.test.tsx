@@ -1,3 +1,4 @@
+import type { Mocked } from "vitest";
 import {
   act,
   fireEvent,
@@ -12,12 +13,14 @@ import { AuthContext } from "../../../context/auth";
 import { ChatMessage } from "../../../types/chat";
 import EventChat from "./eventChat";
 
-jest.mock("axios");
-jest.mock("react-global-configuration", () => ({
+vi.mock("axios");
+vi.mock("react-global-configuration", () => ({
+  default: {
   get: () => "http://localhost:7072",
+},
 }));
 
-const mockedAxios = axios as jest.Mocked<typeof axios>;
+const mockedAxios = axios as Mocked<typeof axios>;
 const ME = 2630;
 const messagesUrl = "http://localhost:7072/api/events/7/messages";
 const headers = { headers: { "X-Custom-Authorization": "token jwt" } };
@@ -42,7 +45,7 @@ const httpError = (status: number) =>
   Object.assign(new Error(`Status ${status}`), { response: { status } });
 
 const renderChat = (token: string | null = "jwt") => {
-  const setAuthTokens = jest.fn();
+  const setAuthTokens = vi.fn();
   render(
     <QueryClientProvider
       client={
@@ -66,7 +69,7 @@ const textbox = () =>
 
 describe("EventChat", () => {
   beforeEach(() => {
-    jest.resetAllMocks();
+    vi.resetAllMocks();
     localStorage.setItem("userID", String(ME));
     mockedAxios.get.mockResolvedValue({ data: [theirs, mine] });
   });

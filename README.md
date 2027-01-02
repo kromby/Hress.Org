@@ -6,7 +6,7 @@ Personal website running at [www.hress.org](https://www.hress.org), hosted on Az
 
 ## Architecture
 
-- **Frontend** — React 19, deployed as the SWA static site
+- **Frontend** — React 19 (Vite), deployed as the SWA static site
 - **API** — Azure Functions (.NET 10, isolated worker), deployed as the SWA managed API
 - **Storage** — Azure SQL Database + Azure Blob/Table Storage
 
@@ -34,8 +34,10 @@ Then run:
 
 ```bash
 npm install
-npm start        # dev server at http://localhost:3000
-npm run build    # production build
+npm start        # Vite dev server at http://localhost:3000
+npm test         # Vitest test suite
+npm run dbuild   # local production build (no Sentry sourcemap upload)
+npm run build    # production build + Sentry sourcemap upload
 ```
 
 ### API

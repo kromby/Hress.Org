@@ -1,3 +1,4 @@
+import type { Mock } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import axios from "axios";
 import GuestsEdit from "./guestsEdit";
@@ -5,9 +6,11 @@ import { AuthContext } from "../../../context/auth";
 import { MemoryRouter } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
-jest.mock("axios");
-jest.mock("react-global-configuration", () => ({
+vi.mock("axios");
+vi.mock("react-global-configuration", () => ({
+  default: {
   get: () => "http://localhost:7072",
+},
 }));
 
 describe("GuestsEdit", () => {
@@ -41,13 +44,13 @@ describe("GuestsEdit", () => {
   };
 
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
     queryClient = new QueryClient({
       defaultOptions: {
         queries: { retry: false },
       },
     });
-    (axios.get as jest.Mock).mockResolvedValue({ data: mockGuests });
+    (axios.get as Mock).mockResolvedValue({ data: mockGuests });
   });
 
   it("filters out host and existing guests from dropdown options", async () => {
@@ -66,7 +69,7 @@ describe("GuestsEdit", () => {
   });
 
   it("calls delete endpoint when guest remove button is clicked", async () => {
-    (axios.delete as jest.Mock).mockResolvedValueOnce({ status: 200 });
+    (axios.delete as Mock).mockResolvedValueOnce({ status: 200 });
 
     renderComponent();
 

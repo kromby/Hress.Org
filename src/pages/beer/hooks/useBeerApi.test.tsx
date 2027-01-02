@@ -1,3 +1,4 @@
+import type { Mock } from "vitest";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import axios from "axios";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -17,9 +18,11 @@ import {
 import { useDebouncedValue } from "./useDebouncedValue";
 import { AuthContext } from "../../../context/auth";
 
-jest.mock("axios");
-jest.mock("react-global-configuration", () => ({
+vi.mock("axios");
+vi.mock("react-global-configuration", () => ({
+  default: {
   get: () => "http://localhost:7072",
+},
 }));
 
 describe("beer catalog hooks", () => {
@@ -30,7 +33,7 @@ describe("beer catalog hooks", () => {
       <AuthContext.Provider
         value={{
           authTokens: { token: "fake-token" },
-          setAuthTokens: jest.fn(),
+          setAuthTokens: vi.fn(),
         }}
       >
         {children}
@@ -39,18 +42,18 @@ describe("beer catalog hooks", () => {
   );
 
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
     queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     });
   });
 
   it("useCatalogSearch encodes the query", async () => {
-    (axios.get as jest.Mock).mockResolvedValue({ data: [] });
+    (axios.get as Mock).mockResolvedValue({ data: [] });
     renderHook(() => useCatalogSearch("Jóla & Co"), { wrapper });
 
     await waitFor(() => expect(axios.get).toHaveBeenCalled());
-    expect((axios.get as jest.Mock).mock.calls[0][0]).toMatch(
+    expect((axios.get as Mock).mock.calls[0][0]).toMatch(
       /beer\/beers\?query=J%C3%B3la%20%26%20Co$/
     );
   });
@@ -63,8 +66,8 @@ describe("beer catalog hooks", () => {
   });
 
   it("useAddBeerToSeason posts the beer ID and refreshes the season list", async () => {
-    (axios.post as jest.Mock).mockResolvedValue({ data: { id: "31696" } });
-    const invalidate = jest.spyOn(queryClient, "invalidateQueries");
+    (axios.post as Mock).mockResolvedValue({ data: { id: "31696" } });
+    const invalidate = vi.spyOn(queryClient, "invalidateQueries");
     const { result } = renderHook(() => useAddBeerToSeason("jolabjor-2026"), {
       wrapper,
     });
@@ -85,8 +88,8 @@ describe("beer catalog hooks", () => {
   });
 
   it("useCreateBeer posts the beer and refreshes the season list", async () => {
-    (axios.post as jest.Mock).mockResolvedValue({ data: { id: "abc" } });
-    const invalidate = jest.spyOn(queryClient, "invalidateQueries");
+    (axios.post as Mock).mockResolvedValue({ data: { id: "abc" } });
+    const invalidate = vi.spyOn(queryClient, "invalidateQueries");
     const { result } = renderHook(() => useCreateBeer("jolabjor-2026"), {
       wrapper,
     });
@@ -113,7 +116,7 @@ describe("beer catalog hooks", () => {
   });
 
   it("useCreateBeer turns a 409 duplicate into DuplicateBeerError", async () => {
-    (axios.post as jest.Mock).mockRejectedValue({
+    (axios.post as Mock).mockRejectedValue({
       response: {
         status: 409,
         data: { duplicate: { id: "1", name: "Jóla Kaldi" } },
@@ -140,7 +143,7 @@ describe("beer catalog hooks", () => {
   });
 
   it("useCreateBeer passes other errors through", async () => {
-    (axios.post as jest.Mock).mockRejectedValue({
+    (axios.post as Mock).mockRejectedValue({
       response: { status: 409, data: "Season 'x' is closed." },
     });
     const { result } = renderHook(() => useCreateBeer("s"), { wrapper });
@@ -164,7 +167,7 @@ describe("beer catalog hooks", () => {
   });
 
   it("useBeerPermissions says an admin can edit beers", async () => {
-    (axios.get as jest.Mock).mockResolvedValue({
+    (axios.get as Mock).mockResolvedValue({
       data: { canEditBeers: true },
     });
     const { result } = renderHook(() => useBeerPermissions(), { wrapper });
@@ -178,7 +181,7 @@ describe("beer catalog hooks", () => {
   });
 
   it("useBeerPermissions says other members can't edit beers", async () => {
-    (axios.get as jest.Mock).mockResolvedValue({
+    (axios.get as Mock).mockResolvedValue({
       data: { canEditBeers: false },
     });
     const { result } = renderHook(() => useBeerPermissions(), { wrapper });
@@ -189,7 +192,7 @@ describe("beer catalog hooks", () => {
 
   it("useBeerPermissions treats an omitted flag as false", async () => {
     // The backend omits false values.
-    (axios.get as jest.Mock).mockResolvedValue({ data: {} });
+    (axios.get as Mock).mockResolvedValue({ data: {} });
     const { result } = renderHook(() => useBeerPermissions(), { wrapper });
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
@@ -197,7 +200,7 @@ describe("beer catalog hooks", () => {
   });
 
   it("useBeerPermissions treats an error as no permission", async () => {
-    (axios.get as jest.Mock).mockRejectedValue({ response: { status: 401 } });
+    (axios.get as Mock).mockRejectedValue({ response: { status: 401 } });
     const { result } = renderHook(() => useBeerPermissions(), { wrapper });
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
@@ -214,7 +217,7 @@ describe("beer catalog hooks", () => {
 
     it("puts the beer and shows it in the season lists", async () => {
       const saved = { id: "b1", ...input };
-      (axios.put as jest.Mock).mockResolvedValue({ data: saved });
+      (axios.put as Mock).mockResolvedValue({ data: saved });
       queryClient.setQueryData(["beer", "season", "current"], { id: "x" });
       queryClient.setQueryData(seasonBeersKey("jolabjor-2025"), []);
       queryClient.setQueryData(seasonBeersKey("jolabjor-2026"), [
@@ -250,7 +253,7 @@ describe("beer catalog hooks", () => {
     });
 
     it("turns a 409 duplicate into DuplicateBeerError", async () => {
-      (axios.put as jest.Mock).mockRejectedValue({
+      (axios.put as Mock).mockRejectedValue({
         response: {
           status: 409,
           data: { duplicate: { id: "2", name: "Jóla Gull" } },
@@ -272,7 +275,7 @@ describe("beer catalog hooks", () => {
     });
 
     it("passes other errors through", async () => {
-      (axios.put as jest.Mock).mockRejectedValue({ response: { status: 403 } });
+      (axios.put as Mock).mockRejectedValue({ response: { status: 403 } });
       const { result } = renderHook(() => useUpdateBeer("b1"), { wrapper });
 
       let error: unknown;
@@ -291,7 +294,7 @@ describe("beer catalog hooks", () => {
   describe("useBeerChat", () => {
     // The chat is refetched after each change. An answer would clear isInvalidated.
     beforeEach(() => {
-      (axios.get as jest.Mock).mockReturnValue(new Promise(() => undefined));
+      (axios.get as Mock).mockReturnValue(new Promise(() => undefined));
     });
 
     it("postMessage posts the message and invalidates messages, latestMessage and seasonBeers", async () => {
@@ -302,7 +305,7 @@ describe("beer catalog hooks", () => {
         text: "Góður bjór",
         created: "2026-11-04T20:15:00Z",
       };
-      (axios.post as jest.Mock).mockResolvedValue({ data: created });
+      (axios.post as Mock).mockResolvedValue({ data: created });
       queryClient.setQueryData(messagesKey("jolabjor-2026", "b1"), []);
       queryClient.setQueryData(latestMessageKey("jolabjor-2026"), null);
       queryClient.setQueryData(seasonBeersKey("jolabjor-2026"), []);
@@ -351,7 +354,7 @@ describe("beer catalog hooks", () => {
         text: "Nýr",
         edited: "2026-11-04T20:20:00Z",
       };
-      (axios.put as jest.Mock).mockResolvedValue({ data: updated });
+      (axios.put as Mock).mockResolvedValue({ data: updated });
       queryClient.setQueryData(messagesKey("jolabjor-2026", "b1"), existing);
       queryClient.setQueryData(latestMessageKey("jolabjor-2026"), null);
       queryClient.setQueryData(seasonBeersKey("jolabjor-2026"), []);
@@ -408,7 +411,7 @@ describe("beer catalog hooks", () => {
           created: "2026-11-04T20:16:00Z",
         },
       ];
-      (axios.delete as jest.Mock).mockResolvedValue({ status: 204 });
+      (axios.delete as Mock).mockResolvedValue({ status: 204 });
       queryClient.setQueryData(messagesKey("jolabjor-2026", "b1"), existing);
       queryClient.setQueryData(latestMessageKey("jolabjor-2026"), null);
       queryClient.setQueryData(seasonBeersKey("jolabjor-2026"), []);
@@ -444,7 +447,7 @@ describe("beer catalog hooks", () => {
   });
 
   it("useDebouncedValue only updates after the delay", () => {
-    jest.useFakeTimers();
+    vi.useFakeTimers();
     try {
       const { result, rerender } = renderHook(
         ({ value }) => useDebouncedValue(value, 300),
@@ -453,16 +456,16 @@ describe("beer catalog hooks", () => {
       rerender({ value: "ab" });
 
       act(() => {
-        jest.advanceTimersByTime(299);
+        vi.advanceTimersByTime(299);
       });
       expect(result.current).toBe("a");
 
       act(() => {
-        jest.advanceTimersByTime(1);
+        vi.advanceTimersByTime(1);
       });
       expect(result.current).toBe("ab");
     } finally {
-      jest.useRealTimers();
+      vi.useRealTimers();
     }
   });
 });

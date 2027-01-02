@@ -1,14 +1,17 @@
+import type { Mock } from "vitest";
 import { render, screen } from "@testing-library/react";
 import axios from "axios";
 import { AuthContext } from "../../../context/auth";
 import HardheadActions from "./actions";
 
-jest.mock("axios");
-jest.mock("react-global-configuration", () => ({
+vi.mock("axios");
+vi.mock("react-global-configuration", () => ({
+  default: {
   get: () => "http://localhost:7072",
+},
 }));
 
-const mockedGet = axios.get as jest.Mock;
+const mockedGet = axios.get as Mock;
 
 const sampleActions = [
   {
@@ -22,7 +25,7 @@ const sampleActions = [
 const renderActions = (props: Record<string, unknown> = {}) =>
   render(
     <AuthContext.Provider
-      value={{ authTokens: { token: "abc" }, setAuthTokens: jest.fn() }}
+      value={{ authTokens: { token: "abc" }, setAuthTokens: vi.fn() }}
     >
       <HardheadActions id={123} {...props} />
     </AuthContext.Provider>
@@ -30,7 +33,7 @@ const renderActions = (props: Record<string, unknown> = {}) =>
 
 describe("HardheadActions", () => {
   afterEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
   });
 
   it("renders preloaded actions without calling the API", () => {

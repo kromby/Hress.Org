@@ -1,3 +1,4 @@
+import type { Mocked } from "vitest";
 import { ReactNode } from "react";
 import { renderHook, waitFor } from "@testing-library/react";
 import axios from "axios";
@@ -6,12 +7,14 @@ import { AuthContext } from "../context/auth";
 import { EventDetail } from "../types/event";
 import { useEvent } from "./useEvent";
 
-jest.mock("axios");
-jest.mock("react-global-configuration", () => ({
+vi.mock("axios");
+vi.mock("react-global-configuration", () => ({
+  default: {
   get: () => "http://localhost:7072",
+},
 }));
 
-const mockedAxios = axios as jest.Mocked<typeof axios>;
+const mockedAxios = axios as Mocked<typeof axios>;
 
 const sampleEvent: EventDetail = {
   id: 42,
@@ -34,7 +37,7 @@ const createWrapper = (token?: string) => {
       <AuthContext.Provider
         value={{
           authTokens: token ? { token } : undefined,
-          setAuthTokens: jest.fn(),
+          setAuthTokens: vi.fn(),
         }}
       >
         {children}
@@ -45,7 +48,7 @@ const createWrapper = (token?: string) => {
 
 describe("useEvent", () => {
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
   });
 
   it("fetches GET /api/events/{id} with auth header for a valid positive integer id", async () => {

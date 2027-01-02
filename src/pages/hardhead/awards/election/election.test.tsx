@@ -1,3 +1,4 @@
+import type { Mocked } from "vitest";
 import { ReactNode } from "react";
 import { render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
@@ -7,31 +8,33 @@ import { AuthContext } from "../../../../context/auth";
 import VoteNow from "./votenow";
 import Election from "./index";
 
-const mockNavigate = jest.fn();
+const mockNavigate = vi.fn();
 
-jest.mock("axios");
-jest.mock("react-global-configuration", () => ({
+vi.mock("axios");
+vi.mock("react-global-configuration", () => ({
+  default: {
   get: () => "http://localhost:7072",
+},
 }));
-jest.mock("react-router-dom", () => ({
-  ...jest.requireActual("react-router-dom"),
+vi.mock("react-router-dom", async () => ({
+  ...(await vi.importActual("react-router-dom")),
   useNavigate: () => mockNavigate,
 }));
 
-const mockedAxios = axios as jest.Mocked<typeof axios>;
+const mockedAxios = axios as Mocked<typeof axios>;
 const loggedIn = { token: "abc" };
 
 const show = (ui: ReactNode, authTokens?: { token: string }) =>
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <AuthContext.Provider value={{ authTokens, setAuthTokens: jest.fn() }}>
+      <AuthContext.Provider value={{ authTokens, setAuthTokens: vi.fn() }}>
         <MemoryRouter>{ui}</MemoryRouter>
       </AuthContext.Provider>
     </QueryClientProvider>
   );
 
 beforeEach(() => {
-  jest.clearAllMocks();
+  vi.clearAllMocks();
 });
 
 describe("VoteNow", () => {

@@ -1,3 +1,4 @@
+import type { Mock } from "vitest";
 import {
   act,
   fireEvent,
@@ -13,9 +14,11 @@ import LeaderboardPage, { LEADERBOARD_POLL_MS } from "./leaderboard";
 import { AuthContext } from "../../context/auth";
 import { BeerSummary, Season } from "./types";
 
-jest.mock("axios");
-jest.mock("react-global-configuration", () => ({
+vi.mock("axios");
+vi.mock("react-global-configuration", () => ({
+  default: {
   get: () => "http://localhost:7072",
+},
 }));
 
 const openSeason: Season = {
@@ -117,13 +120,13 @@ const rowBeerNames = (section: HTMLElement) =>
 
 describe("LeaderboardPage", () => {
   let queryClient: QueryClient;
-  const setAuthTokens = jest.fn();
+  const setAuthTokens = vi.fn();
 
   const mockApi = (
     season: object = openSeason,
     beers: BeerSummary[] = summaries
   ) =>
-    (axios.get as jest.Mock).mockImplementation((url: string) =>
+    (axios.get as Mock).mockImplementation((url: string) =>
       Promise.resolve({
         data: url.endsWith("/beers") ? beers : season,
       })
@@ -143,7 +146,7 @@ describe("LeaderboardPage", () => {
     );
 
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
     queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     });
@@ -398,51 +401,51 @@ describe("LeaderboardPage", () => {
   });
 
   it("polls while the season is open and keeps showing loaded rows if a background refetch fails", async () => {
-    jest.useFakeTimers();
+    vi.useFakeTimers({ shouldAdvanceTime: true });
     try {
       renderPage();
       await screen.findByTestId("ranked");
 
       const beerCalls = () =>
-        (axios.get as jest.Mock).mock.calls.filter(([url]) =>
+        (axios.get as Mock).mock.calls.filter(([url]) =>
           url.endsWith("/beers")
         ).length;
       expect(beerCalls()).toBe(1);
 
       // Next background poll fails, but the loaded table stays on screen.
-      (axios.get as jest.Mock).mockRejectedValue({ response: { status: 500 } });
+      (axios.get as Mock).mockRejectedValue({ response: { status: 500 } });
       act(() => {
-        jest.advanceTimersByTime(LEADERBOARD_POLL_MS);
+        vi.advanceTimersByTime(LEADERBOARD_POLL_MS);
       });
 
       await waitFor(() => expect(beerCalls()).toBeGreaterThan(1));
       expect(screen.getByTestId("ranked")).toBeInTheDocument();
       expect(screen.queryByTestId("leaderboard-error")).not.toBeInTheDocument();
     } finally {
-      jest.useRealTimers();
+      vi.useRealTimers();
     }
   });
 
   it("does not poll when the season is closed", async () => {
-    jest.useFakeTimers();
+    vi.useFakeTimers({ shouldAdvanceTime: true });
     try {
       mockApi(closedSeason, summaries);
       renderPage();
       await screen.findByTestId("season-closed");
 
-      const before = (axios.get as jest.Mock).mock.calls.length;
+      const before = (axios.get as Mock).mock.calls.length;
       act(() => {
-        jest.advanceTimersByTime(LEADERBOARD_POLL_MS * 2);
+        vi.advanceTimersByTime(LEADERBOARD_POLL_MS * 2);
       });
 
-      expect((axios.get as jest.Mock).mock.calls.length).toBe(before);
+      expect((axios.get as Mock).mock.calls.length).toBe(before);
     } finally {
-      jest.useRealTimers();
+      vi.useRealTimers();
     }
   });
 
   it("shows an empty state when there is no season", async () => {
-    (axios.get as jest.Mock).mockRejectedValue({ response: { status: 404 } });
+    (axios.get as Mock).mockRejectedValue({ response: { status: 404 } });
 
     renderPage();
 
@@ -450,7 +453,7 @@ describe("LeaderboardPage", () => {
   });
 
   it("shows an error when fetching fails", async () => {
-    (axios.get as jest.Mock).mockRejectedValue({ response: { status: 500 } });
+    (axios.get as Mock).mockRejectedValue({ response: { status: 500 } });
 
     renderPage();
 
@@ -459,7 +462,7 @@ describe("LeaderboardPage", () => {
   });
 
   it("clears the token and redirects to login on a 401", async () => {
-    (axios.get as jest.Mock).mockRejectedValue({ response: { status: 401 } });
+    (axios.get as Mock).mockRejectedValue({ response: { status: 401 } });
 
     const LoginProbe = () => {
       const location = useLocation();

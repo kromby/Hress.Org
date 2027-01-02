@@ -1,3 +1,4 @@
+import type { Mock } from "vitest";
 import {
   act,
   fireEvent,
@@ -15,18 +16,20 @@ import { useAlbumImages, useAlbumList } from "../../hooks/useAlbumImages";
 import { useImages } from "../../hooks/useImages";
 import { ImageContainer } from "../../types/image";
 
-jest.mock("../../hooks/useCreateNews");
-jest.mock("../../hooks/useNews");
-jest.mock("../../hooks/useUpdateNews");
-jest.mock("../../hooks/useAlbumImages");
-jest.mock("../../hooks/useImages");
-jest.mock("react-global-configuration", () => ({
+vi.mock("../../hooks/useCreateNews");
+vi.mock("../../hooks/useNews");
+vi.mock("../../hooks/useUpdateNews");
+vi.mock("../../hooks/useAlbumImages");
+vi.mock("../../hooks/useImages");
+vi.mock("react-global-configuration", () => ({
+  default: {
   get: () => "http://localhost:7072",
+},
 }));
 
 // The real Tiptap editor needs layout APIs jsdom lacks; a textarea stands in for it.
-jest.mock("../../components/editor/richTextEditor", () => {
-  const React = jest.requireActual("react");
+vi.mock("../../components/editor/richTextEditor", async () => {
+  const React = await vi.importActual<typeof import("react")>("react");
   return {
     __esModule: true,
     default: (props: {
@@ -46,13 +49,13 @@ jest.mock("../../components/editor/richTextEditor", () => {
   };
 });
 
-const mockedUseCreateNews = useCreateNews as jest.Mock;
-const mockedUseNews = useNews as jest.Mock;
-const mockedUseUpdateNews = useUpdateNews as jest.Mock;
-const mockedUseAlbumList = useAlbumList as jest.Mock;
-const mockedUseAlbumImages = useAlbumImages as jest.Mock;
-const mockedUseImages = useImages as jest.Mock;
-const uploadImage = jest.fn();
+const mockedUseCreateNews = useCreateNews as Mock;
+const mockedUseNews = useNews as Mock;
+const mockedUseUpdateNews = useUpdateNews as Mock;
+const mockedUseAlbumList = useAlbumList as Mock;
+const mockedUseAlbumImages = useAlbumImages as Mock;
+const mockedUseImages = useImages as Mock;
+const uploadImage = vi.fn();
 
 beforeEach(() => {
   mockedUseAlbumList.mockReturnValue({
@@ -99,10 +102,10 @@ const renderPage = (loggedIn = true) =>
   );
 
 describe("NewsEdit", () => {
-  const mutateAsync = jest.fn();
+  const mutateAsync = vi.fn();
 
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
     mockedUseCreateNews.mockReturnValue({
       mutateAsync,
       isPending: false,
@@ -114,7 +117,7 @@ describe("NewsEdit", () => {
       error: null,
     });
     mockedUseUpdateNews.mockReturnValue({
-      mutateAsync: jest.fn(),
+      mutateAsync: vi.fn(),
       isPending: false,
       error: null,
     });
@@ -367,7 +370,7 @@ describe("NewsEdit", () => {
 });
 
 describe("NewsEdit in edit mode", () => {
-  const updateNews = jest.fn();
+  const updateNews = vi.fn();
   const existing = {
     id: 42,
     name: "Gömul frétt",
@@ -391,10 +394,10 @@ describe("NewsEdit in edit mode", () => {
     );
 
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
     localStorage.setItem("userID", "2630");
     mockedUseCreateNews.mockReturnValue({
-      mutateAsync: jest.fn(),
+      mutateAsync: vi.fn(),
       isPending: false,
       error: null,
     });

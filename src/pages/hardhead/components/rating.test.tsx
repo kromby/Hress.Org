@@ -1,14 +1,17 @@
+import type { Mock } from "vitest";
 import { render, screen } from "@testing-library/react";
 import axios from "axios";
 import { AuthContext } from "../../../context/auth";
 import HardheadRating from "./rating";
 
-jest.mock("axios");
-jest.mock("react-global-configuration", () => ({
+vi.mock("axios");
+vi.mock("react-global-configuration", () => ({
+  default: {
   get: () => "http://localhost:7072",
+},
 }));
 
-const mockedGet = axios.get as jest.Mock;
+const mockedGet = axios.get as Mock;
 
 const sampleRatings = {
   readonly: true,
@@ -33,7 +36,7 @@ const sampleRatings = {
 const renderRating = (props: Partial<React.ComponentProps<typeof HardheadRating>> = {}) =>
   render(
     <AuthContext.Provider
-      value={{ authTokens: { token: "abc" }, setAuthTokens: jest.fn() }}
+      value={{ authTokens: { token: "abc" }, setAuthTokens: vi.fn() }}
     >
       <HardheadRating
         id={123}
@@ -46,7 +49,7 @@ const renderRating = (props: Partial<React.ComponentProps<typeof HardheadRating>
 
 describe("HardheadRating", () => {
   afterEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
   });
 
   it("uses preloaded ratings without calling the API", () => {

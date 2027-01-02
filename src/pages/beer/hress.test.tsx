@@ -1,23 +1,26 @@
+import type { Mock } from "vitest";
 import { renderHook } from "@testing-library/react";
 import { BEER_ALBUM_ID, useHressPhotos } from "./hress";
 import { useImages } from "../../hooks/useImages";
 import { useAlbums } from "../../hooks/useAlbums";
 import { ImageContainer } from "../../types/image";
 
-jest.mock("../../hooks/useImages");
-jest.mock("../../hooks/useAlbums");
-jest.mock("react-global-configuration", () => ({
+vi.mock("../../hooks/useImages");
+vi.mock("../../hooks/useAlbums");
+vi.mock("react-global-configuration", () => ({
+  default: {
   get: () => "http://localhost:7072",
+},
 }));
 
 describe("useHressPhotos", () => {
-  const uploadImage = jest.fn();
-  const addImage = jest.fn();
+  const uploadImage = vi.fn();
+  const addImage = vi.fn();
 
   beforeEach(() => {
-    jest.clearAllMocks();
-    (useImages as jest.Mock).mockReturnValue({ uploadImage });
-    (useAlbums as jest.Mock).mockReturnValue({ addImage });
+    vi.clearAllMocks();
+    (useImages as Mock).mockReturnValue({ uploadImage });
+    (useAlbums as Mock).mockReturnValue({ addImage });
   });
 
   it("uploadPhoto stores the photo in the album container and returns its ID", async () => {

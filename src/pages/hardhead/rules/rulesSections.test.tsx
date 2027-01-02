@@ -1,17 +1,20 @@
+import type { Mock } from "vitest";
 import { render, screen } from "@testing-library/react";
 import axios from "axios";
 import RulesSections from "./rulesSections";
 
-jest.mock("axios");
-jest.mock("react-global-configuration", () => ({
+vi.mock("axios");
+vi.mock("react-global-configuration", () => ({
+  default: {
   get: () => "http://localhost:7072",
+},
 }));
 
-const mockedGet = axios.get as jest.Mock;
+const mockedGet = axios.get as Mock;
 
 describe("RulesSections", () => {
   afterEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
   });
 
   it("renders preloaded child rules without calling the API", () => {

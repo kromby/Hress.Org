@@ -1,3 +1,4 @@
+import type { Mock, Mocked } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import axios from "axios";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
@@ -6,17 +7,19 @@ import { AuthContext } from "../../context/auth";
 import NotificationsPage from "./index";
 import { getPushState } from "./push";
 
-jest.mock("axios");
-jest.mock("react-global-configuration", () => ({
+vi.mock("axios");
+vi.mock("react-global-configuration", () => ({
+  default: {
   get: () => "http://localhost:7072",
+},
 }));
-jest.mock("./push", () => ({
-  getPushState: jest.fn(),
-  enablePush: jest.fn(),
-  disablePush: jest.fn(),
+vi.mock("./push", () => ({
+  getPushState: vi.fn(),
+  enablePush: vi.fn(),
+  disablePush: vi.fn(),
 }));
 
-const mockedAxios = axios as jest.Mocked<typeof axios>;
+const mockedAxios = axios as Mocked<typeof axios>;
 
 const item = (id: string, created: string, link = `/news/${id}`) => ({
   id,
@@ -36,7 +39,7 @@ const renderPage = (
       <MemoryRouter initialEntries={["/notifications"]}>
         <AuthContext.Provider
           value={
-            { authTokens: { token: "tok" }, setAuthTokens: jest.fn() } as never
+            { authTokens: { token: "tok" }, setAuthTokens: vi.fn() } as never
           }
         >
           <Routes>
@@ -56,8 +59,8 @@ const mockList = (data: object) => {
 
 describe("NotificationsPage", () => {
   beforeEach(() => {
-    jest.clearAllMocks();
-    (getPushState as jest.Mock).mockResolvedValue("unsupported");
+    vi.clearAllMocks();
+    (getPushState as Mock).mockResolvedValue("unsupported");
   });
 
   it("marks only items newer than lastSeen as unread", async () => {
@@ -234,7 +237,7 @@ describe("NotificationsPage", () => {
       lastSeen: "2026-01-01T00:00:00Z",
       notifications: [item("old", "2026-01-02T00:00:00Z")],
     });
-    let resolveGet: (v: unknown) => void = jest.fn();
+    let resolveGet: (v: unknown) => void = vi.fn();
     mockedAxios.get.mockReturnValue(
       new Promise<unknown>((resolve) => {
         resolveGet = resolve;

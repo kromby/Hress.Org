@@ -4,7 +4,7 @@ import axios, { AxiosError, AxiosHeaders } from "axios";
 import { useLoginEnded } from "./useLoginEnded";
 
 const ENDED = { error: "login_ended" };
-const clearCaches = jest.fn();
+const clearCaches = vi.fn();
 let setTokens: (tokens: object | undefined) => void;
 
 const request = (status: number, data: unknown, token?: string) =>

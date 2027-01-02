@@ -1,3 +1,4 @@
+import type { Mocked } from "vitest";
 import {
   act,
   configure,
@@ -15,14 +16,16 @@ import SingleEvent from "./singleEvent";
 
 // The whole form is rendered, which is slow on a busy machine.
 configure({ asyncUtilTimeout: 5000 });
-jest.setTimeout(20000);
+vi.setConfig({ testTimeout: 20000 });
 
-jest.mock("axios");
-jest.mock("react-global-configuration", () => ({
+vi.mock("axios");
+vi.mock("react-global-configuration", () => ({
+  default: {
   get: () => "http://localhost:7072",
+},
 }));
 
-const mockedAxios = axios as jest.Mocked<typeof axios>;
+const mockedAxios = axios as Mocked<typeof axios>;
 
 const options = [
   {
@@ -61,7 +64,7 @@ const renderAt = (path: string) =>
     <QueryClientProvider client={new QueryClient()}>
       <MemoryRouter initialEntries={[path]}>
         <AuthContext.Provider
-          value={{ authTokens: { token: "jwt" }, setAuthTokens: jest.fn() }}
+          value={{ authTokens: { token: "jwt" }, setAuthTokens: vi.fn() }}
         >
           <Routes>
             <Route path="/events/new" element={<EventEdit />} />
@@ -87,7 +90,7 @@ describe("Connecting an event", () => {
   let connections: () => Promise<{ data: unknown }>;
 
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
     connections = () => Promise.resolve({ data: options });
     mockedAxios.get.mockImplementation((url: string) => {
       if (url.includes("/events/connections")) {

@@ -6,7 +6,7 @@ describe("RichTextEditor", () => {
     render(
       <RichTextEditor
         value="<p>Halló <strong>heimur</strong></p>"
-        onChange={jest.fn()}
+        onChange={vi.fn()}
       />
     );
 
@@ -19,7 +19,7 @@ describe("RichTextEditor", () => {
   });
 
   it("inserts a link from the inline link field", async () => {
-    const onChange = jest.fn();
+    const onChange = vi.fn();
     render(<RichTextEditor value="" onChange={onChange} />);
 
     fireEvent.click(await screen.findByRole("button", { name: "Tengill" }));
@@ -36,7 +36,7 @@ describe("RichTextEditor", () => {
 
   it("forwards error description and invalid state to the editable area", async () => {
     render(
-      <RichTextEditor value="" onChange={jest.fn()} errorId="err" invalid />
+      <RichTextEditor value="" onChange={vi.fn()} errorId="err" invalid />
     );
 
     const textbox = await screen.findByRole("textbox");

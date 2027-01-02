@@ -1,3 +1,4 @@
+import type { Mock } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -8,23 +9,34 @@ import MovieOfTheYear from "./movieoftheyear";
 import NightOfTheYear from "./nightoftheyear";
 import TwentyYearOldMovie from "./twentyyearoldmovie";
 
-jest.mock("axios", () => {
-  const actual = jest.requireActual("axios");
+vi.mock("axios", async () => {
+  const actual = await vi.importActual<typeof import("axios")>("axios");
+  const get = vi.fn();
+  const post = vi.fn();
   return {
     ...actual,
-    get: jest.fn(),
-    post: jest.fn(),
+    default: {
+      ...actual.default,
+      get,
+      post,
+      isAxiosError: actual.isAxiosError,
+      isCancel: actual.isCancel,
+    },
+    get,
+    post,
     isAxiosError: actual.isAxiosError,
     isCancel: actual.isCancel,
   };
 });
 
-jest.mock("react-global-configuration", () => ({
+vi.mock("react-global-configuration", () => ({
+  default: {
   get: () => "http://localhost:7072",
+},
 }));
 
-const mockedGet = axios.get as jest.Mock;
-const mockedPost = axios.post as jest.Mock;
+const mockedGet = axios.get as Mock;
+const mockedPost = axios.post as Mock;
 
 const sampleNight = {
   id: 5461,
@@ -57,7 +69,7 @@ const wrap = (ui: React.ReactElement, queryClient?: QueryClient) => {
     ...render(
       <QueryClientProvider client={client}>
         <AuthContext.Provider
-          value={{ authTokens: { token: "abc" }, setAuthTokens: jest.fn() }}
+          value={{ authTokens: { token: "abc" }, setAuthTokens: vi.fn() }}
         >
           <MemoryRouter>{ui}</MemoryRouter>
         </AuthContext.Provider>
@@ -80,7 +92,7 @@ describe("isTransientNetworkError", () => {
 
 describe("MovieOfTheYear", () => {
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
   });
 
   it("renders nights using preloaded ratings without per-night ratings calls", async () => {
@@ -91,7 +103,7 @@ describe("MovieOfTheYear", () => {
         ID={361}
         Name="Mynd ársins"
         Href="/api/hardhead?parentID=42"
-        onSubmit={jest.fn()}
+        onSubmit={vi.fn()}
       />
     );
 
@@ -113,7 +125,7 @@ describe("MovieOfTheYear", () => {
         ID={361}
         Name="Mynd ársins"
         Href="/api/hardhead?parentID=42"
-        onSubmit={jest.fn()}
+        onSubmit={vi.fn()}
       />
     );
 
@@ -134,7 +146,7 @@ describe("MovieOfTheYear", () => {
         ID={361}
         Name="Mynd ársins"
         Href="/api/hardhead?parentID=42"
-        onSubmit={jest.fn()}
+        onSubmit={vi.fn()}
       />
     );
 
@@ -180,7 +192,7 @@ describe("MovieOfTheYear", () => {
         ID={361}
         Name="Mynd ársins"
         Href="/api/hardhead?parentID=42"
-        onSubmit={jest.fn()}
+        onSubmit={vi.fn()}
       />
     );
 
@@ -200,7 +212,7 @@ describe("MovieOfTheYear", () => {
         ID={361}
         Name="Mynd ársins"
         Href="/api/hardhead?parentID=42"
-        onSubmit={jest.fn()}
+        onSubmit={vi.fn()}
       />,
       client
     );
@@ -211,7 +223,7 @@ describe("MovieOfTheYear", () => {
 
 describe("NightOfTheYear & TwentyYearOldMovie error and retry", () => {
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
   });
 
   it("NightOfTheYear shows error with retry and disables submit on failure", async () => {
@@ -227,7 +239,7 @@ describe("NightOfTheYear & TwentyYearOldMovie error and retry", () => {
         ID={362}
         Name="Kvöld ársins"
         Href="/api/hardhead?parentID=42"
-        onSubmit={jest.fn()}
+        onSubmit={vi.fn()}
       />
     );
 
@@ -259,7 +271,7 @@ describe("NightOfTheYear & TwentyYearOldMovie error and retry", () => {
         ID={102}
         Name="Mynd á uppgjörskvöld"
         Href="/api/hardhead?parentID=20"
-        onSubmit={jest.fn()}
+        onSubmit={vi.fn()}
       />
     );
 

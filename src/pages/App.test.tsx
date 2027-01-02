@@ -1,3 +1,4 @@
+import type { Mock } from "vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   act,
@@ -7,23 +8,32 @@ import {
   waitFor,
 } from "@testing-library/react";
 import axios from "axios";
-import jwt from "jsonwebtoken";
 import config from "react-global-configuration";
 import { createLoginUrl } from "../utils/authService";
 import App from "./App";
 
-jest.mock("axios");
-jest.mock("../utils/redirect");
-jest.mock("../utils/authService", () => ({
-  ...jest.requireActual("../utils/authService"),
-  createLoginUrl: jest.fn(),
+const makeToken = (expiresIn = 3600) => {
+  const encode = (obj: object) =>
+    btoa(JSON.stringify(obj))
+      .replace(/\+/g, "-")
+      .replace(/\//g, "_")
+      .replace(/=+$/, "");
+  const exp = Math.floor(Date.now() / 1000) + expiresIn;
+  return `${encode({ alg: "HS256", typ: "JWT" })}.${encode({ sub: "1", exp })}.sig`;
+};
+
+vi.mock("axios");
+vi.mock("../utils/redirect");
+vi.mock("../utils/authService", async () => ({
+  ...(await vi.importActual("../utils/authService")),
+  createLoginUrl: vi.fn(),
 }));
-jest.mock("react-ga4", () => ({
+vi.mock("react-ga4", () => ({
   __esModule: true,
-  default: { initialize: jest.fn(), send: jest.fn() },
+  default: { initialize: vi.fn(), send: vi.fn() },
 }));
 // Written as a module, which Jest doesn't read.
-jest.mock("query-string", () => ({
+vi.mock("query-string", () => ({
   __esModule: true,
   default: {
     parse: (search: string) => Object.fromEntries(new URLSearchParams(search)),
@@ -40,10 +50,7 @@ const openPage = (path: string) => {
 };
 
 const logIn = (expiresIn = 3600) =>
-  localStorage.setItem(
-    "tokens",
-    JSON.stringify({ token: jwt.sign({ sub: "1" }, "key", { expiresIn }) })
-  );
+  localStorage.setItem("tokens", JSON.stringify({ token: makeToken(expiresIn) }));
 
 beforeAll(() => {
   config.set({ apiPath: "https://api.test", authPath: "https://auth.test" });
@@ -51,9 +58,9 @@ beforeAll(() => {
 
 beforeEach(() => {
   localStorage.clear();
-  jest.clearAllMocks();
-  (createLoginUrl as jest.Mock).mockResolvedValue("https://auth.test/start");
-  (axios.get as jest.Mock).mockResolvedValue({ data: [] });
+  vi.clearAllMocks();
+  (createLoginUrl as Mock).mockResolvedValue("https://auth.test/start");
+  (axios.get as Mock).mockResolvedValue({ data: [] });
 });
 
 test.each(["/chat/AskIngvar", "/chat/AskIngvar/Manage"])(
@@ -96,7 +103,7 @@ test("an expired login asks for a new one", async () => {
 });
 
 test("the page the auth service returns to is open", async () => {
-  jest.spyOn(console, "error").mockImplementation(() => undefined);
+  vi.spyOn(console, "error").mockImplementation(() => undefined);
   openPage("/login/callback?error=access_denied");
 
   expect(await screen.findByRole("alert")).toBeInTheDocument();
@@ -104,8 +111,8 @@ test("the page the auth service returns to is open", async () => {
 });
 
 test("the page the old site sends its users to logs them in", async () => {
-  const token = jwt.sign({ sub: "1" }, "key", { expiresIn: 3600 });
-  (axios.post as jest.Mock).mockResolvedValue({ data: token });
+  const token = makeToken(3600);
+  (axios.post as Mock).mockResolvedValue({ data: token });
   openPage("/login/magic?code=abc&path=/chat/AskIngvar");
 
   expect(await screen.findByTitle("/chat/AskIngvar")).toBeInTheDocument();
@@ -120,7 +127,7 @@ test("a login that ends while the menu is open doesn't leave the login page dimm
   expect(document.querySelector(".is-menu-visible")).not.toBeNull();
 
   // The mock shares "use" between requests and responses; only the latter handle errors.
-  const onError = (axios.interceptors.response.use as jest.Mock).mock.calls
+  const onError = (axios.interceptors.response.use as Mock).mock.calls
     .map(([, handler]) => handler)
     .find(Boolean);
   await act(async () => {

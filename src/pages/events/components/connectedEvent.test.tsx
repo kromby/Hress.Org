@@ -1,3 +1,4 @@
+import type { Mocked } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import axios from "axios";
 import { MemoryRouter } from "react-router-dom";
@@ -5,12 +6,14 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AuthContext } from "../../../context/auth";
 import ConnectedEvent from "./connectedEvent";
 
-jest.mock("axios");
-jest.mock("react-global-configuration", () => ({
+vi.mock("axios");
+vi.mock("react-global-configuration", () => ({
+  default: {
   get: () => "http://localhost:7072",
+},
 }));
 
-const mockedAxios = axios as jest.Mocked<typeof axios>;
+const mockedAxios = axios as Mocked<typeof axios>;
 
 const renderFor = (token?: string) =>
   render(
@@ -19,7 +22,7 @@ const renderFor = (token?: string) =>
         <AuthContext.Provider
           value={{
             authTokens: token ? { token } : undefined,
-            setAuthTokens: jest.fn(),
+            setAuthTokens: vi.fn(),
           }}
         >
           <ConnectedEvent id={123} />
@@ -29,7 +32,7 @@ const renderFor = (token?: string) =>
   );
 
 describe("ConnectedEvent", () => {
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => vi.clearAllMocks());
 
   it("links to the event", async () => {
     mockedAxios.get.mockResolvedValue({ data: { id: 7, name: "Þorrablót" } });

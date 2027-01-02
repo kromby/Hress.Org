@@ -3,12 +3,11 @@ import config from "react-global-configuration";
 import axios from "axios";
 import { useAuth } from "../../../context/auth";
 import TypeAheadDropDown from "../../../components/typeAheadDropDown";
-import { useLocation, useNavigate, useParams } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import "./movieEdit.css";
 
 const MovieEdit = ({ id }) => {
   const { authTokens } = useAuth();
-  const params = useParams();
   const location = useLocation();
   const navigate = useNavigate();
   const [data, setData] = useState({ visible: false, saving: false });
@@ -70,7 +69,7 @@ const MovieEdit = ({ id }) => {
     };
 
     getMovieData();
-  }, [params, movieUrl]);
+  }, [movieUrl]);
 
   const saveMovieInfo = (movieInfo) => {
     try {

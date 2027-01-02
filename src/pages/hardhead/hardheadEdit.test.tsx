@@ -1,34 +1,40 @@
+import type { Mocked } from "vitest";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import axios from "axios";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { AuthContext } from "../../context/auth";
 import HardheadEdit from "./hardheadEdit";
 
-jest.mock("axios");
-jest.mock("react-global-configuration", () => ({
+vi.mock("axios");
+vi.mock("react-global-configuration", () => ({
+  default: {
   get: () => "http://localhost:7072",
+},
 }));
-jest.mock("../../hooks/useUsers", () => ({
+vi.mock("../../hooks/useUsers", () => ({
   useUsers: () => ({ users: [] }),
   UserRole: { Hardhead: "Hardhead" },
 }));
-jest.mock("../../components", () => {
-  const { createElement } = jest.requireActual("react");
+vi.mock("../../components", async () => {
+  const { createElement } = await vi.importActual<typeof import("react")>("react");
   return {
-    Post: ({ title, body }: { title: string; body: unknown[] }) =>
+    Post: ({ title, body }: { title: string; body: React.ReactNode[] }) =>
       createElement("div", null, createElement("h2", null, title), ...body),
   };
 });
-jest.mock("./components/movieEdit", () => () => null);
-jest.mock("./components/guestsEdit", () => () => null);
-jest.mock(
-  "./components/nightEvent",
-  () =>
-    ({ id, hasUnsavedChanges }: { id: number; hasUnsavedChanges: boolean }) =>
-      `Event of ${id}, ${hasUnsavedChanges ? "unsaved" : "saved"}`
-);
+vi.mock("./components/movieEdit", () => ({ default: () => null }));
+vi.mock("./components/guestsEdit", () => ({ default: () => null }));
+vi.mock("./components/nightEvent", () => ({
+  default: ({
+    id,
+    hasUnsavedChanges,
+  }: {
+    id: number;
+    hasUnsavedChanges: boolean;
+  }) => `Event of ${id}, ${hasUnsavedChanges ? "unsaved" : "saved"}`,
+}));
 
-const mockedAxios = axios as jest.Mocked<typeof axios>;
+const mockedAxios = axios as Mocked<typeof axios>;
 
 const night = (date: unknown) => ({
   id: 42,
@@ -47,7 +53,7 @@ const renderPage = () =>
     <MemoryRouter initialEntries={["/hardhead/42/edit"]}>
       <AuthContext.Provider
         value={
-          { authTokens: { token: "tok" }, setAuthTokens: jest.fn() } as never
+          { authTokens: { token: "tok" }, setAuthTokens: vi.fn() } as never
         }
       >
         <Routes>
@@ -59,7 +65,7 @@ const renderPage = () =>
 
 describe("HardheadEdit", () => {
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
   });
 
   it("shows the night's date and time in the picker", async () => {

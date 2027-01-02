@@ -6,7 +6,7 @@ Guidance for AI agents working in the Hress.Org repository. For human-facing set
 
 Personal website at [www.hress.org](https://www.hress.org), hosted on **Azure Static Web Apps**.
 
-- **Frontend** (`src/`) — React 19 SPA, built with Create React App via `react-app-rewired`. Deployed as the SWA static site.
+- **Frontend** (`src/`) — React 19 SPA, built with Vite. Deployed as the SWA static site.
 - **API** (`api/`) — Azure Functions (.NET 10, isolated worker). Deployed as the SWA managed API.
 - **Storage** — Azure SQL Database + Azure Blob/Table Storage.
 
@@ -21,7 +21,8 @@ npm install
 npm start        # dev server at http://localhost:3000
 npm run dbuild   # production build (no Sentry sourcemap upload)
 npm run build    # production build + Sentry sourcemap upload (CI use)
-npm test         # Jest via react-app-rewired
+npm test         # Vitest (single run; use `npm run test:watch` for watch mode)
+npx tsc --noEmit -p .  # TypeScript check
 ```
 
 Use `npm run dbuild` for local build checks — plain `npm run build` uploads sourcemaps to Sentry and needs `SENTRY_AUTH_TOKEN`.
@@ -42,10 +43,10 @@ The frontend expects the API at `http://localhost:7072` — set `REACT_APP_API_P
 - **Mixed JS/TS** — files are `.js`, `.jsx`, `.tsx` side by side. `allowJs` is on; `tsconfig.json` is `strict`. New code should prefer TypeScript (`.tsx`/`.ts`).
 - **Data fetching** — `@tanstack/react-query`. Hooks live in `src/hooks/` (e.g. `useUsers.ts`, `useAlbums.ts`) and `src/hooks/hardhead/`. Add new data access as a query hook, don't fetch inline.
 - **Routing** — `react-router-dom` v7. Pages live in `src/pages/<feature>/`.
-- **Config** — `react-global-configuration`, set once in `src/index.js` from `REACT_APP_*` env vars (`apiPath`, `imagePath`, `omdb`). Read it via `config.get(...)`, don't read `process.env` deep in the tree.
+- **Config** — `react-global-configuration`, set once in `src/index.js` from `REACT_APP_*` env vars via `import.meta.env` (`apiPath`, `imagePath`, `omdb`). Read it via `config.get(...)`, don't read `import.meta.env` deep in the tree.
 - **Auth** — `AuthContext` and the `useAuth()` hook are defined in `src/context/auth.js`. The provider is wired directly in `src/pages/App.js` via `<AuthContext.Provider value={{ authTokens, setAuthTokens }}>` (token state held in `App.js`, no separate provider component). Consume auth with `useAuth()`. Every page requires login: `src/pages/frame/loginGate.tsx` wraps the whole site and lists the only open pages, the login pages. `useApiToken` adds the token to every axios request to our API, so new calls don't set the header. Login: OAuth 2.0 + PKCE against the auth service (kromby/Hress.Auth), in `src/utils/authService.ts`, `src/pages/frame/startLogin.tsx` and `loginCallback.tsx`. Its address is `REACT_APP_AUTH_PATH`, default `https://auth.hress.org`.
 - **Errors/monitoring** — Sentry is initialized in `src/index.js`.
-- **Webpack** — `config-overrides.js` injects Node polyfills (crypto, stream, buffer, etc.) for browser and removes `fork-ts-checker-webpack-plugin`. Don't reintroduce that plugin; TS checking runs via `tsc`.
+- **Build & tests** — Vite + Vitest configured in `vite.config.ts` (`envPrefix: "REACT_APP_"`, dev server on port 3000, production output in `build/` with sourcemaps for Sentry, JSX transform for legacy `.js` files under `src/`, and Vitest with `jsdom`). TypeScript checking runs via `npx tsc --noEmit -p .`.
 - **Formatting** — Prettier (`.prettierrc`): 2-space indent, double quotes, semicolons, ES5 trailing commas.
 
 ## API architecture (`api/`)

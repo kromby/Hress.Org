@@ -1,3 +1,4 @@
+import type { Mock, Mocked } from "vitest";
 import {
   act,
   fireEvent,
@@ -20,12 +21,14 @@ import { AuthContext } from "../../context/auth";
 import { EventDetail, EventItem } from "../../types/event";
 import EventEdit from "./eventEdit";
 
-jest.mock("axios");
-jest.mock("react-global-configuration", () => ({
+vi.mock("axios");
+vi.mock("react-global-configuration", () => ({
+  default: {
   get: () => "http://localhost:7072",
+},
 }));
 
-const mockedAxios = axios as jest.Mocked<typeof axios>;
+const mockedAxios = axios as Mocked<typeof axios>;
 
 const httpError = (status: number, data?: unknown) =>
   Object.assign(new Error(`Status ${status}`), { response: { status, data } });
@@ -48,7 +51,7 @@ const EventProbe = () => <p>Event page {useParams().id}</p>;
 const renderEventsRoute = ({
   initialPath = "/events/new",
   token = "jwt-token",
-  setAuthTokens = jest.fn(),
+  setAuthTokens = vi.fn(),
   queryClient = new QueryClient({
     defaultOptions: {
       queries: { retry: false },
@@ -58,7 +61,7 @@ const renderEventsRoute = ({
 }: {
   initialPath?: string;
   token?: string | null;
-  setAuthTokens?: jest.Mock;
+  setAuthTokens?: Mock;
   queryClient?: QueryClient;
 } = {}) => ({
   setAuthTokens,
@@ -88,7 +91,7 @@ const renderEventsRoute = ({
 
 describe("EventEdit (/events/new)", () => {
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
     mockedAxios.get.mockResolvedValue({ data: [] });
   });
 
@@ -165,7 +168,7 @@ describe("EventEdit (/events/new)", () => {
         mutations: { retry: false },
       },
     });
-    const invalidateSpy = jest.spyOn(queryClient, "invalidateQueries");
+    const invalidateSpy = vi.spyOn(queryClient, "invalidateQueries");
     renderEventsRoute({ queryClient });
 
     expect(screen.getByLabelText("Sýna dögum áður")).toHaveValue("6");
@@ -418,7 +421,7 @@ describe("EventEdit (/events/:id/edit)", () => {
   };
 
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
     mockByUrl();
   });
 
@@ -441,7 +444,7 @@ describe("EventEdit (/events/:id/edit)", () => {
         mutations: { retry: false },
       },
     });
-    const invalidateSpy = jest.spyOn(queryClient, "invalidateQueries");
+    const invalidateSpy = vi.spyOn(queryClient, "invalidateQueries");
 
     renderEventsRoute({ initialPath: "/events/10/edit", queryClient });
 

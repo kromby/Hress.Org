@@ -3,8 +3,8 @@ import { MemoryRouter, Routes, useLocation } from "react-router-dom";
 import { hressGameRoutes } from "./routes";
 
 // No JSX in these, because the mocks are moved above what JSX needs.
-jest.mock(".", () => ({ __esModule: true, default: () => "game" }));
-jest.mock("./challenge", () => ({
+vi.mock(".", () => ({ __esModule: true, default: () => "game" }));
+vi.mock("./challenge", () => ({
   __esModule: true,
   default: () => "challenge",
 }));

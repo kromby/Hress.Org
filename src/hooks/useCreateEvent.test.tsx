@@ -1,3 +1,4 @@
+import type { Mocked } from "vitest";
 import { ReactNode } from "react";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import axios from "axios";
@@ -7,12 +8,14 @@ import { EventDetail, SaveEventRequest } from "../types/event";
 import { eventDetailQueryKey } from "./useEvent";
 import { useCreateEvent } from "./useCreateEvent";
 
-jest.mock("axios");
-jest.mock("react-global-configuration", () => ({
+vi.mock("axios");
+vi.mock("react-global-configuration", () => ({
+  default: {
   get: () => "http://localhost:7072",
+},
 }));
 
-const mockedAxios = axios as jest.Mocked<typeof axios>;
+const mockedAxios = axios as Mocked<typeof axios>;
 
 const sampleRequest: SaveEventRequest = {
   name: "Harðhaus #250",
@@ -38,7 +41,7 @@ const sampleResponse: EventDetail = {
 
 describe("useCreateEvent", () => {
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
   });
 
   it("posts the event with X-Custom-Authorization and invalidates event queries", async () => {
@@ -46,12 +49,12 @@ describe("useCreateEvent", () => {
     const client = new QueryClient({
       defaultOptions: { mutations: { retry: false } },
     });
-    const invalidateSpy = jest.spyOn(client, "invalidateQueries");
+    const invalidateSpy = vi.spyOn(client, "invalidateQueries");
 
     const wrapper = ({ children }: { children: ReactNode }) => (
       <QueryClientProvider client={client}>
         <AuthContext.Provider
-          value={{ authTokens: { token: "jwt-123" }, setAuthTokens: jest.fn() }}
+          value={{ authTokens: { token: "jwt-123" }, setAuthTokens: vi.fn() }}
         >
           {children}
         </AuthContext.Provider>

@@ -1,3 +1,4 @@
+import type { Mocked } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import axios from "axios";
 import { MemoryRouter } from "react-router-dom";
@@ -5,12 +6,14 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AuthContext } from "../../../context/auth";
 import NightEvent from "./nightEvent";
 
-jest.mock("axios");
-jest.mock("react-global-configuration", () => ({
+vi.mock("axios");
+vi.mock("react-global-configuration", () => ({
+  default: {
   get: () => "http://localhost:7072",
+},
 }));
 
-const mockedAxios = axios as jest.Mocked<typeof axios>;
+const mockedAxios = axios as Mocked<typeof axios>;
 
 const daysFromNow = (days: number) => {
   const date = new Date();
@@ -26,7 +29,7 @@ const renderNight = (date: Date | null, hasUnsavedChanges = false) =>
     <QueryClientProvider client={client}>
       <MemoryRouter>
         <AuthContext.Provider
-          value={{ authTokens: { token: "jwt" }, setAuthTokens: jest.fn() }}
+          value={{ authTokens: { token: "jwt" }, setAuthTokens: vi.fn() }}
         >
           <NightEvent
             id={123}
@@ -40,7 +43,7 @@ const renderNight = (date: Date | null, hasUnsavedChanges = false) =>
 
 describe("NightEvent", () => {
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
     client = new QueryClient();
     // What axios returns when the night has no event.
     mockedAxios.get.mockResolvedValue({ data: "" });

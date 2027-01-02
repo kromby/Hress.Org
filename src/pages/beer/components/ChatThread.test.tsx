@@ -1,3 +1,4 @@
+import type { Mock } from "vitest";
 import {
   fireEvent,
   render,
@@ -11,25 +12,27 @@ import ChatThread from "./ChatThread";
 import { AuthContext } from "../../../context/auth";
 import { ChatMessage } from "../../../types/chat";
 
-const mockUploadPhoto = jest.fn();
-const mockAddToAlbum = jest.fn();
-jest.mock("../hress", () => ({
-  ...jest.requireActual("../hress"),
+const mockUploadPhoto = vi.fn();
+const mockAddToAlbum = vi.fn();
+vi.mock("../hress", async () => ({
+  ...(await vi.importActual("../hress")),
   useHressPhotos: () => ({
     uploadPhoto: (...args: unknown[]) => mockUploadPhoto(...args),
     addToAlbum: (...args: unknown[]) => mockAddToAlbum(...args),
   }),
 }));
 
-const mockResizeImage = jest.fn();
-jest.mock("../../../utils/resizeImage", () => ({
-  ...jest.requireActual("../../../utils/resizeImage"),
+const mockResizeImage = vi.fn();
+vi.mock("../../../utils/resizeImage", async () => ({
+  ...(await vi.importActual("../../../utils/resizeImage")),
   resizeImage: (...args: unknown[]) => mockResizeImage(...args),
 }));
 
-jest.mock("axios");
-jest.mock("react-global-configuration", () => ({
+vi.mock("axios");
+vi.mock("react-global-configuration", () => ({
+  default: {
   get: () => "http://localhost:7072",
+},
 }));
 
 const messagesUrl =
@@ -57,7 +60,7 @@ const messages: ChatMessage[] = [
 
 describe("ChatThread", () => {
   let queryClient: QueryClient;
-  const setAuthTokens = jest.fn();
+  const setAuthTokens = vi.fn();
 
   const renderComponent = (isOpen = true) =>
     render(
@@ -79,14 +82,14 @@ describe("ChatThread", () => {
   const resized = new File(["resized"], "can.jpg", { type: "image/jpeg" });
 
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
     mockResizeImage.mockResolvedValue(resized);
     mockUploadPhoto.mockResolvedValue(279099);
     localStorage.removeItem("userID");
     queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     });
-    (axios.get as jest.Mock).mockResolvedValue({ data: messages });
+    (axios.get as Mock).mockResolvedValue({ data: messages });
   });
 
   afterEach(() => {
@@ -135,7 +138,7 @@ describe("ChatThread", () => {
   });
 
   it("shows a message's photo above its text, linking to a larger one", async () => {
-    (axios.get as jest.Mock).mockResolvedValue({
+    (axios.get as Mock).mockResolvedValue({
       data: [{ ...messages[0], imageID: 279080 }],
     });
     renderComponent();
@@ -159,7 +162,7 @@ describe("ChatThread", () => {
   });
 
   it("shows a photo-only message without an empty text line", async () => {
-    (axios.get as jest.Mock).mockResolvedValue({
+    (axios.get as Mock).mockResolvedValue({
       data: [{ ...messages[0], text: "", imageID: 279080 }],
     });
     renderComponent();
@@ -184,7 +187,7 @@ describe("ChatThread", () => {
   });
 
   it("marks an edited message", async () => {
-    (axios.get as jest.Mock).mockResolvedValue({
+    (axios.get as Mock).mockResolvedValue({
       data: [{ ...messages[0], edited: "2026-11-04T20:20:00Z" }],
     });
     renderComponent();
@@ -194,7 +197,7 @@ describe("ChatThread", () => {
   });
 
   it("joins a member's messages a few minutes apart under one photo and name", async () => {
-    (axios.get as jest.Mock).mockResolvedValue({
+    (axios.get as Mock).mockResolvedValue({
       data: [
         messages[0],
         {
@@ -221,7 +224,7 @@ describe("ChatThread", () => {
   });
 
   it("says so when nobody has posted yet", async () => {
-    (axios.get as jest.Mock).mockResolvedValue({ data: [] });
+    (axios.get as Mock).mockResolvedValue({ data: [] });
     renderComponent();
 
     expect(await screen.findByTestId("chat-empty")).toHaveTextContent(
@@ -233,14 +236,14 @@ describe("ChatThread", () => {
   });
 
   it("clears an expired token when the chat request is unauthorized", async () => {
-    (axios.get as jest.Mock).mockRejectedValue({ response: { status: 401 } });
+    (axios.get as Mock).mockRejectedValue({ response: { status: 401 } });
     renderComponent();
 
     await waitFor(() => expect(setAuthTokens).toHaveBeenCalledWith());
   });
 
   it("keeps the token on other errors", async () => {
-    (axios.get as jest.Mock).mockRejectedValue({ response: { status: 500 } });
+    (axios.get as Mock).mockRejectedValue({ response: { status: 500 } });
     renderComponent();
 
     await screen.findByTestId("chat-error");
@@ -248,7 +251,7 @@ describe("ChatThread", () => {
   });
 
   it("shows an error when the chat can't be fetched", async () => {
-    (axios.get as jest.Mock).mockRejectedValue(new Error("Network Error"));
+    (axios.get as Mock).mockRejectedValue(new Error("Network Error"));
     renderComponent();
 
     expect(await screen.findByTestId("chat-error")).toBeInTheDocument();
@@ -289,8 +292,8 @@ describe("ChatThread", () => {
       text: "Lagaður texti",
       edited: "2026-11-04T20:25:00Z",
     };
-    (axios.put as jest.Mock).mockResolvedValue({ data: updated });
-    (axios.get as jest.Mock)
+    (axios.put as Mock).mockResolvedValue({ data: updated });
+    (axios.get as Mock)
       .mockResolvedValueOnce({ data: messages })
       .mockResolvedValueOnce({ data: [updated, messages[1]] });
     renderComponent();
@@ -342,7 +345,7 @@ describe("ChatThread", () => {
 
   it("shows an error when editing fails and signs out on 401", async () => {
     localStorage.setItem("userID", "7");
-    (axios.put as jest.Mock)
+    (axios.put as Mock)
       .mockRejectedValueOnce({ response: { status: 500 } })
       .mockRejectedValueOnce({ response: { status: 401 } });
     renderComponent();
@@ -363,8 +366,8 @@ describe("ChatThread", () => {
 
   it("asks for confirmation before deleting and removes the message", async () => {
     localStorage.setItem("userID", "7");
-    (axios.delete as jest.Mock).mockResolvedValue({ status: 204 });
-    (axios.get as jest.Mock)
+    (axios.delete as Mock).mockResolvedValue({ status: 204 });
+    (axios.get as Mock)
       .mockResolvedValueOnce({ data: messages })
       .mockResolvedValueOnce({ data: [messages[1]] });
     renderComponent();
@@ -393,7 +396,7 @@ describe("ChatThread", () => {
 
   it("shows an error when deleting fails and signs out on 401", async () => {
     localStorage.setItem("userID", "7");
-    (axios.delete as jest.Mock)
+    (axios.delete as Mock)
       .mockRejectedValueOnce({ response: { status: 500 } })
       .mockRejectedValueOnce({ response: { status: 401 } });
     renderComponent();
@@ -413,7 +416,7 @@ describe("ChatThread", () => {
   });
 
   it("marks an edited photo-only message", async () => {
-    (axios.get as jest.Mock).mockResolvedValue({
+    (axios.get as Mock).mockResolvedValue({
       data: [
         {
           ...messages[0],
@@ -436,10 +439,10 @@ describe("ChatThread", () => {
       ...messages[0],
       edited: "2026-11-04T20:25:00Z",
     };
-    (axios.get as jest.Mock)
+    (axios.get as Mock)
       .mockResolvedValueOnce({ data: [withPhoto] })
       .mockResolvedValueOnce({ data: [withoutPhoto] });
-    (axios.put as jest.Mock).mockResolvedValue({ data: withoutPhoto });
+    (axios.put as Mock).mockResolvedValue({ data: withoutPhoto });
     renderComponent();
 
     const [row] = await screen.findAllByTestId("chat-message");
@@ -467,7 +470,7 @@ describe("ChatThread", () => {
 
   it("disables save when removing the photo from a photo-only message without adding text", async () => {
     localStorage.setItem("userID", "7");
-    (axios.get as jest.Mock).mockResolvedValue({
+    (axios.get as Mock).mockResolvedValue({
       data: [{ ...messages[0], text: "", imageID: 279080 }],
     });
     renderComponent();
@@ -492,10 +495,10 @@ describe("ChatThread", () => {
       imageID: 279099,
       edited: "2026-11-04T20:25:00Z",
     };
-    (axios.get as jest.Mock)
+    (axios.get as Mock)
       .mockResolvedValueOnce({ data: [withPhoto] })
       .mockResolvedValueOnce({ data: [replaced] });
-    (axios.put as jest.Mock).mockResolvedValue({ data: replaced });
+    (axios.put as Mock).mockResolvedValue({ data: replaced });
     renderComponent();
 
     const [row] = await screen.findAllByTestId("chat-message");
@@ -532,10 +535,10 @@ describe("ChatThread", () => {
       text: "Nýr myndatexti",
       edited: "2026-11-04T20:25:00Z",
     };
-    (axios.get as jest.Mock)
+    (axios.get as Mock)
       .mockResolvedValueOnce({ data: [withPhoto] })
       .mockResolvedValueOnce({ data: [updated] });
-    (axios.put as jest.Mock).mockResolvedValue({ data: updated });
+    (axios.put as Mock).mockResolvedValue({ data: updated });
     renderComponent();
 
     const [row] = await screen.findAllByTestId("chat-message");
@@ -560,7 +563,7 @@ describe("ChatThread", () => {
 
   it("shows an upload error without calling PUT when photo upload fails during edit", async () => {
     localStorage.setItem("userID", "7");
-    const errorSpy = jest
+    const errorSpy = vi
       .spyOn(console, "error")
       .mockImplementation(() => undefined);
     mockUploadPhoto.mockRejectedValueOnce(new Error("upload failed"));

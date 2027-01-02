@@ -1,18 +1,21 @@
+import type { Mock } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import axios from "axios";
 import AwardsByType from "./awardByType";
 
-jest.mock("axios");
-jest.mock("react-global-configuration", () => ({
+vi.mock("axios");
+vi.mock("react-global-configuration", () => ({
+  default: {
   get: () => "http://localhost:7072",
+},
 }));
 
-const mockedGet = axios.get as jest.Mock;
+const mockedGet = axios.get as Mock;
 
 describe("AwardsByType", () => {
   afterEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
   });
 
   it("loads all winners for the award in one call instead of one per year", async () => {
@@ -72,7 +75,7 @@ describe("AwardsByType", () => {
   });
 
   it("displays an error when the winners request fails", async () => {
-    jest.spyOn(console, "error").mockImplementation(() => undefined);
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
     mockedGet.mockImplementation((url: string) => {
       if (url === "http://localhost:7072/api/hardhead/awards/361") {
         return Promise.resolve({

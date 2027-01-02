@@ -1,3 +1,4 @@
+import type { Mock, Mocked } from "vitest";
 import { ReactNode } from "react";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import axios from "axios";
@@ -10,12 +11,14 @@ import {
 } from "./useNotificationStatus";
 import { clearNotificationCache } from "../clearNotificationCache";
 
-jest.mock("axios");
-jest.mock("react-global-configuration", () => ({
+vi.mock("axios");
+vi.mock("react-global-configuration", () => ({
+  default: {
   get: () => "http://localhost:7072",
+},
 }));
 
-const mockedAxios = axios as jest.Mocked<typeof axios>;
+const mockedAxios = axios as Mocked<typeof axios>;
 
 function wrapper({ children }: { children: ReactNode }) {
   const client = new QueryClient({
@@ -25,7 +28,7 @@ function wrapper({ children }: { children: ReactNode }) {
     <QueryClientProvider client={client}>
       <AuthContext.Provider
         value={
-          { authTokens: { token: "jwt" }, setAuthTokens: jest.fn() } as never
+          { authTokens: { token: "jwt" }, setAuthTokens: vi.fn() } as never
         }
       >
         {children}
@@ -72,7 +75,7 @@ describe("notification hooks normalization", () => {
 describe("useMarkNotificationsSeen", () => {
   type Auth = {
     authTokens: { token: string } | null;
-    setAuthTokens: jest.Mock;
+    setAuthTokens: Mock;
   };
   const setup = (initial: Auth) => {
     const client = new QueryClient({
@@ -90,10 +93,10 @@ describe("useMarkNotificationsSeen", () => {
   };
   const signedIn = (token: string): Auth => ({
     authTokens: { token },
-    setAuthTokens: jest.fn(),
+    setAuthTokens: vi.fn(),
   });
   const pendingPost = () => {
-    const control = { resolve: jest.fn() as (v: unknown) => void };
+    const control = { resolve: vi.fn() as (v: unknown) => void };
     mockedAxios.post.mockReturnValue(
       new Promise((resolve) => {
         control.resolve = resolve;
@@ -104,7 +107,7 @@ describe("useMarkNotificationsSeen", () => {
 
   it("drops an in-flight stale status and refetches after marking seen", async () => {
     const { client, localWrapper } = setup(signedIn("jwt"));
-    const stale = { resolve: jest.fn() as (v: unknown) => void };
+    const stale = { resolve: vi.fn() as (v: unknown) => void };
     mockedAxios.get
       .mockReturnValueOnce(
         new Promise((resolve) => {

@@ -1,3 +1,4 @@
+import type { Mock } from "vitest";
 import axios from "axios";
 import {
   changePasswordUrl,
@@ -7,19 +8,21 @@ import {
   logoutUrl,
 } from "./authService";
 
-jest.mock("axios");
-jest.mock("react-global-configuration", () => ({
+vi.mock("axios");
+vi.mock("react-global-configuration", () => ({
+  default: {
   get: (key: string) => (key === "authPath" ? "https://auth.test" : undefined),
+},
 }));
 
-const post = axios.post as jest.Mock;
+const post = axios.post as Mock;
 
 const start = async (returnPath?: unknown) =>
   new URL(await createLoginUrl(returnPath));
 
 describe("authService", () => {
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
     sessionStorage.clear();
     post.mockResolvedValue({ data: { access_token: "jwt" } });
   });

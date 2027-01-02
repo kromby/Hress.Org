@@ -5,12 +5,14 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { AuthContext } from "../../context/auth";
 import Magic from "./magic";
 
-jest.mock("axios");
-jest.mock("react-global-configuration", () => ({
+vi.mock("axios");
+vi.mock("react-global-configuration", () => ({
+  default: {
   get: (key) => (key === "authPath" ? "https://auth.test" : ""),
+},
 }));
 
-const setAuthTokens = jest.fn();
+const setAuthTokens = vi.fn();
 
 const renderMagic = () =>
   render(
@@ -29,10 +31,10 @@ const renderMagic = () =>
 
 describe("login with a code from the old site", () => {
   beforeEach(() => {
-    jest.clearAllMocks();
-    jest.spyOn(console, "error").mockImplementation(() => undefined);
+    vi.clearAllMocks();
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
   });
-  afterEach(() => jest.restoreAllMocks());
+  afterEach(() => vi.restoreAllMocks());
 
   it("sends the code to the auth service once, and opens the page", async () => {
     axios.post.mockResolvedValue({ data: "jwt" });

@@ -3,9 +3,11 @@ import { MemoryRouter } from "react-router-dom";
 import axios from "axios";
 import Guests from "./guests";
 
-jest.mock("axios");
-jest.mock("react-global-configuration", () => ({
+vi.mock("axios");
+vi.mock("react-global-configuration", () => ({
+  default: {
   get: () => "http://localhost:7072",
+},
 }));
 
 describe("Guests", () => {
@@ -22,7 +24,7 @@ describe("Guests", () => {
     );
 
   afterEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
   });
 
   it("fetches and renders guests when none are passed in", async () => {

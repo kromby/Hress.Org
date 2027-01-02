@@ -3,8 +3,8 @@ import { MemoryRouter, Routes, useLocation } from "react-router-dom";
 import { missionRoutes } from "./routes";
 
 // No JSX in these, because the mocks are moved above what JSX needs.
-jest.mock(".", () => ({ __esModule: true, default: () => "list" }));
-jest.mock("./singleMission", () => ({
+vi.mock(".", () => ({ __esModule: true, default: () => "list" }));
+vi.mock("./singleMission", () => ({
   __esModule: true,
   default: () => "visit",
 }));

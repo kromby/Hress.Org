@@ -2,12 +2,14 @@ import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import NextHardhead from "./nexthardhead";
 
-jest.mock("react-global-configuration", () => ({
+vi.mock("react-global-configuration", () => ({
+  default: {
   get: () => "http://api",
+},
 }));
 
-const mockFetchNextHardhead = jest.fn();
-jest.mock("../../../hooks/hardhead/useHardhead", () => ({
+const mockFetchNextHardhead = vi.fn();
+vi.mock("../../../hooks/hardhead/useHardhead", () => ({
   useHardhead: () => ({ fetchNextHardhead: mockFetchNextHardhead }),
 }));
 

@@ -1,3 +1,4 @@
+import type { Mocked } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import axios from "axios";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
@@ -9,10 +10,12 @@ import {
 import { MissionDetails } from "../../types/mission";
 import SingleMission from "./singleMission";
 
-jest.mock("axios");
-jest.mock("react-global-configuration", () => ({ get: () => "" }));
+vi.mock("axios");
+vi.mock("react-global-configuration", () => ({
+  default: { get: () => "" },
+}));
 
-const mockedAxios = axios as jest.Mocked<typeof axios>;
+const mockedAxios = axios as Mocked<typeof axios>;
 
 const kromby = { id: 2630, username: "Kromby" };
 const gummi = { id: 2627, username: "Gummi" };
@@ -75,7 +78,7 @@ const renderMission = async (
 const comment = (text: string) =>
   within(screen.getByText(text).closest("li") as HTMLElement);
 
-beforeEach(() => jest.clearAllMocks());
+beforeEach(() => vi.clearAllMocks());
 
 it("shows the visit", async () => {
   await renderMission(full);
