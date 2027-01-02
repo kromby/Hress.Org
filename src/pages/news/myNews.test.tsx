@@ -1,12 +1,13 @@
+import type { Mock } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import MyNews from "./myNews";
 import { AuthContext } from "../../context/auth";
 import { useMyNews } from "../../hooks/useMyNews";
 
-jest.mock("../../hooks/useMyNews");
+vi.mock("../../hooks/useMyNews");
 
-const mockedUseMyNews = useMyNews as jest.Mock;
+const mockedUseMyNews = useMyNews as Mock;
 
 const renderPage = () =>
   render(
@@ -19,7 +20,7 @@ const renderPage = () =>
 
 describe("MyNews", () => {
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
   });
 
   it("renders a row per news item with link and public marker", () => {

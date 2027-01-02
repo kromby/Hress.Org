@@ -1,19 +1,22 @@
+import type { Mock } from "vitest";
 import { act, render, screen } from "@testing-library/react";
 import axios from "axios";
 import Movie from "./movie";
 import { Movie as MovieType } from "../../../types/movie";
 import { MovieInfo as MovieInfoType } from "../../../types/movieInfo";
 
-jest.mock("axios");
-jest.mock("react-global-configuration", () => ({
+vi.mock("axios");
+vi.mock("react-global-configuration", () => ({
+  default: {
   get: () => "http://localhost:7072",
+},
 }));
-jest.mock("react-youtube", () => ({
+vi.mock("react-youtube", () => ({
   __esModule: true,
   default: () => null,
 }));
 
-const mockedGet = axios.get as jest.Mock;
+const mockedGet = axios.get as Mock;
 
 const sampleMovie: MovieType = {
   id: 42,
@@ -56,13 +59,13 @@ const sampleMovieInfo: MovieInfoType = {
 
 describe("Movie", () => {
   beforeEach(() => {
-    jest.useFakeTimers();
+    vi.useFakeTimers({ shouldAdvanceTime: true });
   });
 
   afterEach(() => {
-    jest.runOnlyPendingTimers();
-    jest.useRealTimers();
-    jest.clearAllMocks();
+    vi.runOnlyPendingTimers();
+    vi.useRealTimers();
+    vi.clearAllMocks();
   });
 
   it("loads MovieInfo after delay and displays movie metadata and rating icons", async () => {
@@ -76,7 +79,7 @@ describe("Movie", () => {
     expect(screen.getByText("Jólamyndin sjálf.")).toBeInTheDocument();
 
     act(() => {
-      jest.advanceTimersByTime(500);
+      vi.advanceTimersByTime(500);
     });
 
     expect(mockedGet).toHaveBeenCalledWith(
@@ -100,7 +103,7 @@ describe("Movie", () => {
     render(<Movie movie={sampleMovie} id={42} />);
 
     act(() => {
-      jest.advanceTimersByTime(500);
+      vi.advanceTimersByTime(500);
     });
 
     expect(await screen.findByText("95 mín")).toBeInTheDocument();

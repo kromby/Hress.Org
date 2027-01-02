@@ -1,3 +1,4 @@
+import type { Mocked } from "vitest";
 import { ReactNode } from "react";
 import { renderHook, waitFor } from "@testing-library/react";
 import axios from "axios";
@@ -6,12 +7,14 @@ import { AuthContext } from "../context/auth";
 import { useBirthdays } from "./useBirthdays";
 import { useMemberProfile } from "./useMemberProfile";
 
-jest.mock("axios");
-jest.mock("react-global-configuration", () => ({
+vi.mock("axios");
+vi.mock("react-global-configuration", () => ({
+  default: {
   get: () => "http://localhost:7072",
+},
 }));
 
-const mockedAxios = axios as jest.Mocked<typeof axios>;
+const mockedAxios = axios as Mocked<typeof axios>;
 const headers = { "X-Custom-Authorization": "token secret-jwt" };
 
 const createWrapper = (token?: string) => {
@@ -21,7 +24,7 @@ const createWrapper = (token?: string) => {
       <AuthContext.Provider
         value={{
           authTokens: token ? { token } : undefined,
-          setAuthTokens: jest.fn(),
+          setAuthTokens: vi.fn(),
         }}
       >
         {children}
@@ -30,7 +33,7 @@ const createWrapper = (token?: string) => {
   );
 };
 
-beforeEach(() => jest.clearAllMocks());
+beforeEach(() => vi.clearAllMocks());
 
 it("asks for the birthdays of all the groups", async () => {
   const birthdays = [{ user: { id: 1 }, date: "1978-12-28" }];

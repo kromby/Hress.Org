@@ -1,3 +1,4 @@
+import type { Mock } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { AuthContext } from "../../context/auth";
@@ -5,18 +6,18 @@ import { useAlbums } from "../../hooks/useAlbums";
 import { useImages } from "../../hooks/useImages";
 import AlbumImageUpload from "./albumImageUpload";
 
-jest.mock("../../hooks/useAlbums");
-jest.mock("../../hooks/useImages");
-jest.mock("../../components", () => {
-  const { createElement } = jest.requireActual("react");
+vi.mock("../../hooks/useAlbums");
+vi.mock("../../hooks/useImages");
+vi.mock("../../components", async () => {
+  const { createElement } = await vi.importActual<typeof import("react")>("react");
   return {
-    Post: ({ title, body }: { title: string; body: unknown[] }) =>
+    Post: ({ title, body }: { title: string; body: React.ReactNode[] }) =>
       createElement("div", null, createElement("h2", null, title), ...body),
   };
 });
 
-const mockedUseAlbums = useAlbums as jest.Mock;
-const mockedUseImages = useImages as jest.Mock;
+const mockedUseAlbums = useAlbums as Mock;
+const mockedUseImages = useImages as Mock;
 
 const sampleAlbum = {
   id: 7,
@@ -32,7 +33,7 @@ const renderPage = () =>
     <MemoryRouter initialEntries={["/album/7/upload"]}>
       <AuthContext.Provider
         value={
-          { authTokens: { token: "tok" }, setAuthTokens: jest.fn() } as never
+          { authTokens: { token: "tok" }, setAuthTokens: vi.fn() } as never
         }
       >
         <Routes>
@@ -44,12 +45,12 @@ const renderPage = () =>
   );
 
 describe("AlbumImageUpload", () => {
-  const getAlbum = jest.fn();
-  const addImage = jest.fn();
-  const uploadImage = jest.fn();
+  const getAlbum = vi.fn();
+  const addImage = vi.fn();
+  const uploadImage = vi.fn();
 
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
     getAlbum.mockResolvedValue(sampleAlbum);
     addImage.mockResolvedValue(sampleAlbum);
     mockedUseAlbums.mockReturnValue({

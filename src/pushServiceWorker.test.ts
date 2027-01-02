@@ -9,12 +9,12 @@ describe("registerPushServiceWorker", () => {
     } else {
       Reflect.deleteProperty(navigator, "serviceWorker");
     }
-    jest.restoreAllMocks();
+    vi.restoreAllMocks();
   });
 
   it("registers /sw.js when supported", async () => {
     const registration = {} as ServiceWorkerRegistration;
-    const register = jest.fn().mockResolvedValue(registration);
+    const register = vi.fn().mockResolvedValue(registration);
     Object.defineProperty(navigator, "serviceWorker", {
       value: { register },
       configurable: true,
@@ -32,12 +32,12 @@ describe("registerPushServiceWorker", () => {
 
   it("swallows registration errors", async () => {
     const error = new Error("boom");
-    const register = jest.fn().mockRejectedValue(error);
+    const register = vi.fn().mockRejectedValue(error);
     Object.defineProperty(navigator, "serviceWorker", {
       value: { register },
       configurable: true,
     });
-    const consoleError = jest
+    const consoleError = vi
       .spyOn(console, "error")
       .mockImplementation(() => undefined);
 

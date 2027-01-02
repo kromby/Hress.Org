@@ -3,12 +3,12 @@ import { MemoryRouter, Routes, useLocation } from "react-router-dom";
 import { gangRoutes } from "./routes";
 
 // No JSX in these, because the mocks are moved above what JSX needs.
-jest.mock(".", () => ({ __esModule: true, default: () => "list" }));
-jest.mock("./member", () => ({
+vi.mock(".", () => ({ __esModule: true, default: () => "list" }));
+vi.mock("./member", () => ({
   __esModule: true,
   default: () => "member",
 }));
-jest.mock("../frame/legacyFrame", () => ({
+vi.mock("../frame/legacyFrame", () => ({
   __esModule: true,
   default: () => "old site",
 }));

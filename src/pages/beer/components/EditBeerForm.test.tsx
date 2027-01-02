@@ -1,3 +1,4 @@
+import type { Mock } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import axios from "axios";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -5,19 +6,21 @@ import EditBeerForm from "./EditBeerForm";
 import { AuthContext } from "../../../context/auth";
 import { Beer } from "../types";
 
-const mockUploadPhoto = jest.fn();
-const mockAddToAlbum = jest.fn();
-jest.mock("../hress", () => ({
-  ...jest.requireActual("../hress"),
+const mockUploadPhoto = vi.fn();
+const mockAddToAlbum = vi.fn();
+vi.mock("../hress", async () => ({
+  ...(await vi.importActual("../hress")),
   useHressPhotos: () => ({
     uploadPhoto: (...args: unknown[]) => mockUploadPhoto(...args),
     addToAlbum: (...args: unknown[]) => mockAddToAlbum(...args),
   }),
 }));
 
-jest.mock("axios");
-jest.mock("react-global-configuration", () => ({
+vi.mock("axios");
+vi.mock("react-global-configuration", () => ({
+  default: {
   get: () => "http://localhost:7072",
+},
 }));
 
 const beer: Beer = {
@@ -38,8 +41,8 @@ const beerUrl = "http://localhost:7072/api/beer/beers/b1";
 
 describe("EditBeerForm", () => {
   let queryClient: QueryClient;
-  const onSaved = jest.fn();
-  const onCancel = jest.fn();
+  const onSaved = vi.fn();
+  const onCancel = vi.fn();
 
   const renderForm = (initial: Beer = beer) =>
     render(
@@ -47,7 +50,7 @@ describe("EditBeerForm", () => {
         <AuthContext.Provider
           value={{
             authTokens: { token: "fake-token" },
-            setAuthTokens: jest.fn(),
+            setAuthTokens: vi.fn(),
           }}
         >
           <EditBeerForm beer={initial} onSaved={onSaved} onCancel={onCancel} />
@@ -59,11 +62,11 @@ describe("EditBeerForm", () => {
     fireEvent.click(screen.getByRole("button", { name: "Vista" }));
 
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
     mockUploadPhoto.mockResolvedValue(279080);
     mockAddToAlbum.mockImplementation(() => Promise.resolve());
-    URL.createObjectURL = jest.fn(() => "blob:preview");
-    URL.revokeObjectURL = jest.fn();
+    URL.createObjectURL = vi.fn(() => "blob:preview");
+    URL.revokeObjectURL = vi.fn();
     queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     });
@@ -143,7 +146,7 @@ describe("EditBeerForm", () => {
 
   it("saves the changes without imageID when no photo was picked", async () => {
     const saved = { ...beer, name: "Tuborg Julebryg", alcoholPercentage: 5.6 };
-    (axios.put as jest.Mock).mockResolvedValue({ data: saved });
+    (axios.put as Mock).mockResolvedValue({ data: saved });
     renderForm();
     fireEvent.change(screen.getByLabelText("Nafn"), {
       target: { value: "  Tuborg Julebryg " },
@@ -168,14 +171,14 @@ describe("EditBeerForm", () => {
       },
       { headers: { "X-Custom-Authorization": "token fake-token" } }
     );
-    const body = (axios.put as jest.Mock).mock.calls[0][1];
+    const body = (axios.put as Mock).mock.calls[0][1];
     expect(body).not.toHaveProperty("imageID");
     expect(mockUploadPhoto).not.toHaveBeenCalled();
     expect(mockAddToAlbum).not.toHaveBeenCalled();
   });
 
   it("uploads a new photo, adds it to the album and sends its imageID", async () => {
-    (axios.put as jest.Mock).mockResolvedValue({
+    (axios.put as Mock).mockResolvedValue({
       data: { ...beer, imageID: 279080 },
     });
     renderForm();
@@ -195,12 +198,12 @@ describe("EditBeerForm", () => {
       expect.anything()
     );
     expect(mockUploadPhoto.mock.invocationCallOrder[0]).toBeLessThan(
-      (axios.put as jest.Mock).mock.invocationCallOrder[0]
+      (axios.put as Mock).mock.invocationCallOrder[0]
     );
   });
 
   it("doesn't upload the photo again when retrying a failed save", async () => {
-    (axios.put as jest.Mock)
+    (axios.put as Mock)
       .mockRejectedValueOnce({ response: { status: 500 } })
       .mockResolvedValueOnce({ data: { ...beer, imageID: 279080 } });
     renderForm();
@@ -226,7 +229,7 @@ describe("EditBeerForm", () => {
   });
 
   it("says when another beer has the same name and brewery", async () => {
-    (axios.put as jest.Mock).mockRejectedValue({
+    (axios.put as Mock).mockRejectedValue({
       response: {
         status: 409,
         data: { duplicate: { id: "b9", name: "Tuborg Lille Jul" } },
@@ -245,7 +248,7 @@ describe("EditBeerForm", () => {
   });
 
   it("says saving failed when the API refuses", async () => {
-    (axios.put as jest.Mock).mockRejectedValue({ response: { status: 403 } });
+    (axios.put as Mock).mockRejectedValue({ response: { status: 403 } });
     renderForm();
 
     save();

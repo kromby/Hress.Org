@@ -1,17 +1,17 @@
+import type { Mock } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import axios from "axios";
 import UserStatistics from "./userStatistics";
 
-jest.mock("axios");
-jest.mock("react-global-configuration", () => ({
-  __esModule: true,
+vi.mock("axios");
+vi.mock("react-global-configuration", () => ({
   default: { get: () => "" },
 }));
-jest.mock("../../../components", () => ({
+vi.mock("../../../components", () => ({
   Post: ({ body }: { body: React.ReactNode }) => body,
 }));
 
-const mockedGet = axios.get as jest.Mock;
+const mockedGet = axios.get as Mock;
 
 const summaryResponse = [
   {
@@ -38,8 +38,8 @@ const summaryResponse = [
 
 describe("UserStatistics", () => {
   afterEach(() => {
-    jest.restoreAllMocks();
-    jest.clearAllMocks();
+    vi.restoreAllMocks();
+    vi.clearAllMocks();
   });
 
   it("loads all user statistics in a single summary request", async () => {
@@ -61,7 +61,7 @@ describe("UserStatistics", () => {
   });
 
   it("shows an error message without crashing when the summary request fails", async () => {
-    jest.spyOn(console, "error").mockImplementation(() => undefined);
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
     mockedGet.mockRejectedValueOnce(new Error("Request aborted"));
 
     render(<UserStatistics id={2637} />);

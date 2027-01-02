@@ -1,3 +1,4 @@
+import type { Mock } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import axios from "axios";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -5,25 +6,27 @@ import ChatThread from "./ChatThread";
 import { AuthContext } from "../../../context/auth";
 import { ChatMessage } from "../../../types/chat";
 
-const mockUploadPhoto = jest.fn();
-const mockAddToAlbum = jest.fn();
-jest.mock("../hress", () => ({
-  ...jest.requireActual("../hress"),
+const mockUploadPhoto = vi.fn();
+const mockAddToAlbum = vi.fn();
+vi.mock("../hress", async () => ({
+  ...(await vi.importActual("../hress")),
   useHressPhotos: () => ({
     uploadPhoto: (...args: unknown[]) => mockUploadPhoto(...args),
     addToAlbum: (...args: unknown[]) => mockAddToAlbum(...args),
   }),
 }));
 
-const mockResizeImage = jest.fn();
-jest.mock("../../../utils/resizeImage", () => ({
-  ...jest.requireActual("../../../utils/resizeImage"),
+const mockResizeImage = vi.fn();
+vi.mock("../../../utils/resizeImage", async () => ({
+  ...(await vi.importActual("../../../utils/resizeImage")),
   resizeImage: (...args: unknown[]) => mockResizeImage(...args),
 }));
 
-jest.mock("axios");
-jest.mock("react-global-configuration", () => ({
+vi.mock("axios");
+vi.mock("react-global-configuration", () => ({
+  default: {
   get: () => "http://localhost:7072",
+},
 }));
 
 const messagesUrl =
@@ -39,7 +42,7 @@ const posted: ChatMessage = {
 
 describe("ChatComposer", () => {
   let queryClient: QueryClient;
-  const setAuthTokens = jest.fn();
+  const setAuthTokens = vi.fn();
 
   const renderChat = (isOpen = true) =>
     render(
@@ -67,17 +70,17 @@ describe("ChatComposer", () => {
   const resized = new File(["resized"], "can.jpg", { type: "image/jpeg" });
 
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
     mockResizeImage.mockResolvedValue(resized);
     mockUploadPhoto.mockResolvedValue(279080);
     queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     });
     // Empty before the post, the new message on the refetch after it.
-    (axios.get as jest.Mock)
+    (axios.get as Mock)
       .mockResolvedValueOnce({ data: [] })
       .mockResolvedValue({ data: [posted] });
-    (axios.post as jest.Mock).mockResolvedValue({ data: posted });
+    (axios.post as Mock).mockResolvedValue({ data: posted });
   });
 
   it("posts the text with the Hress token, clears the box and shows the message", async () => {
@@ -132,7 +135,7 @@ describe("ChatComposer", () => {
   });
 
   it("keeps the text and shows an error when posting fails", async () => {
-    (axios.post as jest.Mock).mockRejectedValue({ response: { status: 500 } });
+    (axios.post as Mock).mockRejectedValue({ response: { status: 500 } });
     renderChat();
     await screen.findByTestId("chat-empty");
 
@@ -145,7 +148,7 @@ describe("ChatComposer", () => {
   });
 
   it("clears an expired token when posting is unauthorized", async () => {
-    (axios.post as jest.Mock).mockRejectedValue({ response: { status: 401 } });
+    (axios.post as Mock).mockRejectedValue({ response: { status: 401 } });
     renderChat();
     await screen.findByTestId("chat-empty");
 
@@ -174,7 +177,7 @@ describe("ChatComposer", () => {
     expect(mockUploadPhoto).toHaveBeenCalledWith(resized, "Tuborg Lille Jul");
     expect(mockAddToAlbum).toHaveBeenCalledWith(279080);
     expect(mockUploadPhoto.mock.invocationCallOrder[0]).toBeLessThan(
-      (axios.post as jest.Mock).mock.invocationCallOrder[0]
+      (axios.post as Mock).mock.invocationCallOrder[0]
     );
     // The photo is cleared after a successful post.
     await waitFor(() =>
@@ -204,7 +207,7 @@ describe("ChatComposer", () => {
   });
 
   it("doesn't upload the photo again when retrying a failed post", async () => {
-    (axios.post as jest.Mock)
+    (axios.post as Mock)
       .mockRejectedValueOnce({ response: { status: 500 } })
       .mockResolvedValueOnce({ data: posted });
     renderChat();

@@ -1,3 +1,4 @@
+import type { Mock } from "vitest";
 import { StrictMode } from "react";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import axios from "axios";
@@ -12,14 +13,16 @@ import { redirectToLogin } from "../../utils/redirect";
 import LoginPage from "./login";
 import LoginCallback from "./loginCallback";
 
-jest.mock("axios");
-jest.mock("react-global-configuration", () => ({ get: () => "" }));
-jest.mock("../../utils/authService");
-jest.mock("../../utils/redirect");
+vi.mock("axios");
+vi.mock("react-global-configuration", () => ({
+  default: { get: () => "" },
+}));
+vi.mock("../../utils/authService");
+vi.mock("../../utils/redirect");
 
-const get = axios.get as jest.Mock;
-const complete = completeLogin as jest.Mock;
-const setAuthTokens = jest.fn();
+const get = axios.get as Mock;
+const complete = completeLogin as Mock;
+const setAuthTokens = vi.fn();
 
 const renderAt = (path: string, state?: object, authTokens?: object) => {
   const [pathname, search] = path.split("?");
@@ -46,14 +49,14 @@ const renderAt = (path: string, state?: object, authTokens?: object) => {
 
 describe("login", () => {
   beforeEach(() => {
-    jest.clearAllMocks();
-    jest.spyOn(console, "error").mockImplementation(() => undefined);
+    vi.clearAllMocks();
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
     get.mockResolvedValue({ data: { balance: 0 } });
     complete.mockResolvedValue({ token: "jwt", returnPath: "/album" });
-    (localPath as jest.Mock).mockReturnValue("/");
-    (createLoginUrl as jest.Mock).mockResolvedValue("https://auth.test/start");
+    (localPath as Mock).mockReturnValue("/");
+    (createLoginUrl as Mock).mockResolvedValue("https://auth.test/start");
   });
-  afterEach(() => jest.restoreAllMocks());
+  afterEach(() => vi.restoreAllMocks());
 
   it("goes to the auth service from /login, once", async () => {
     renderAt("/login", { from: "/album" });
@@ -65,7 +68,7 @@ describe("login", () => {
   });
 
   it("shows a message when the login can't be started", async () => {
-    (createLoginUrl as jest.Mock).mockRejectedValue(new Error("boom"));
+    (createLoginUrl as Mock).mockRejectedValue(new Error("boom"));
     renderAt("/login");
     expect(
       await screen.findByText(/Innskráning tókst ekki/)

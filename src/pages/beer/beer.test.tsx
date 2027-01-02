@@ -1,3 +1,4 @@
+import type { Mock } from "vitest";
 import {
   fireEvent,
   render,
@@ -11,9 +12,11 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import BeerPage from "./beer";
 import { AuthContext } from "../../context/auth";
 
-jest.mock("axios");
-jest.mock("react-global-configuration", () => ({
+vi.mock("axios");
+vi.mock("react-global-configuration", () => ({
+  default: {
   get: () => "http://localhost:7072",
+},
 }));
 
 const openSeason = { id: "jolabjor-2026", name: "Jólabjór 2026", isOpen: true };
@@ -58,7 +61,7 @@ const ratingUrl =
 
 describe("BeerPage", () => {
   let queryClient: QueryClient;
-  const setAuthTokens = jest.fn();
+  const setAuthTokens = vi.fn();
 
   const permissionsUrl = "http://localhost:7072/api/beer/permissions";
 
@@ -68,7 +71,7 @@ describe("BeerPage", () => {
     permissions: object = { canEditBeers: false },
     beerList: () => object[] = () => summaries
   ) =>
-    (axios.get as jest.Mock).mockImplementation((url: string) =>
+    (axios.get as Mock).mockImplementation((url: string) =>
       Promise.resolve({
         data: url.endsWith("/beers")
           ? beerList()
@@ -99,7 +102,7 @@ describe("BeerPage", () => {
     screen.getByTestId("rating-stars").querySelectorAll("svg");
 
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
     queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     });
@@ -317,7 +320,7 @@ describe("BeerPage", () => {
   });
 
   it("changing my rating saves the new stars and shows them", async () => {
-    (axios.put as jest.Mock).mockResolvedValue({ data: { stars: 5 } });
+    (axios.put as Mock).mockResolvedValue({ data: { stars: 5 } });
     renderPage("b2");
     await screen.findByTestId("rating-stars");
 
@@ -341,7 +344,7 @@ describe("BeerPage", () => {
 
   it("a tap while saving is sent after the earlier save, so the last tap counts", async () => {
     const resolves: ((value: unknown) => void)[] = [];
-    (axios.put as jest.Mock).mockImplementation(
+    (axios.put as Mock).mockImplementation(
       () => new Promise((resolve) => resolves.push(resolve))
     );
     renderPage();
@@ -362,7 +365,7 @@ describe("BeerPage", () => {
 
     resolves[0]({ data: { stars: 3 } });
     await waitFor(() => expect(axios.put).toHaveBeenCalledTimes(2));
-    expect((axios.put as jest.Mock).mock.calls.map(([, body]) => body)).toEqual(
+    expect((axios.put as Mock).mock.calls.map(([, body]) => body)).toEqual(
       [{ stars: 3 }, { stars: 5 }]
     );
     expect(screen.getByTestId("rating-saving")).toBeInTheDocument();
@@ -374,7 +377,7 @@ describe("BeerPage", () => {
   });
 
   it("tapping the 4th star saves {stars: 4} and confirms", async () => {
-    (axios.put as jest.Mock).mockResolvedValue({
+    (axios.put as Mock).mockResolvedValue({
       data: { seasonID: "jolabjor-2026", beerID: "b1", userID: 7, stars: 4 },
     });
     renderPage();
@@ -399,7 +402,7 @@ describe("BeerPage", () => {
   });
 
   it("exposes the stars as a radio group I can rate with the keyboard", async () => {
-    (axios.put as jest.Mock).mockResolvedValue({ data: { stars: 3 } });
+    (axios.put as Mock).mockResolvedValue({ data: { stars: 3 } });
     renderPage("b2");
     await screen.findByRole("radiogroup");
 
@@ -445,11 +448,11 @@ describe("BeerPage", () => {
   });
 
   it("refetches the season's beers after saving", async () => {
-    (axios.put as jest.Mock).mockResolvedValue({ data: { stars: 4 } });
+    (axios.put as Mock).mockResolvedValue({ data: { stars: 4 } });
     renderPage();
     await screen.findByTestId("rating-stars");
     const beerFetches = () =>
-      (axios.get as jest.Mock).mock.calls.filter(([url]) =>
+      (axios.get as Mock).mock.calls.filter(([url]) =>
         url.endsWith("/beers")
       ).length;
     const before = beerFetches();
@@ -460,7 +463,7 @@ describe("BeerPage", () => {
   });
 
   it("shows an error when saving fails", async () => {
-    (axios.put as jest.Mock).mockRejectedValue({ response: { status: 500 } });
+    (axios.put as Mock).mockRejectedValue({ response: { status: 500 } });
     renderPage();
     await screen.findByTestId("rating-stars");
 
@@ -557,7 +560,7 @@ describe("BeerPage", () => {
     });
 
     it("shows no edit button when the permissions can't be fetched", async () => {
-      (axios.get as jest.Mock).mockImplementation((url: string) =>
+      (axios.get as Mock).mockImplementation((url: string) =>
         url === permissionsUrl
           ? Promise.reject(
               Object.assign(new Error("Server error"), {
@@ -623,7 +626,7 @@ describe("BeerPage", () => {
       };
       let list: object[] = summaries;
       mockAdmin(() => list);
-      (axios.put as jest.Mock).mockImplementation(() => {
+      (axios.put as Mock).mockImplementation(() => {
         list = [{ beer: updated }, summaries[1]];
         return Promise.resolve({ data: updated });
       });

@@ -1,3 +1,4 @@
+import type { Mock } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import axios from "axios";
 import { MemoryRouter } from "react-router-dom";
@@ -5,9 +6,11 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import BeerSidebar, { formatAverage, tastedText } from "./BeerSidebar";
 import { AuthContext } from "../../../context/auth";
 
-jest.mock("axios");
-jest.mock("react-global-configuration", () => ({
+vi.mock("axios");
+vi.mock("react-global-configuration", () => ({
+  default: {
   get: () => "http://localhost:7072",
+},
 }));
 
 const API = "http://localhost:7072/api/beer/seasons";
@@ -86,7 +89,7 @@ const mockApi = ({
   winners: w = [],
   latest: l = "",
 }: Responses = {}) =>
-  (axios.get as jest.Mock).mockImplementation((url: string) => {
+  (axios.get as Mock).mockImplementation((url: string) => {
     if (url.endsWith("/current"))
       return Promise.resolve({ status: 200, data: s });
     if (url.endsWith("/beers"))
@@ -117,7 +120,7 @@ describe("BeerSidebar", () => {
     );
 
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
     queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     });
@@ -314,7 +317,7 @@ describe("BeerSidebar", () => {
   });
 
   it("shows only the header when there's no season", async () => {
-    (axios.get as jest.Mock).mockRejectedValue({ response: { status: 404 } });
+    (axios.get as Mock).mockRejectedValue({ response: { status: 404 } });
     renderSidebar();
 
     expect(

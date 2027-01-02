@@ -3,8 +3,10 @@ import { act, render, waitFor } from "@testing-library/react";
 import axios, { InternalAxiosRequestConfig } from "axios";
 import { useApiToken } from "./useApiToken";
 
-jest.mock("react-global-configuration", () => ({
+vi.mock("react-global-configuration", () => ({
+  default: {
   get: () => "https://api.test",
+},
 }));
 
 const answer = (request: InternalAxiosRequestConfig) =>
@@ -15,7 +17,7 @@ const answer = (request: InternalAxiosRequestConfig) =>
     headers: {},
     config: request,
   });
-const adapter = jest.fn(answer);
+const adapter = vi.fn(answer);
 
 const sentHeader = async (url: string, headers?: Record<string, string>) => {
   const { config } = await axios.get(url, { adapter, headers });

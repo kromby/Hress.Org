@@ -1,25 +1,28 @@
+import type { Mocked } from "vitest";
 import { render, screen } from "@testing-library/react";
 import axios from "axios";
 import MovieList from "./index";
 
-jest.mock("axios");
-jest.mock("react-global-configuration", () => ({
+vi.mock("axios");
+vi.mock("react-global-configuration", () => ({
+  default: {
   get: () => "http://localhost:7072",
+},
 }));
-jest.mock("react-device-detect", () => ({ isMobile: false }));
-jest.mock("../../../components", () => {
-  const { createElement } = jest.requireActual("react");
+vi.mock("react-device-detect", () => ({ isMobile: false }));
+vi.mock("../../../components", async () => {
+  const { createElement } = await vi.importActual<typeof import("react")>("react");
   return {
-    Post: ({ title, body }: { title: string; body: unknown }) =>
+    Post: ({ title, body }: { title: string; body: React.ReactNode }) =>
       createElement("div", null, createElement("h2", null, title), body),
   };
 });
 
-const mockedAxios = axios as jest.Mocked<typeof axios>;
+const mockedAxios = axios as Mocked<typeof axios>;
 
 describe("MovieList", () => {
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
   });
 
   it("renders a night that has no movie registered", async () => {

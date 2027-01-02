@@ -7,10 +7,10 @@ import "./index.css";
 import { registerPushServiceWorker } from "./pushServiceWorker";
 import config from "react-global-configuration";
 import App from "./pages/App";
-const packageJson = require("../package.json");
+import packageJson from "../package.json";
 
 Sentry.init({
-  dsn: process.env.REACT_APP_SENTRY_DSN,
+  dsn: import.meta.env.REACT_APP_SENTRY_DSN,
   integrations: [
     Sentry.browserTracingIntegration(),
     Sentry.reactRouterV7BrowserTracingIntegration({
@@ -27,19 +27,19 @@ Sentry.init({
   replaysSessionSampleRate: 0.1,
   replaysOnErrorSampleRate: 1.0,
   initialScope: {
-    tags: { version: packageJson.version ?? process.env.REACT_APP_VERSION },
+    tags: { version: packageJson.version ?? import.meta.env.REACT_APP_VERSION },
   },
 });
 
 function setConfig() {
   config.set(
     {
-      apiPath: process.env.REACT_APP_API_PATH ?? window.location.hostname,
-      authPath: process.env.REACT_APP_AUTH_PATH ?? "https://auth.hress.org",
-      imagePath: process.env.REACT_APP_IMAGE_PATH,
-      omdb: process.env.REACT_APP_OMDB,
+      apiPath: import.meta.env.REACT_APP_API_PATH ?? window.location.hostname,
+      authPath: import.meta.env.REACT_APP_AUTH_PATH ?? "https://auth.hress.org",
+      imagePath: import.meta.env.REACT_APP_IMAGE_PATH,
+      omdb: import.meta.env.REACT_APP_OMDB,
       nominationsYearId:
-        Number(process.env.REACT_APP_NOMINATIONS_YEAR_ID) || 5437,
+        Number(import.meta.env.REACT_APP_NOMINATIONS_YEAR_ID) || 5437,
       // The groups on /gang, in order. "US_L_HEAD" (Harðhausar) can be added.
       gangGroups: ["US_L_HRESS", "US_L_FRND"],
     },
@@ -59,17 +59,13 @@ window.addEventListener("error", (e) => {
     e.message === "ResizeObserver loop completed with undelivered notifications." ||
     e.message === "ResizeObserver loop limit exceeded"
   ) {
-    const overlay = document.getElementById("webpack-dev-server-client-overlay");
-    const overlayDiv = document.getElementById("webpack-dev-server-client-overlay-div");
-    if (overlay) overlay.style.display = "none";
-    if (overlayDiv) overlayDiv.style.display = "none";
     e.stopImmediatePropagation();
   }
 });
 
 // skipcq: JS-0002
 console.log(
-  "Hress version: " + packageJson.version ?? process.env.REACT_APP_VERSION
+  "Hress version: " + (packageJson.version ?? import.meta.env.REACT_APP_VERSION)
 );
 
 const queryClient = new QueryClient({

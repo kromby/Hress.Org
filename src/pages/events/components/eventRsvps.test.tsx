@@ -1,3 +1,4 @@
+import type { Mocked } from "vitest";
 import {
   act,
   fireEvent,
@@ -12,12 +13,14 @@ import { AuthContext } from "../../../context/auth";
 import { EventRsvp, RsvpAnswer } from "../../../types/event";
 import EventRsvps from "./eventRsvps";
 
-jest.mock("axios");
-jest.mock("react-global-configuration", () => ({
+vi.mock("axios");
+vi.mock("react-global-configuration", () => ({
+  default: {
   get: () => "http://localhost:7072",
+},
 }));
 
-const mockedAxios = axios as jest.Mocked<typeof axios>;
+const mockedAxios = axios as Mocked<typeof axios>;
 const ME = 2630;
 const headers = { headers: { "X-Custom-Authorization": "token jwt" } };
 
@@ -30,7 +33,7 @@ const httpError = (status: number, data?: string) =>
   Object.assign(new Error(`Status ${status}`), { response: { status, data } });
 
 const renderRsvps = (now = "2027-01-10T12:00:00Z") => {
-  const setAuthTokens = jest.fn();
+  const setAuthTokens = vi.fn();
   const queryClient = new QueryClient();
   render(
     <QueryClientProvider client={queryClient}>
@@ -57,7 +60,7 @@ const pressed = () =>
 
 describe("EventRsvps", () => {
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
     localStorage.setItem("userID", String(ME));
   });
 

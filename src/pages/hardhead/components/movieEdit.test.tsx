@@ -1,16 +1,19 @@
+import type { Mocked } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import axios from "axios";
 import { MemoryRouter } from "react-router-dom";
 import { AuthContext } from "../../../context/auth";
 import MovieEdit from "./movieEdit";
 
-jest.mock("axios");
-jest.mock("react-global-configuration", () => ({
+vi.mock("axios");
+vi.mock("react-global-configuration", () => ({
+  default: {
   get: (key: string) =>
     key === "imagePath" ? "http://localhost:7072" : "http://localhost:7072",
+},
 }));
 
-const mockedAxios = axios as jest.Mocked<typeof axios>;
+const mockedAxios = axios as Mocked<typeof axios>;
 
 const sampleMovie = () => ({
   id: 99,
@@ -29,7 +32,7 @@ const renderMovieEdit = () =>
     <MemoryRouter initialEntries={["/hardhead/42/edit"]}>
       <AuthContext.Provider
         value={
-          { authTokens: { token: "tok" }, setAuthTokens: jest.fn() } as never
+          { authTokens: { token: "tok" }, setAuthTokens: vi.fn() } as never
         }
       >
         <MovieEdit id={42} />
@@ -39,7 +42,7 @@ const renderMovieEdit = () =>
 
 describe("MovieEdit", () => {
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
     mockedAxios.get.mockImplementation(() =>
       Promise.resolve({ data: sampleMovie() })
     );

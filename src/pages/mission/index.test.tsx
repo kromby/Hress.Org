@@ -1,3 +1,4 @@
+import type { Mocked } from "vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import axios from "axios";
 import { MemoryRouter } from "react-router-dom";
@@ -5,10 +6,12 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Mission } from "../../types/mission";
 import Missions from ".";
 
-jest.mock("axios");
-jest.mock("react-global-configuration", () => ({ get: () => "" }));
+vi.mock("axios");
+vi.mock("react-global-configuration", () => ({
+  default: { get: () => "" },
+}));
 
-const mockedAxios = axios as jest.Mocked<typeof axios>;
+const mockedAxios = axios as Mocked<typeof axios>;
 
 const missions = [
   { id: 4868, number: 45, location: "Skeifan", dateString: "6. júní 2009" },
@@ -70,7 +73,7 @@ const header = (name: string) => screen.getByRole("columnheader", { name });
 const sortBy = (name: string) =>
   fireEvent.click(screen.getByRole("button", { name }));
 
-beforeEach(() => jest.clearAllMocks());
+beforeEach(() => vi.clearAllMocks());
 
 it("shows the story, the latest visit and the others", async () => {
   answer(missions, latest);

@@ -1,3 +1,4 @@
+import type { Mock } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import axios from "axios";
 import { MemoryRouter } from "react-router-dom";
@@ -6,9 +7,11 @@ import SeasonBeerList from "./SeasonBeerList";
 import { AuthContext } from "../../../context/auth";
 import { Season } from "../types";
 
-jest.mock("axios");
-jest.mock("react-global-configuration", () => ({
+vi.mock("axios");
+vi.mock("react-global-configuration", () => ({
+  default: {
   get: () => "http://localhost:7072",
+},
 }));
 
 const openSeason: Season = {
@@ -67,11 +70,11 @@ describe("SeasonBeerList", () => {
     );
 
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
     queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     });
-    (axios.get as jest.Mock).mockResolvedValue({ data: summaries });
+    (axios.get as Mock).mockResolvedValue({ data: summaries });
   });
 
   it("fetches the season's beers with the Hress token header", async () => {
@@ -130,7 +133,7 @@ describe("SeasonBeerList", () => {
   });
 
   it("shows 0% for a beer whose alcohol % the backend omitted", async () => {
-    (axios.get as jest.Mock).mockResolvedValue({
+    (axios.get as Mock).mockResolvedValue({
       data: [
         {
           beer: {
@@ -253,7 +256,7 @@ describe("SeasonBeerList", () => {
   });
 
   it("keeps the register button when the season has no beers yet", async () => {
-    (axios.get as jest.Mock).mockResolvedValue({ data: [] });
+    (axios.get as Mock).mockResolvedValue({ data: [] });
 
     renderComponent();
 
@@ -270,7 +273,7 @@ describe("SeasonBeerList", () => {
   });
 
   it("shows an error when the beers can't be fetched", async () => {
-    (axios.get as jest.Mock).mockRejectedValue({ response: { status: 500 } });
+    (axios.get as Mock).mockRejectedValue({ response: { status: 500 } });
 
     renderComponent();
 
@@ -298,7 +301,7 @@ describe("SeasonBeerList", () => {
   });
 
   it("keeps beers sorted by Icelandic name even when the API returns ranked order", async () => {
-    (axios.get as jest.Mock).mockResolvedValue({
+    (axios.get as Mock).mockResolvedValue({
       data: [
         { ...summaries[1], rank: 1, average: 4.5, ratingCount: 5 },
         { ...summaries[0], rank: 2, average: 3.9, ratingCount: 4 },

@@ -6,14 +6,13 @@ import MainSidebar from "./mainSidebar";
 const mockOnThisDay = () => <div data-testid="on-this-day" />;
 const mockNextHardhead = () => <div data-testid="next-hardhead" />;
 
-jest.mock("./onthisday", () => () => mockOnThisDay());
-jest.mock(
-  "../hardhead/components/nexthardhead",
-  () => () => mockNextHardhead()
-);
+vi.mock("./onthisday", () => ({ default: () => mockOnThisDay() }));
+vi.mock("../hardhead/components/nexthardhead", () => ({
+  default: () => mockNextHardhead(),
+}));
 
-const mockUseEvents = jest.fn();
-jest.mock("../../hooks/useEvents", () => ({
+const mockUseEvents = vi.fn();
+vi.mock("../../hooks/useEvents", () => ({
   useEvents: () => mockUseEvents(),
 }));
 
@@ -27,7 +26,7 @@ const getMiniPosts = (container: HTMLElement): Element => {
 
 describe("MainSidebar", () => {
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
   });
 
   it("renders UpcomingEvents above OnThisDay when events exist", () => {

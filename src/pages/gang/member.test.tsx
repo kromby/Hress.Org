@@ -1,3 +1,4 @@
+import type { Mocked } from "vitest";
 import {
   fireEvent,
   render,
@@ -12,11 +13,13 @@ import { AuthContext } from "../../context/auth";
 import { MemberProfile } from "../../types/member";
 import Member from "./member";
 
-jest.mock("axios");
-jest.mock("react-global-configuration", () => ({ get: () => "" }));
+vi.mock("axios");
+vi.mock("react-global-configuration", () => ({
+  default: { get: () => "" },
+}));
 
-const mockedAxios = axios as jest.Mocked<typeof axios>;
-const setAuthTokens = jest.fn();
+const mockedAxios = axios as Mocked<typeof axios>;
+const setAuthTokens = vi.fn();
 
 // Here to check that it never becomes a link.
 // skipcq: JS-0087
@@ -82,7 +85,7 @@ const post = (title: string) =>
       .closest("article") as HTMLElement
   );
 
-beforeEach(() => jest.clearAllMocks());
+beforeEach(() => vi.clearAllMocks());
 
 it("shows everything about a member", async () => {
   await renderMember(full);

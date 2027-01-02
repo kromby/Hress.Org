@@ -1,3 +1,4 @@
+import type { Mocked } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import axios from "axios";
 import { Link, MemoryRouter } from "react-router-dom";
@@ -5,12 +6,14 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AuthContext } from "../../context/auth";
 import NotificationBell from "./notificationBell";
 
-jest.mock("axios");
-jest.mock("react-global-configuration", () => ({
+vi.mock("axios");
+vi.mock("react-global-configuration", () => ({
+  default: {
   get: () => "http://localhost:7072",
+},
 }));
 
-const mockedAxios = axios as jest.Mocked<typeof axios>;
+const mockedAxios = axios as Mocked<typeof axios>;
 
 const renderBell = (loggedIn: boolean) =>
   render(
@@ -20,7 +23,7 @@ const renderBell = (loggedIn: boolean) =>
           value={
             {
               authTokens: loggedIn ? { token: "tok" } : undefined,
-              setAuthTokens: jest.fn(),
+              setAuthTokens: vi.fn(),
             } as never
           }
         >
@@ -34,7 +37,7 @@ const renderBell = (loggedIn: boolean) =>
   );
 
 describe("NotificationBell", () => {
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => vi.clearAllMocks());
 
   it("renders nothing when logged out", () => {
     renderBell(false);

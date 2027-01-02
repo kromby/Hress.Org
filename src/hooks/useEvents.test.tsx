@@ -1,3 +1,4 @@
+import type { Mocked } from "vitest";
 import { ReactNode } from "react";
 import { renderHook, waitFor } from "@testing-library/react";
 import axios from "axios";
@@ -6,12 +7,14 @@ import { AuthContext } from "../context/auth";
 import { EventItem } from "../types/event";
 import { clearEventsCache, eventsQueryKey, useEvents } from "./useEvents";
 
-jest.mock("axios");
-jest.mock("react-global-configuration", () => ({
+vi.mock("axios");
+vi.mock("react-global-configuration", () => ({
+  default: {
   get: () => "http://localhost:7072",
+},
 }));
 
-const mockedAxios = axios as jest.Mocked<typeof axios>;
+const mockedAxios = axios as Mocked<typeof axios>;
 
 const firstEvent: EventItem = {
   id: 1,
@@ -37,7 +40,7 @@ const createSetup = (initialToken?: string) => {
   const wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={client}>
       <AuthContext.Provider
-        value={{ authTokens: state.authTokens, setAuthTokens: jest.fn() }}
+        value={{ authTokens: state.authTokens, setAuthTokens: vi.fn() }}
       >
         {children}
       </AuthContext.Provider>
@@ -48,7 +51,7 @@ const createSetup = (initialToken?: string) => {
 
 describe("useEvents", () => {
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
   });
 
   it("does not fetch when logged out", () => {

@@ -6,7 +6,9 @@ import { AuthContext } from "../context/auth";
 import Author from "./author";
 import AuthorOldJs from "./authorOld";
 
-jest.mock("react-global-configuration", () => ({ get: () => "" }));
+vi.mock("react-global-configuration", () => ({
+  default: { get: () => "" },
+}));
 
 // Its props have no types.
 const AuthorOld = AuthorOldJs as unknown as ComponentType<{

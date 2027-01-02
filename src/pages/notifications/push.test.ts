@@ -1,12 +1,15 @@
+import type { Mocked } from "vitest";
 import axios from "axios";
 import { disablePush, enablePush, getPushState, isIos } from "./push";
 
-jest.mock("axios");
-jest.mock("react-global-configuration", () => ({
+vi.mock("axios");
+vi.mock("react-global-configuration", () => ({
+  default: {
   get: () => "http://localhost:7072",
+},
 }));
 
-const mockedAxios = axios as jest.Mocked<typeof axios>;
+const mockedAxios = axios as Mocked<typeof axios>;
 const base = "http://localhost:7072/api/notifications";
 const headers = { "X-Custom-Authorization": "token jwt" };
 
@@ -25,14 +28,14 @@ function setNavigator(props: Record<string, unknown>) {
 }
 
 function setStandalone(standalone: boolean) {
-  window.matchMedia = jest.fn().mockReturnValue({ matches: standalone });
+  window.matchMedia = vi.fn().mockReturnValue({ matches: standalone });
 }
 
 function setPermission(permission: string, requestResult = permission) {
   Object.defineProperty(window, "Notification", {
     value: {
       permission,
-      requestPermission: jest.fn().mockResolvedValue(requestResult),
+      requestPermission: vi.fn().mockResolvedValue(requestResult),
     },
     configurable: true,
     writable: true,
@@ -45,16 +48,16 @@ const subscription = {
     endpoint: "https://push.example/abc def",
     keys: { p256dh: "p", auth: "a" },
   }),
-  unsubscribe: jest.fn().mockResolvedValue(true),
+  unsubscribe: vi.fn().mockResolvedValue(true),
 };
 
 const pushManager = {
-  getSubscription: jest.fn(),
-  subscribe: jest.fn(),
+  getSubscription: vi.fn(),
+  subscribe: vi.fn(),
 };
 
 beforeEach(() => {
-  jest.resetAllMocks();
+  vi.resetAllMocks();
   subscription.unsubscribe.mockResolvedValue(true);
   setNavigator({
     userAgent: CHROME_UA,
@@ -63,7 +66,7 @@ beforeEach(() => {
     standalone: undefined,
     serviceWorker: {
       ready: Promise.resolve({ pushManager }),
-      getRegistration: jest.fn().mockResolvedValue({ pushManager }),
+      getRegistration: vi.fn().mockResolvedValue({ pushManager }),
     },
   });
   setStandalone(false);
@@ -120,7 +123,7 @@ describe("getPushState", () => {
     setNavigator({
       serviceWorker: {
         ready: new Promise(() => undefined),
-        getRegistration: jest.fn(() => Promise.resolve()),
+        getRegistration: vi.fn(() => Promise.resolve()),
       },
     });
     expect(await getPushState("jwt")).toBe("off");
@@ -129,13 +132,13 @@ describe("getPushState", () => {
   it("returns off when the server call rejects", async () => {
     pushManager.getSubscription.mockResolvedValue(subscription);
     mockedAxios.get.mockRejectedValue(new Error("401"));
-    jest.spyOn(console, "error").mockImplementation(() => undefined);
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
     expect(await getPushState("jwt")).toBe("off");
   });
 
   it("returns error when the subscription lookup fails", async () => {
     pushManager.getSubscription.mockRejectedValue(new Error("boom"));
-    jest.spyOn(console, "error").mockImplementation(() => undefined);
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
     expect(await getPushState("jwt")).toBe("error");
   });
 
@@ -210,7 +213,7 @@ describe("disablePush", () => {
   it("still unsubscribes when the DELETE rejects", async () => {
     pushManager.getSubscription.mockResolvedValue(subscription);
     mockedAxios.delete.mockRejectedValue(new Error("network"));
-    jest.spyOn(console, "warn").mockImplementation(() => undefined);
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
 
     await disablePush("jwt");
 

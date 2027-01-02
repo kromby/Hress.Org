@@ -1,3 +1,4 @@
+import type { Mocked } from "vitest";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import axios from "axios";
 import { MemoryRouter } from "react-router-dom";
@@ -15,12 +16,14 @@ import {
 import UpcomingEvents from "./upcomingEvents";
 import EventList from "./eventList";
 
-jest.mock("axios");
-jest.mock("react-global-configuration", () => ({
+vi.mock("axios");
+vi.mock("react-global-configuration", () => ({
+  default: {
   get: () => "http://localhost:7072",
+},
 }));
 
-const mockedAxios = axios as jest.Mocked<typeof axios>;
+const mockedAxios = axios as Mocked<typeof axios>;
 
 const SCRIPT_LINK = ["javascript", "alert(1)"].join(":");
 
@@ -49,7 +52,7 @@ const renderUpcoming = ({
         <AuthContext.Provider
           value={{
             authTokens: { token },
-            setAuthTokens: jest.fn(),
+            setAuthTokens: vi.fn(),
           }}
         >
           <UpcomingEvents now={now} />
@@ -189,7 +192,7 @@ describe("eventDisplay utilities", () => {
 
 describe("UpcomingEvents", () => {
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
   });
 
   it("highlights the next event with a countdown and lists the rest by date", async () => {
@@ -320,7 +323,7 @@ describe("UpcomingEvents", () => {
           <AuthContext.Provider
             value={{
               authTokens: token ? { token } : undefined,
-              setAuthTokens: jest.fn(),
+              setAuthTokens: vi.fn(),
             }}
           >
             <UpcomingEvents now={new Date("2026-01-10T12:00:00Z")} />

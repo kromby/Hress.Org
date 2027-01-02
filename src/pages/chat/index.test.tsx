@@ -1,3 +1,4 @@
+import type { Mocked } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import axios from "axios";
 import { MemoryRouter } from "react-router-dom";
@@ -6,12 +7,14 @@ import { AuthContext } from "../../context/auth";
 import Chats from ".";
 import ChatSidebar from "./sidebar";
 
-jest.mock("axios");
-jest.mock("react-global-configuration", () => ({
+vi.mock("axios");
+vi.mock("react-global-configuration", () => ({
+  default: {
   get: () => "http://localhost:7072",
+},
 }));
 
-const mockedAxios = axios as jest.Mocked<typeof axios>;
+const mockedAxios = axios as Mocked<typeof axios>;
 const api = "http://localhost:7072/api/chats";
 const headers = { headers: { "X-Custom-Authorization": "token jwt" } };
 
@@ -36,7 +39,7 @@ const beer = {
 };
 
 const renderPage = (path: string, page = <Chats />) => {
-  const setAuthTokens = jest.fn();
+  const setAuthTokens = vi.fn();
   render(
     <QueryClientProvider client={new QueryClient()}>
       <MemoryRouter initialEntries={[path]}>
@@ -58,7 +61,7 @@ const rejectWith = (status: number) =>
     Object.assign(new Error(`Status ${status}`), { response: { status } })
   );
 
-beforeEach(() => jest.clearAllMocks());
+beforeEach(() => vi.clearAllMocks());
 
 describe("Recent chats (/chat)", () => {
   it("shows the 8 most recently used chats, one post each", async () => {

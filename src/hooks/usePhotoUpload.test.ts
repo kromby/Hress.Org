@@ -5,7 +5,7 @@ const photo = new File(["x"], "a.jpg", { type: "image/jpeg" });
 
 describe("usePhotoUpload", () => {
   it("uploads a photo once, also when it's saved again", async () => {
-    const upload = jest.fn().mockResolvedValue(77);
+    const upload = vi.fn().mockResolvedValue(77);
     const { result } = renderHook(() => usePhotoUpload("test", upload));
     act(() => result.current.changePhoto(photo));
 
@@ -23,7 +23,7 @@ describe("usePhotoUpload", () => {
 
   it("forgets a photo that is removed while it's uploading", async () => {
     let finish: (imageID: number) => void = () => undefined;
-    const upload = jest
+    const upload = vi
       .fn()
       .mockReturnValueOnce(
         new Promise<number>((resolve) => {

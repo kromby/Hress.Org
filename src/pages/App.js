@@ -2,10 +2,10 @@ import * as Sentry from "@sentry/react";
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
-import jwt from "jsonwebtoken";
 import ReactGA from "react-ga4";
 
 import { AuthContext } from "../context/auth";
+import { decodeJwtPayload } from "../utils/jwt";
 import Hardhead from "./hardhead";
 import HardheadSidebar from "./hardhead/sidebar";
 import Awards from "./hardhead/awards";
@@ -186,9 +186,11 @@ function App() {
     clearChatsCache(queryClient);
     if (tokenData) {
       localStorage.setItem("tokens", JSON.stringify(tokenData));
-      const decodedToken = jwt.decode(tokenData.token, { complete: true });
-      localStorage.setItem("userID", decodedToken.payload.sub);
-      Sentry.setUser({ id: decodedToken.payload.sub });
+      const payload = decodeJwtPayload(tokenData.token);
+      if (payload?.sub) {
+        localStorage.setItem("userID", payload.sub);
+        Sentry.setUser({ id: payload.sub });
+      }
       setAuthTokens(tokenData);
     } else {
       setAuthTokens();
@@ -217,14 +219,12 @@ function App() {
           return;
         }
 
-        const decodedToken = jwt.decode(existingTokens.token, {
-          complete: true,
-        });
+        const payload = decodeJwtPayload(existingTokens.token);
         const dateNow = new Date();
-        if (decodedToken.payload.exp * 1000 < dateNow.getTime() + 1) {
+        if (!payload || payload.exp * 1000 < dateNow.getTime() + 1) {
           localStorage.removeItem("tokens");
         } else {
-          localStorage.setItem("userID", decodedToken.payload.sub);
+          localStorage.setItem("userID", payload.sub);
           setAuthTokens(existingTokens);
         }
       }

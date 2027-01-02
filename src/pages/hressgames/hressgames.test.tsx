@@ -1,3 +1,4 @@
+import type { Mocked } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import axios from "axios";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
@@ -6,10 +7,12 @@ import { AuthContext } from "../../context/auth";
 import { hressGameRoutes } from "./routes";
 import HressGameSidebar from "./sidebar";
 
-jest.mock("axios");
-jest.mock("react-global-configuration", () => ({ get: () => "" }));
+vi.mock("axios");
+vi.mock("react-global-configuration", () => ({
+  default: { get: () => "" },
+}));
 
-const mockedAxios = axios as jest.Mocked<typeof axios>;
+const mockedAxios = axios as Mocked<typeof axios>;
 
 const answers: Record<string, unknown> = {
   "/api/hressgames": [

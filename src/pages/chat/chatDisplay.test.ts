@@ -3,7 +3,7 @@ import { formatDate } from "./chatDisplay";
 describe("formatDate", () => {
   // Chrome doesn't know Icelandic, and falls back to English.
   it("is in Icelandic whether or not the browser knows it", () => {
-    const local = jest
+    const local = vi
       .spyOn(Date.prototype, "toLocaleDateString")
       .mockReturnValue("Jan 8, 2020");
 

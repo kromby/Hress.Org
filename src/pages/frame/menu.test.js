@@ -7,14 +7,16 @@ import Menu from "./menu";
 import { disablePush } from "../notifications/push";
 import { redirect } from "../../utils/redirect";
 
-jest.mock("axios");
-jest.mock("react-global-configuration", () => ({
+vi.mock("axios");
+vi.mock("react-global-configuration", () => ({
+  default: {
   get: () => "http://localhost:7072",
+},
 }));
-jest.mock("../../utils/redirect");
-jest.mock("../notifications/push", () => ({ disablePush: jest.fn() }));
+vi.mock("../../utils/redirect");
+vi.mock("../notifications/push", () => ({ disablePush: vi.fn() }));
 
-const setAuthTokens = jest.fn();
+const setAuthTokens = vi.fn();
 let client = null;
 
 const renderMenu = async (authTokens = { token: "tok" }) => {
@@ -24,7 +26,7 @@ const renderMenu = async (authTokens = { token: "tok" }) => {
         <AuthContext.Provider
           value={{ authTokens, setAuthTokens }}
         >
-          <Menu visible onClick={jest.fn()} />
+          <Menu visible onClick={vi.fn()} />
         </AuthContext.Provider>
       </MemoryRouter>
     </QueryClientProvider>
@@ -41,11 +43,11 @@ const clickLogout = async () => {
 
 describe("Menu logout", () => {
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
     axios.get.mockResolvedValue({ data: [] });
     client = new QueryClient();
   });
-  afterEach(() => jest.useRealTimers());
+  afterEach(() => vi.useRealTimers());
 
   it("turns push off with the token, then clears the tokens", async () => {
     disablePush.mockResolvedValue();
@@ -69,12 +71,12 @@ describe("Menu logout", () => {
     disablePush.mockReturnValue(new Promise(() => undefined));
     await renderMenu();
     await screen.findByText("Útskráning");
-    jest.useFakeTimers();
+    vi.useFakeTimers();
     fireEvent.click(screen.getByText("Útskráning"));
     fireEvent.click(screen.getByText("Útskráning"));
     expect(disablePush).toHaveBeenCalledTimes(1);
     await act(async () => {
-      jest.advanceTimersByTime(3000);
+      vi.advanceTimersByTime(3000);
       await Promise.resolve();
     });
     expect(setAuthTokens).toHaveBeenCalledTimes(1);
@@ -91,16 +93,16 @@ describe("Menu logout", () => {
     disablePush.mockReturnValue(new Promise(() => undefined));
     await renderMenu();
     await screen.findByText("Útskráning");
-    jest.useFakeTimers();
+    vi.useFakeTimers();
     fireEvent.click(screen.getByText("Útskráning"));
     expect(setAuthTokens).not.toHaveBeenCalled();
     await act(async () => {
-      jest.advanceTimersByTime(2999);
+      vi.advanceTimersByTime(2999);
       await Promise.resolve();
     });
     expect(setAuthTokens).not.toHaveBeenCalled();
     await act(async () => {
-      jest.advanceTimersByTime(1);
+      vi.advanceTimersByTime(1);
       await Promise.resolve();
     });
     expect(setAuthTokens).toHaveBeenCalledWith();
@@ -117,7 +119,7 @@ describe("Menu search", () => {
           <AuthContext.Provider
             value={{ authTokens: { token: "tok" }, setAuthTokens }}
           >
-            <Menu visible onClick={jest.fn()} />
+            <Menu visible onClick={vi.fn()} />
           </AuthContext.Provider>
         </MemoryRouter>
       </QueryClientProvider>

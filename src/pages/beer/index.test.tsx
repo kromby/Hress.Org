@@ -1,3 +1,4 @@
+import type { Mock } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import axios from "axios";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
@@ -5,9 +6,11 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import BeerHome from "./index";
 import { AuthContext } from "../../context/auth";
 
-jest.mock("axios");
-jest.mock("react-global-configuration", () => ({
+vi.mock("axios");
+vi.mock("react-global-configuration", () => ({
+  default: {
   get: () => "http://localhost:7072",
+},
 }));
 
 const beers = [
@@ -24,10 +27,10 @@ const beers = [
 
 describe("BeerHome", () => {
   let queryClient: QueryClient;
-  const setAuthTokens = jest.fn();
+  const setAuthTokens = vi.fn();
 
   const mockSeason = (season: object) =>
-    (axios.get as jest.Mock).mockImplementation((url: string) =>
+    (axios.get as Mock).mockImplementation((url: string) =>
       Promise.resolve({
         data: url.endsWith("/beers") ? beers : season,
       })
@@ -47,7 +50,7 @@ describe("BeerHome", () => {
     );
 
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
     queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     });
@@ -77,7 +80,7 @@ describe("BeerHome", () => {
   });
 
   it("shows an empty state when there is no season", async () => {
-    (axios.get as jest.Mock).mockRejectedValue({ response: { status: 404 } });
+    (axios.get as Mock).mockRejectedValue({ response: { status: 404 } });
 
     renderComponent();
 
@@ -120,7 +123,7 @@ describe("BeerHome", () => {
   });
 
   it("redirects to login with redirect-back state on a 401", async () => {
-    (axios.get as jest.Mock).mockRejectedValue({ response: { status: 401 } });
+    (axios.get as Mock).mockRejectedValue({ response: { status: 401 } });
 
     const LoginProbe = () => {
       const location = useLocation();
@@ -147,7 +150,7 @@ describe("BeerHome", () => {
   });
 
   it("clears the rejected token on a 401", async () => {
-    (axios.get as jest.Mock).mockRejectedValue({ response: { status: 401 } });
+    (axios.get as Mock).mockRejectedValue({ response: { status: 401 } });
 
     renderComponent();
 
@@ -156,7 +159,7 @@ describe("BeerHome", () => {
   });
 
   it("keeps the token on a 500", async () => {
-    (axios.get as jest.Mock).mockRejectedValue({ response: { status: 500 } });
+    (axios.get as Mock).mockRejectedValue({ response: { status: 500 } });
 
     renderComponent();
 
@@ -165,7 +168,7 @@ describe("BeerHome", () => {
   });
 
   it("shows the generic error on a 500", async () => {
-    (axios.get as jest.Mock).mockRejectedValue({ response: { status: 500 } });
+    (axios.get as Mock).mockRejectedValue({ response: { status: 500 } });
 
     renderComponent();
 

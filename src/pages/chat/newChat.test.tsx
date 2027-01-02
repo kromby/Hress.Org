@@ -1,3 +1,4 @@
+import type { Mocked } from "vitest";
 import {
   act,
   fireEvent,
@@ -12,12 +13,14 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AuthContext } from "../../context/auth";
 import NewChat from "./newChat";
 
-jest.mock("axios");
-jest.mock("react-global-configuration", () => ({
+vi.mock("axios");
+vi.mock("react-global-configuration", () => ({
+  default: {
   get: () => "http://localhost:7072",
+},
 }));
 
-const mockedAxios = axios as jest.Mocked<typeof axios>;
+const mockedAxios = axios as Mocked<typeof axios>;
 const headers = { headers: { "X-Custom-Authorization": "token jwt" } };
 
 const categories = [
@@ -29,7 +32,7 @@ const categories = [
 const Address = () => <p data-testid="address">{useLocation().pathname}</p>;
 
 const renderPage = async () => {
-  const setAuthTokens = jest.fn();
+  const setAuthTokens = vi.fn();
   render(
     <QueryClientProvider client={new QueryClient()}>
       <MemoryRouter initialEntries={["/chat/new"]}>
@@ -63,7 +66,7 @@ const submit = () =>
   });
 
 beforeEach(() => {
-  jest.clearAllMocks();
+  vi.clearAllMocks();
   mockedAxios.get.mockResolvedValue({ data: categories });
 });
 

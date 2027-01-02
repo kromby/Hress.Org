@@ -1,3 +1,4 @@
+import type { Mock } from "vitest";
 import { useState } from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import axios from "axios";
@@ -7,12 +8,14 @@ import { disablePush } from "../notifications/push";
 import { redirect } from "../../utils/redirect";
 import Profile from ".";
 
-jest.mock("axios");
-jest.mock("react-global-configuration", () => ({
+vi.mock("axios");
+vi.mock("react-global-configuration", () => ({
+  default: {
   get: (key: string) => (key === "authPath" ? "https://auth.test" : ""),
+},
 }));
-jest.mock("../notifications/push", () => ({ disablePush: jest.fn() }));
-jest.mock("../../utils/redirect");
+vi.mock("../notifications/push", () => ({ disablePush: vi.fn() }));
+vi.mock("../../utils/redirect");
 
 const TOKENS = { token: "jwt" };
 let dropToken: () => void = () => undefined;
@@ -36,11 +39,11 @@ const Site = () => {
 
 describe("Profile", () => {
   beforeEach(() => {
-    jest.clearAllMocks();
-    (axios.get as jest.Mock).mockResolvedValue({
+    vi.clearAllMocks();
+    (axios.get as Mock).mockResolvedValue({
       data: { transactions: [], balance: 0 },
     });
-    (disablePush as jest.Mock).mockResolvedValue(null);
+    (disablePush as Mock).mockResolvedValue(null);
   });
 
   it("turns push off, drops the token and leaves to log out everywhere", async () => {

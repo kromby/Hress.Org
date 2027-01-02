@@ -1,3 +1,4 @@
+import type { Mock } from "vitest";
 import {
   fireEvent,
   render,
@@ -12,9 +13,11 @@ import MyRatingsPage from "./myRatings";
 import { AuthContext } from "../../context/auth";
 import { BeerSummary, Season } from "./types";
 
-jest.mock("axios");
-jest.mock("react-global-configuration", () => ({
+vi.mock("axios");
+vi.mock("react-global-configuration", () => ({
+  default: {
   get: () => "http://localhost:7072",
+},
 }));
 
 const openSeason: Season = {
@@ -103,13 +106,13 @@ const rowBeerNames = () =>
 
 describe("MyRatingsPage", () => {
   let queryClient: QueryClient;
-  const setAuthTokens = jest.fn();
+  const setAuthTokens = vi.fn();
 
   const mockApi = (
     season: object = openSeason,
     beers: BeerSummary[] = summaries
   ) =>
-    (axios.get as jest.Mock).mockImplementation((url: string) =>
+    (axios.get as Mock).mockImplementation((url: string) =>
       Promise.resolve({
         data: url.endsWith("/beers") ? beers : season,
       })
@@ -129,7 +132,7 @@ describe("MyRatingsPage", () => {
     );
 
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
     queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     });
@@ -251,7 +254,7 @@ describe("MyRatingsPage", () => {
   });
 
   it("shows an empty state when there is no season", async () => {
-    (axios.get as jest.Mock).mockRejectedValue({ response: { status: 404 } });
+    (axios.get as Mock).mockRejectedValue({ response: { status: 404 } });
 
     renderPage();
 
@@ -259,7 +262,7 @@ describe("MyRatingsPage", () => {
   });
 
   it("shows an error when fetching fails", async () => {
-    (axios.get as jest.Mock).mockRejectedValue({ response: { status: 500 } });
+    (axios.get as Mock).mockRejectedValue({ response: { status: 500 } });
 
     renderPage();
 
@@ -268,7 +271,7 @@ describe("MyRatingsPage", () => {
   });
 
   it("clears the token and redirects to login on a 401", async () => {
-    (axios.get as jest.Mock).mockRejectedValue({ response: { status: 401 } });
+    (axios.get as Mock).mockRejectedValue({ response: { status: 401 } });
 
     const LoginProbe = () => {
       const location = useLocation();

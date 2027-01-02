@@ -1,3 +1,4 @@
+import type { Mocked } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import axios from "axios";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
@@ -5,12 +6,14 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AuthContext } from "../../context/auth";
 import SingleChat from "./singleChat";
 
-jest.mock("axios");
-jest.mock("react-global-configuration", () => ({
+vi.mock("axios");
+vi.mock("react-global-configuration", () => ({
+  default: {
   get: () => "http://localhost:7072",
+},
 }));
 
-const mockedAxios = axios as jest.Mocked<typeof axios>;
+const mockedAxios = axios as Mocked<typeof axios>;
 const api = "http://localhost:7072/api/chats/100";
 const headers = { headers: { "X-Custom-Authorization": "token jwt" } };
 
@@ -53,7 +56,7 @@ const older = { messages: [message(10), message(11)] };
 const Address = () => <p data-testid="address">{useLocation().pathname}</p>;
 
 const renderPage = (path = "/chat/100") => {
-  const setAuthTokens = jest.fn();
+  const setAuthTokens = vi.fn();
   render(
     <QueryClientProvider
       client={
@@ -86,7 +89,7 @@ const olderButton = () =>
   screen.findByRole("button", { name: "Sýna eldri skilaboð" });
 
 beforeEach(() => {
-  jest.clearAllMocks();
+  vi.clearAllMocks();
   localStorage.setItem("userID", "2630");
 });
 
@@ -169,12 +172,12 @@ describe("One chat (/chat/:id)", () => {
 
   it("starts at the newest message, and stays put when older ones are added", async () => {
     // jsdom has no layout: each message is 500 pixels high, in a box of 150.
-    const height = jest
+    const height = vi
       .spyOn(HTMLElement.prototype, "scrollHeight", "get")
       .mockImplementation(function (this: HTMLElement) {
         return this.querySelectorAll("[data-testid=chat-message]").length * 500;
       });
-    const view = jest
+    const view = vi
       .spyOn(HTMLElement.prototype, "clientHeight", "get")
       .mockReturnValue(150);
     respondWith({
@@ -197,12 +200,12 @@ describe("One chat (/chat/:id)", () => {
 
   it("stays put when older ones are added with the button, without scrolling first", async () => {
     // A box that's higher than the newest messages.
-    const height = jest
+    const height = vi
       .spyOn(HTMLElement.prototype, "scrollHeight", "get")
       .mockImplementation(function (this: HTMLElement) {
         return this.querySelectorAll("[data-testid=chat-message]").length * 100;
       });
-    const view = jest
+    const view = vi
       .spyOn(HTMLElement.prototype, "clientHeight", "get")
       .mockReturnValue(200);
     respondWith({

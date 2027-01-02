@@ -1,3 +1,4 @@
+import type { Mock } from "vitest";
 import {
   fireEvent,
   render,
@@ -14,19 +15,21 @@ import BeerPage from "./beer";
 import { DuplicateBeerError, seasonBeersKey } from "./hooks/useBeerApi";
 import { Beer } from "./types";
 
-const mockUploadPhoto = jest.fn();
-const mockAddToAlbum = jest.fn();
-jest.mock("./hress", () => ({
-  ...jest.requireActual("./hress"),
+const mockUploadPhoto = vi.fn();
+const mockAddToAlbum = vi.fn();
+vi.mock("./hress", async () => ({
+  ...(await vi.importActual("./hress")),
   useHressPhotos: () => ({
     uploadPhoto: (...args: unknown[]) => mockUploadPhoto(...args),
     addToAlbum: (...args: unknown[]) => mockAddToAlbum(...args),
   }),
 }));
 
-jest.mock("axios");
-jest.mock("react-global-configuration", () => ({
+vi.mock("axios");
+vi.mock("react-global-configuration", () => ({
+  default: {
   get: () => "http://localhost:7072",
+},
 }));
 
 const openSeason = { id: "jolabjor-2026", name: "Jólabjór 2026", isOpen: true };
@@ -62,7 +65,7 @@ describe("RegisterBeerPage", () => {
   let queryClient: QueryClient;
 
   const mockGet = (season: object = openSeason) =>
-    (axios.get as jest.Mock).mockImplementation((url: string) =>
+    (axios.get as Mock).mockImplementation((url: string) =>
       Promise.resolve({
         data: url.includes("/beer/beers?") ? matches : season,
       })
@@ -77,7 +80,7 @@ describe("RegisterBeerPage", () => {
           <AuthContext.Provider
             value={{
               authTokens: { token: "fake-token" },
-              setAuthTokens: jest.fn(),
+              setAuthTokens: vi.fn(),
             }}
           >
             <Routes>
@@ -106,12 +109,12 @@ describe("RegisterBeerPage", () => {
   };
 
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
     realBeerPage = false;
     mockUploadPhoto.mockResolvedValue(279080);
     mockAddToAlbum.mockImplementation(() => Promise.resolve());
-    URL.createObjectURL = jest.fn(() => "blob:preview");
-    URL.revokeObjectURL = jest.fn();
+    URL.createObjectURL = vi.fn(() => "blob:preview");
+    URL.revokeObjectURL = vi.fn();
     queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     });
@@ -157,7 +160,7 @@ describe("RegisterBeerPage", () => {
   });
 
   it("Bæta við adds the beer and opens its page", async () => {
-    (axios.post as jest.Mock).mockResolvedValue({
+    (axios.post as Mock).mockResolvedValue({
       data: matches[0].beer,
     });
     renderPage();
@@ -174,7 +177,7 @@ describe("RegisterBeerPage", () => {
   });
 
   it("disables Bæta við while adding", async () => {
-    (axios.post as jest.Mock).mockImplementation(
+    (axios.post as Mock).mockImplementation(
       () => new Promise(() => undefined)
     );
     renderPage();
@@ -190,7 +193,7 @@ describe("RegisterBeerPage", () => {
   });
 
   it("shows an error and stays when adding fails", async () => {
-    (axios.post as jest.Mock).mockRejectedValue({ response: { status: 500 } });
+    (axios.post as Mock).mockRejectedValue({ response: { status: 500 } });
     renderPage();
     await typeName();
 
@@ -204,7 +207,7 @@ describe("RegisterBeerPage", () => {
   });
 
   it("shows the add error right under the matches, before the form", async () => {
-    (axios.post as jest.Mock).mockRejectedValue({ response: { status: 500 } });
+    (axios.post as Mock).mockRejectedValue({ response: { status: 500 } });
     renderPage();
     await typeName();
 
@@ -226,7 +229,7 @@ describe("RegisterBeerPage", () => {
   });
 
   it("says the season is closed when adding gets a closed-season 409", async () => {
-    (axios.post as jest.Mock).mockRejectedValue({
+    (axios.post as Mock).mockRejectedValue({
       response: { status: 409, data: "Season is closed" },
     });
     renderPage();
@@ -273,7 +276,7 @@ describe("RegisterBeerPage", () => {
       fireEvent.click(screen.getByRole("button", { name: "Skrá bjór" }));
 
     it("saves a new beer without a photo and opens its page", async () => {
-      (axios.post as jest.Mock).mockResolvedValue({ data: newBeer });
+      (axios.post as Mock).mockResolvedValue({ data: newBeer });
       renderPage();
       await fill();
 
@@ -306,7 +309,7 @@ describe("RegisterBeerPage", () => {
     });
 
     it("uploads the photo to album 46153 and saves it as the cover", async () => {
-      (axios.post as jest.Mock).mockResolvedValue({ data: newBeer });
+      (axios.post as Mock).mockResolvedValue({ data: newBeer });
       renderPage();
       await fill();
       const file = photo();
@@ -318,17 +321,17 @@ describe("RegisterBeerPage", () => {
       expect(await screen.findByTestId("beer-page")).toBeInTheDocument();
       expect(mockUploadPhoto).toHaveBeenCalledWith(file, "Jóla Gull");
       expect(mockAddToAlbum).toHaveBeenCalledWith(279080);
-      expect((axios.post as jest.Mock).mock.calls[0][1].beer.imageID).toBe(
+      expect((axios.post as Mock).mock.calls[0][1].beer.imageID).toBe(
         279080
       );
     });
 
     it("still saves the beer when adding the photo to the album fails", async () => {
-      const consoleError = jest
+      const consoleError = vi
         .spyOn(console, "error")
         .mockImplementation(() => undefined);
       mockAddToAlbum.mockRejectedValue(new Error("nope"));
-      (axios.post as jest.Mock).mockResolvedValue({ data: newBeer });
+      (axios.post as Mock).mockResolvedValue({ data: newBeer });
       renderPage();
       await fill();
       pickPhoto(photo());
@@ -336,7 +339,7 @@ describe("RegisterBeerPage", () => {
       save();
 
       expect(await screen.findByTestId("beer-page")).toBeInTheDocument();
-      expect((axios.post as jest.Mock).mock.calls[0][1].beer.imageID).toBe(
+      expect((axios.post as Mock).mock.calls[0][1].beer.imageID).toBe(
         279080
       );
       expect(consoleError).toHaveBeenCalled();
@@ -344,7 +347,7 @@ describe("RegisterBeerPage", () => {
     });
 
     it("keeps the input and doesn't re-upload when saving fails", async () => {
-      (axios.post as jest.Mock)
+      (axios.post as Mock)
         .mockRejectedValueOnce({ response: { status: 500 } })
         .mockResolvedValueOnce({ data: newBeer });
       renderPage();
@@ -366,13 +369,13 @@ describe("RegisterBeerPage", () => {
       expect(mockUploadPhoto).toHaveBeenCalledTimes(1);
       expect(mockAddToAlbum).toHaveBeenCalledTimes(1);
       expect(axios.post).toHaveBeenCalledTimes(2);
-      expect((axios.post as jest.Mock).mock.calls[1][1].beer.imageID).toBe(
+      expect((axios.post as Mock).mock.calls[1][1].beer.imageID).toBe(
         279080
       );
     });
 
     it("disables Skrá bjór while saving", async () => {
-      (axios.post as jest.Mock).mockImplementation(
+      (axios.post as Mock).mockImplementation(
         () => new Promise(() => undefined)
       );
       renderPage();
@@ -388,7 +391,7 @@ describe("RegisterBeerPage", () => {
     });
 
     it("shows the existing beer when it's a duplicate", async () => {
-      (axios.post as jest.Mock).mockRejectedValue({
+      (axios.post as Mock).mockRejectedValue({
         response: { status: 409, data: { duplicate: newBeer } },
       });
       renderPage();
@@ -409,9 +412,9 @@ describe("RegisterBeerPage", () => {
     });
 
     it("scrolls the duplicate panel into view and clears it when saving again", async () => {
-      const scrollIntoView = jest.fn();
+      const scrollIntoView = vi.fn();
       Element.prototype.scrollIntoView = scrollIntoView;
-      (axios.post as jest.Mock)
+      (axios.post as Mock)
         .mockRejectedValueOnce({
           response: { status: 409, data: { duplicate: newBeer } },
         })
@@ -515,7 +518,7 @@ describe("RegisterBeerPage", () => {
     });
 
     it("can add the duplicate beer to the season", async () => {
-      (axios.post as jest.Mock)
+      (axios.post as Mock)
         .mockRejectedValueOnce(new DuplicateBeerError(newBeer as Beer))
         .mockResolvedValueOnce({ data: newBeer });
       renderPage();
@@ -536,7 +539,7 @@ describe("RegisterBeerPage", () => {
     });
 
     it("shows the closed message and keeps input when the season closed meanwhile", async () => {
-      (axios.post as jest.Mock).mockRejectedValue({
+      (axios.post as Mock).mockRejectedValue({
         response: { status: 409, data: "Season is closed" },
       });
       renderPage();
@@ -601,7 +604,7 @@ describe("RegisterBeerPage", () => {
     const holdListRefetch = () => {
       let resolveList: (beers: object[]) => void = () => undefined;
       let listCalls = 0;
-      (axios.get as jest.Mock).mockImplementation((url: string) => {
+      (axios.get as Mock).mockImplementation((url: string) => {
         if (url.includes("/beer/beers?")) {
           return Promise.resolve({ data: matches });
         }
@@ -628,7 +631,7 @@ describe("RegisterBeerPage", () => {
     });
 
     it("never says the beer isn't in the season after creating it", async () => {
-      (axios.post as jest.Mock).mockResolvedValue({ data: created });
+      (axios.post as Mock).mockResolvedValue({ data: created });
       const list = holdListRefetch();
       renderPage();
       fireEvent.change(await screen.findByLabelText("Nafn"), {
@@ -660,7 +663,7 @@ describe("RegisterBeerPage", () => {
     });
 
     it("never says the beer isn't in the season after adding an existing one", async () => {
-      (axios.post as jest.Mock).mockResolvedValue({ data: matches[0].beer });
+      (axios.post as Mock).mockResolvedValue({ data: matches[0].beer });
       const list = holdListRefetch();
       renderPage();
       await typeName();

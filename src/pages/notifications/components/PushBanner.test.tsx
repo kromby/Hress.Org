@@ -1,19 +1,20 @@
+import type { Mock } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { AuthContext } from "../../../context/auth";
 import PushBanner from "./PushBanner";
 import { disablePush, enablePush, getPushState } from "../push";
 
-jest.mock("../push");
+vi.mock("../push");
 
-const mockGetState = getPushState as jest.Mock;
-const mockEnable = enablePush as jest.Mock;
-const mockDisable = disablePush as jest.Mock;
+const mockGetState = getPushState as Mock;
+const mockEnable = enablePush as Mock;
+const mockDisable = disablePush as Mock;
 
 const renderBanner = () =>
   render(
     <AuthContext.Provider
       value={
-        { authTokens: { token: "tok" }, setAuthTokens: jest.fn() } as never
+        { authTokens: { token: "tok" }, setAuthTokens: vi.fn() } as never
       }
     >
       <PushBanner />
@@ -21,7 +22,7 @@ const renderBanner = () =>
   );
 
 describe("PushBanner", () => {
-  beforeEach(() => jest.resetAllMocks());
+  beforeEach(() => vi.resetAllMocks());
 
   it("renders nothing when unsupported", async () => {
     mockGetState.mockResolvedValue("unsupported");

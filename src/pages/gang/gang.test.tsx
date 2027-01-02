@@ -1,3 +1,4 @@
+import type { Mock, Mocked } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import axios from "axios";
 import config from "react-global-configuration";
@@ -6,11 +7,13 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AuthContext } from "../../context/auth";
 import Gang from ".";
 
-jest.mock("axios");
-jest.mock("react-global-configuration", () => ({ get: jest.fn() }));
+vi.mock("axios");
+vi.mock("react-global-configuration", () => ({
+  default: { get: vi.fn() },
+}));
 
-const mockedAxios = axios as jest.Mocked<typeof axios>;
-const mockedConfig = config as unknown as { get: jest.Mock };
+const mockedAxios = axios as Mocked<typeof axios>;
+const mockedConfig = config as unknown as { get: Mock };
 
 const user = (id: number, username: string, name = `Nafn ${id}`) => ({
   id,
@@ -28,7 +31,7 @@ const setGroups = (gangGroups: string[]) =>
   );
 
 beforeEach(() => {
-  jest.clearAllMocks();
+  vi.clearAllMocks();
   setGroups(["US_L_HRESS", "US_L_FRND"]);
   answers = {
     birthdays: [{ user: user(9, "Ingvar"), date: "1978-12-28" }],
@@ -54,7 +57,7 @@ const renderPage = async () => {
       }
     >
       <AuthContext.Provider
-        value={{ authTokens: { token: "jwt" }, setAuthTokens: jest.fn() }}
+        value={{ authTokens: { token: "jwt" }, setAuthTokens: vi.fn() }}
       >
         <MemoryRouter>
           <Gang />
@@ -114,7 +117,7 @@ it.each([
 it("sorts people by username in Icelandic order", async () => {
   // Chrome has no Icelandic order and uses the browser's own language instead.
   const english = new Intl.Collator("en");
-  const localeCompare = jest
+  const localeCompare = vi
     .spyOn(String.prototype, "localeCompare")
     .mockImplementation(function (this: string, other: string) {
       return english.compare(this, other);

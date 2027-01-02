@@ -5,17 +5,19 @@ import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { AuthContext } from "../../context/auth";
 import LegacyFrame from "./legacyFrame";
 
-jest.mock("axios");
-jest.mock("react-global-configuration", () => ({
+vi.mock("axios");
+vi.mock("react-global-configuration", () => ({
+  default: {
   get: (key) => (key === "authPath" ? "https://auth.test" : "https://api.test"),
+},
 }));
-jest.mock("query-string", () => ({
+vi.mock("query-string", () => ({
   __esModule: true,
   default: { parse: (s) => Object.fromEntries(new URLSearchParams(s)) },
 }));
 
 const originalLocation = window.location;
-const replace = jest.fn();
+const replace = vi.fn();
 
 const Login = () => {
   const { state } = useLocation();
@@ -39,7 +41,7 @@ const Site = () => {
 
 describe("LegacyFrame", () => {
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
     Object.defineProperty(window, "location", {
       configurable: true,
       value: { replace },
